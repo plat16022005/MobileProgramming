@@ -51,7 +51,6 @@ fun AuthNavGraph() {
     val grammarViewModel: GrammarViewModel = viewModel()
     val aiChatViewModel: AiChatViewModel = viewModel()
 
->>>>>>> AIChat-PracticeSpeaking
     NavHost(
         navController = navController,
         startDestination = AuthScreen.Splash.route
