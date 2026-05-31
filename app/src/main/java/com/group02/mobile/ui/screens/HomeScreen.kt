@@ -10,6 +10,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Assistant
 import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
@@ -41,6 +42,7 @@ fun HomeScreen(
     onNavigateToReview: () -> Unit,
     onNavigateToDailyLesson: () -> Unit,
     onNavigateToGrammarList: () -> Unit,
+    onNavigateToAiChat: () -> Unit,
     onSignOut: () -> Unit
 ) {
     val reviewViewModel: com.group02.mobile.viewmodel.ReviewViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
@@ -158,6 +160,14 @@ fun HomeScreen(
                                 onClick = {
                                     menuExpanded = false
                                     onNavigateToProfile()
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(text = "Trợ lý ảo AI", color = TextPrimary, fontFamily = NotoSansJP) },
+                                leadingIcon = { Icon(imageVector = Icons.Default.Assistant, contentDescription = null, tint = SakuraPink) },
+                                onClick = {
+                                    menuExpanded = false
+                                    onNavigateToAiChat()
                                 }
                             )
                             DropdownMenuItem(
@@ -355,7 +365,15 @@ fun HomeScreen(
                         }
                         
                         Spacer(modifier = Modifier.height(24.dp))
-                        
+
+                        Text(
+                            text = "(Hệ thống học tập đang được hoàn thiện)",
+                            fontSize = 12.sp,
+                            color = TextHint,
+                            fontFamily = NotoSansJP,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(32.dp))
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -394,9 +412,9 @@ fun HomeScreen(
                                 }
                             }
                         }
-                        
+
                         Spacer(modifier = Modifier.height(16.dp))
-                        
+
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -435,9 +453,9 @@ fun HomeScreen(
                                 }
                             }
                         }
-                        
+
                         Spacer(modifier = Modifier.height(16.dp))
-                        
+
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -478,6 +496,7 @@ fun HomeScreen(
                         }
                         Spacer(modifier = Modifier.height(16.dp))
 
+                        // Card Ngữ pháp
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -497,7 +516,9 @@ fun HomeScreen(
                                     fontSize = 32.sp,
                                     color = SakuraPink
                                 )
+
                                 Spacer(modifier = Modifier.width(16.dp))
+
                                 Column {
                                     Text(
                                         text = "Ngữ pháp",
@@ -506,10 +527,59 @@ fun HomeScreen(
                                         fontWeight = FontWeight.Bold,
                                         fontFamily = NotoSansJP
                                     )
+
                                     Spacer(modifier = Modifier.height(4.dp))
+
                                     Text(
                                         text = "Ngữ pháp JLPT N5 - N1",
                                         color = TextSecondary,
+                                        fontSize = 14.sp,
+                                        fontFamily = NotoSansJP
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        // Card AI Chat
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onNavigateToAiChat() },
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = InkDark),
+                            border = BorderStroke(1.dp, NihonRedLight)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(20.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "会話",
+                                    fontSize = 32.sp,
+                                    color = NihonRedLight,
+                                    fontWeight = FontWeight.Bold
+                                )
+
+                                Spacer(modifier = Modifier.width(16.dp))
+
+                                Column {
+                                    Text(
+                                        text = "Trợ Lý Ảo Kaguya AI",
+                                        color = TextPrimary,
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = NotoSansJP
+                                    )
+
+                                    Spacer(modifier = Modifier.height(4.dp))
+
+                                    Text(
+                                        text = "Luyện giao tiếp tiếng Nhật Realtime",
+                                        color = SakuraPink,
                                         fontSize = 14.sp,
                                         fontFamily = NotoSansJP
                                     )

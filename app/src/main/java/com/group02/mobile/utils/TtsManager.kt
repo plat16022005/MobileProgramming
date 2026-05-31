@@ -58,6 +58,15 @@ object TtsManager {
             ).show()
         }
     }
+    fun speakAiResponse(context: Context, text: String) {
+        val engine = tts
+        if (engine == null || !ready) {
+            return
+        }
+        engine.stop()
+
+        engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "ai_utt_${System.currentTimeMillis()}")
+    }
 
     fun shutdown() {
         tts?.stop()

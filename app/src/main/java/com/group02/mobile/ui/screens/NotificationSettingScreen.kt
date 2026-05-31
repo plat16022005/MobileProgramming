@@ -20,7 +20,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.group02.mobile.ui.theme.* // Đảm bảo có InkBlack, InkDark, NihonRedLight, CardBorder, TextPrimary...
+import android.content.Intent
+import com.group02.mobile.utils.AlarmReceiver
+import com.group02.mobile.ui.theme.*
 import com.group02.mobile.viewmodel.NotificationViewModel
 import java.util.*
 
@@ -246,7 +248,7 @@ fun datLichBaoThucChuan(context: android.content.Context, schedule: Map<String, 
     }
 
     if (targetTimeInMillis != Long.MAX_VALUE) {
-        val intent = android.content.Intent(context, com.group02.mobile.utils.AlarmReceiver::class.java).apply {
+        val intent = Intent(context, AlarmReceiver::class.java).apply {
             putExtra("title", "Đến giờ học tiếng Nhật! 📚")
             putExtra("body", "Lịch học [$selectedAlarmTime] đến thời gian rồi mau vào app học ngay!")
         }
@@ -262,7 +264,7 @@ fun datLichBaoThucChuan(context: android.content.Context, schedule: Map<String, 
             if (alarmManager.canScheduleExactAlarms()) {
                 alarmManager.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, targetTimeInMillis, pendingIntent)
             } else {
-                val settingsIntent = android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+                val settingsIntent = Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
                 context.startActivity(settingsIntent)
             }
         } else {
