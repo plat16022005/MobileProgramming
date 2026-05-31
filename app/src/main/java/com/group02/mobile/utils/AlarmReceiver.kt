@@ -14,10 +14,10 @@ class AlarmReceiver : BroadcastReceiver() {
         val title = intent.getStringExtra("title") ?: "Đến giờ học rồi! 📚"
         val body = intent.getStringExtra("body") ?: "Mau vào ôn luyện cùng Hime-sama nào!"
 
-        banThongBaoChinhXac(context, title, body)
+        sendNotification(context, title, body)
     }
 
-    private fun banThongBaoChinhXac(context: Context, title: String, body: String) {
+    private fun sendNotification(context: Context, title: String, body: String) {
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channelId = "nihonlish_alarm_channel"
 

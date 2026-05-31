@@ -19,6 +19,7 @@ import com.group02.mobile.viewmodel.KanjiViewModel
 import com.group02.mobile.viewmodel.DictionaryViewModel
 import com.group02.mobile.data.model.alphabet.KanaType
 import com.group02.mobile.viewmodel.NotificationViewModel
+import com.group02.mobile.viewmodel.AiChatViewModel // 1. NHỚ IMPORT VIEWMODEL CỦA AI VÀO ĐÂY!
 
 object AlphabetRoutes {
     const val ALPHABET_HOME = "alphabet_home"
@@ -31,6 +32,8 @@ object AlphabetRoutes {
     const val CHALLENGE = "kana_challenge/{rowId}/{kanaType}"
 
     const val NOTIFICATION_SETTING = "notification_setting"
+
+    const val AI_CHAT = "ai_chat_setting"
 }
 
 @Composable
@@ -41,6 +44,10 @@ fun AuthNavGraph() {
     val kanjiViewModel: KanjiViewModel = viewModel()
     val dictionaryViewModel: DictionaryViewModel = viewModel()
     val notificationViewModel : NotificationViewModel = viewModel()
+
+
+    val aiChatViewModel: AiChatViewModel = viewModel()
+
     NavHost(
         navController = navController,
         startDestination = AuthScreen.Splash.route
@@ -205,6 +212,9 @@ fun AuthNavGraph() {
                 onNavigateToNotificationSetting = {
                     navController.navigate(AlphabetRoutes.NOTIFICATION_SETTING)
                 },
+                onNavigateToAiChat = {
+                    navController.navigate(AlphabetRoutes.AI_CHAT)
+                },
 
                 onSignOut = {
                     authViewModel.signOut()
@@ -332,7 +342,7 @@ fun AuthNavGraph() {
         ) { backStackEntry ->
             val kanaTypeStr = backStackEntry.arguments?.getString("kanaType") ?: KanaType.HIRAGANA.name
             val kanaType = KanaType.valueOf(kanaTypeStr)
-            
+
             KanaRowListScreen(
                 kanaType = kanaType,
                 onNavigateBack = { navController.popBackStack() },
@@ -483,7 +493,7 @@ fun AuthNavGraph() {
                 onNavigateBack = { navController.popBackStack() }
             )
         }
-        
+
         // ── Kanji List ──────────────────────────────────────────
         composable(
             route = AuthScreen.KanjiList.route,
@@ -559,6 +569,18 @@ fun AuthNavGraph() {
                 onNavigateBack = {
                     navController.popBackStack()
                 }
+            )
+        }
+
+       // AI Chat
+        composable(
+            route = AlphabetRoutes.AI_CHAT,
+            enterTransition = { slideInHorizontally(initialOffsetX = { it }) + fadeIn() },
+            exitTransition = { slideOutHorizontally(targetOffsetX = { -it }) + fadeOut() }
+        ) {
+            AiChatScreen(
+                onNavigateBack = { navController.popBackStack() },
+                viewModel = aiChatViewModel
             )
         }
     }

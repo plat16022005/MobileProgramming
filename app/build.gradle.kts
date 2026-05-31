@@ -54,6 +54,8 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
 
+
+    implementation(libs.firebase.ai)
     // Navigation Compose
     implementation(libs.navigation.compose)
 

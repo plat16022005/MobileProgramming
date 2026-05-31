@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Assistant
 import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
@@ -36,6 +37,7 @@ fun HomeScreen(
     onNavigateToKanjiList: () -> Unit,
     onNavigateToDictionary: () -> Unit,
     onNavigateToNotificationSetting: () -> Unit,
+    onNavigateToAiChat: () -> Unit,
     onSignOut: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -148,6 +150,14 @@ fun HomeScreen(
                                 }
                             )
                             DropdownMenuItem(
+                                text = { Text(text = "Trợ lý ảo AI", color = TextPrimary, fontFamily = NotoSansJP) },
+                                leadingIcon = { Icon(imageVector = Icons.Default.Assistant, contentDescription = null, tint = SakuraPink) },
+                                onClick = {
+                                    menuExpanded = false
+                                    onNavigateToAiChat()
+                                }
+                            )
+                            DropdownMenuItem(
                                 text = {
                                     Text(
                                         text = "Nhắc nhở học tập",
@@ -241,9 +251,9 @@ fun HomeScreen(
                             color = TextHint,
                             fontFamily = NotoSansJP,
                             textAlign = TextAlign.Center
-                        )     
+                        )
                         Spacer(modifier = Modifier.height(32.dp))
-                        
+
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -282,9 +292,9 @@ fun HomeScreen(
                                 }
                             }
                         }
-                        
+
                         Spacer(modifier = Modifier.height(16.dp))
-                        
+
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -323,9 +333,9 @@ fun HomeScreen(
                                 }
                             }
                         }
-                        
+
                         Spacer(modifier = Modifier.height(16.dp))
-                        
+
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -358,6 +368,48 @@ fun HomeScreen(
                                     Text(
                                         text = "Tìm kiếm từ vựng",
                                         color = TextSecondary,
+                                        fontSize = 14.sp,
+                                        fontFamily = NotoSansJP
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        // ── 3. ĐÃ THÊM: CARD CHỨC NĂNG TRỢ LÝ ẢO AI KAGUYA ĐỈNH CAO ──
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onNavigateToAiChat() },
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = InkDark),
+                            border = BorderStroke(1.dp, NihonRedLight) // Viền đỏ hoa anh đào nổi bật thương hiệu
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(20.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "会話", // Chữ Kanji "Kaiva" - Hội thoại
+                                    fontSize = 32.sp,
+                                    color = NihonRedLight,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Spacer(modifier = Modifier.width(16.dp))
+                                Column {
+                                    Text(
+                                        text = "Trợ Lý Ảo Kaguya AI",
+                                        color = TextPrimary,
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = NotoSansJP
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = "Luyện giao tiếp tiếng Nhật Realtime",
+                                        color = SakuraPink, // Điểm xuyết sắc hồng lãng mạn
                                         fontSize = 14.sp,
                                         fontFamily = NotoSansJP
                                     )
