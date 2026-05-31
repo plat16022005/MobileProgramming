@@ -1,585 +1,198 @@
 package com.group02.mobile.ui.screens
 
-import androidx.compose.foundation.BorderStroke
+import android.annotation.SuppressLint
+import android.util.Log
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Assistant
-import androidx.compose.material.icons.filled.ExitToApp
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.Button
+import androidx.compose.material.ButtonDefaults
+import androidx.compose.material.Scaffold
+import androidx.compose.material.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.layout.ContentScale
-import coil.compose.AsyncImage
-import com.group02.mobile.ui.theme.*
+import androidx.navigation.NavController
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.group02.mobile.navigation.AuthNavGraph
+import com.group02.mobile.navigation.AuthScreen
+import com.group02.mobile.ui.theme.NotoSansJP
+import com.group02.mobile.ui.theme.SakuraPink
+import com.group02.mobile.ui.theme.TextPrimary
+import com.group02.mobile.viewmodel.AiChatViewModel
 import com.group02.mobile.viewmodel.AuthViewModel
+import com.group02.mobile.viewmodel.CustomPracticeViewModel
+import com.group02.mobile.viewmodel.DictionaryViewModel
+import com.group02.mobile.viewmodel.GrammarViewModel
+import com.group02.mobile.viewmodel.KanaViewModel
+import com.group02.mobile.viewmodel.KanjiViewModel
+import com.group02.mobile.viewmodel.NotificationViewModel
+import com.group02.mobile.viewmodel.ReviewViewModel
+import com.group02.mobile.viewmodel.SharedPracticeViewModel
+import com.group02.mobile.viewmodel.UserVocabularyViewModel
+import com.group02.mobile.viewmodel.ViewModelFactories
 
+@SuppressLint("UnusedMaterialScaffoldPaddingParameter")
 @Composable
 fun HomeScreen(
-    viewModel: AuthViewModel,
-    onNavigateToSetupProfile: () -> Unit,
-    onNavigateToProfile: () -> Unit,
-    onNavigateToAlphabet: () -> Unit,
-    onNavigateToKanjiList: () -> Unit,
-    onNavigateToDictionary: () -> Unit,
-    onNavigateToNotificationSetting: () -> Unit,
-    onNavigateToReview: () -> Unit,
-    onNavigateToDailyLesson: () -> Unit,
-    onNavigateToGrammarList: () -> Unit,
-    onNavigateToAiChat: () -> Unit,
-    onSignOut: () -> Unit
+    authViewModel: AuthViewModel,
+    aiChatViewModel: AiChatViewModel,
+    dictionaryViewModel: DictionaryViewModel,
+    grammarViewModel: GrammarViewModel,
+    kanaViewModel: KanaViewModel,
+    kanjiViewModel: KanjiViewModel,
+    reviewViewModel: ReviewViewModel,
+    sharedPracticeViewModel: SharedPracticeViewModel,
+    userVocabularyViewModel: UserVocabularyViewModel,
+    customPracticeViewModel: CustomPracticeViewModel
 ) {
-    val reviewViewModel: com.group02.mobile.viewmodel.ReviewViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
-    val wordsToReview by reviewViewModel.wordsToReview.collectAsState()
-    val newWordsToday by reviewViewModel.newWordsToday.collectAsState()
-    val dailyNewWords by reviewViewModel.dailyNewWords.collectAsState()
-    val learnedDailyWordIds by reviewViewModel.learnedDailyWordIds.collectAsState()
-    
-    val uiState by viewModel.uiState.collectAsState()
-    val userAccount = uiState.userAccount
-    val userProfile = uiState.userProfile
-    var menuExpanded by remember { mutableStateOf(false) }
+    val navController = rememberNavController()
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route
 
-    // Fetch user profile when entering home
-    LaunchedEffect(Unit) {
-        viewModel.fetchUserProfile()
-        reviewViewModel.fetchDailyPlan()
-        reviewViewModel.fetchDailyNewWords()
+    val currentUser = authViewModel.currentUser.value
+
+    // Fetch user vocabulary when the user is logged in
+    if (currentUser != null) {
+        userVocabularyViewModel.fetchUserVocabulary(currentUser.uid)
     }
 
-    // Check if profile is completed (profileCompleted lives in UserAccount)
-    LaunchedEffect(userAccount) {
-        if (userAccount != null && !userAccount.profileCompleted) {
-            onNavigateToSetupProfile()
+    Scaffold(
+        bottomBar = {
+            if (currentRoute != AuthScreen.Login.route && currentRoute != AuthScreen.Register.route && currentRoute != AuthScreen.ForgotPassword.route && currentRoute != AuthScreen.SetupProfile.route) {
+                BottomNavigationBar(navController = navController)
+            } else {
+                null
+            }
         }
-    }
-
-    if (uiState.isLoading || userAccount == null || userProfile == null) {
-        Box(
+    ) { paddingValues ->
+        Column(
             modifier = Modifier
+                .padding(paddingValues)
                 .fillMaxSize()
-                .background(InkBlack),
-            contentAlignment = Alignment.Center
         ) {
-            CircularProgressIndicator(color = NihonRedLight)
-        }
-    } else {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(InkBlack)
-        ) {
+            // Main content area, including the greeting and navigation
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
+                    .padding(16.dp)
+                    .weight(1f) // Allows this column to take available space
             ) {
-                // --- TOP BAR WITH AVATAR ---
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Greeting
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Nihonlish",
+                        text = "Chào mừng bạn trở lại,",
+                        color = TextPrimary,
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
-                        fontFamily = NotoSansJP,
-                        letterSpacing = 1.sp
+                        fontFamily = NotoSansJP
                     )
-
-                    // Circular Avatar Button
-                    Box(modifier = Modifier.wrapContentSize()) {
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .background(InkDark)
-                                .border(1.5.dp, NihonRedLight, CircleShape)
-                                .clickable { menuExpanded = true },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (userProfile.avatarUrl.isNotEmpty()) {
-                                AsyncImage(
-                                    model = userProfile.avatarUrl,
-                                    contentDescription = "Avatar",
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize().clip(CircleShape)
-                                )
-                            } else {
-                                Text(
-                                    text = safeAvatar(userProfile.photoUrl),
-                                    fontSize = 24.sp
-                                )
-                            }
-                        }
-
-                        // Dropdown Combo
-                        DropdownMenu(
-                            expanded = menuExpanded,
-                            onDismissRequest = { menuExpanded = false },
-                            modifier = Modifier
-                                .background(InkDark)
-                                .border(1.dp, CardBorder, RoundedCornerShape(8.dp))
-                        ) {
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = "Xem thông tin",
-                                        color = TextPrimary,
-                                        fontFamily = NotoSansJP
-                                    )
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Default.Person,
-                                        contentDescription = null,
-                                        tint = SakuraPink
-                                    )
-                                },
-                                onClick = {
-                                    menuExpanded = false
-                                    onNavigateToProfile()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(text = "Trợ lý ảo AI", color = TextPrimary, fontFamily = NotoSansJP) },
-                                leadingIcon = { Icon(imageVector = Icons.Default.Assistant, contentDescription = null, tint = SakuraPink) },
-                                onClick = {
-                                    menuExpanded = false
-                                    onNavigateToAiChat()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = "Nhắc nhở học tập",
-                                        color = NihonRedLight,
-                                        fontFamily = NotoSansJP
-                                    )
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Default.Notifications,
-                                        contentDescription = null,
-                                        tint = SakuraPink
-                                    )
-                                },
-                                onClick = {
-                                    menuExpanded = false
-                                    onNavigateToNotificationSetting()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = "Đăng xuất",
-                                        color = NihonRedLight,
-                                        fontFamily = NotoSansJP
-                                    )
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Default.ExitToApp,
-                                        contentDescription = null,
-                                        tint = NihonRedLight
-                                    )
-                                },
-                                onClick = {
-                                    menuExpanded = false
-                                    onSignOut()
-                                }
-                            )
-                        }
-                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = currentUser?.displayName ?: "Người dùng",
+                        color = SakuraPink,
+                        fontSize = 20.sp,
+                        fontFamily = NotoSansJP
+                    )
                 }
 
-                // --- MAIN CONTENT ---
-                Box(
+                Spacer(modifier = Modifier.height(32.dp))
+
+                // Main Section Card
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f),
-                    contentAlignment = Alignment.Center
+                        .background(Color.White, RoundedCornerShape(16.dp))
+                        .padding(16.dp)
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier
-                            .padding(horizontal = 24.dp)
-                            .verticalScroll(rememberScrollState())
+                    Text(
+                        text = "Trợ Lý Học Tiếng Nhật",
+                        color = TextPrimary,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = NotoSansJP
+                    )
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Text(
+                        text = "Luyện giao tiếp tiếng Nhật Realtime",
+                        color = SakuraPink,
+                        fontSize = 14.sp,
+                        fontFamily = NotoSansJP
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Button to navigate to Custom Practice
+                    Button(
+                        onClick = { navController.navigate("custom_practice") }, // Replace "custom_practice" with your actual route for the CustomPractice screen
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(backgroundColor = SakuraPink)
                     ) {
-                        Text(
-                            text = "日",
-                            fontSize = 84.sp,
-                            color = NihonRedLight,
-                            fontFamily = NotoSansJP,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            text = "Chào mừng, ${userAccount.displayName}!",
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TextPrimary,
-                            fontFamily = NotoSansJP,
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "Mục tiêu của bạn: ${userProfile.studyLevel}",
-                            fontSize = 16.sp,
-                            color = SakuraPink,
-                            fontFamily = NotoSansJP,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            text = "日本語を楽しく学ぼう",
-                            fontSize = 14.sp,
-                            color = TextSecondary,
-                            fontFamily = NotoSansJP,
-                            letterSpacing = 2.sp
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Spacer(modifier = Modifier.height(16.dp))
-                        
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = CardDefaults.cardColors(containerColor = InkDark),
-                            border = BorderStroke(1.dp, CardBorder)
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(16.dp)
-                            ) {
-                                Text(
-                                    text = "Kế hoạch học tập hôm nay",
-                                    color = SakuraPink,
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    fontFamily = NotoSansJP
-                                )
-                                Spacer(modifier = Modifier.height(12.dp))
-                                // Row 1: stats
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceEvenly
-                                ) {
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        val remainingCount = (dailyNewWords.size - learnedDailyWordIds.size).coerceAtLeast(0)
-                                        Text(
-                                            text = "$remainingCount",
-                                            color = GoldAccent,
-                                            fontSize = 24.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Text(
-                                            text = "Từ cần học hôm nay",
-                                            color = TextSecondary,
-                                            fontSize = 12.sp,
-                                            textAlign = TextAlign.Center
-                                        )
-                                    }
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(
-                                            text = "${learnedDailyWordIds.size}",
-                                            color = TextPrimary,
-                                            fontSize = 24.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Text(
-                                            text = "Đã học",
-                                            color = TextSecondary,
-                                            fontSize = 12.sp
-                                        )
-                                    }
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(
-                                            text = "${wordsToReview.size}",
-                                            color = NihonRedLight,
-                                            fontSize = 24.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Text(
-                                            text = "Cần ôn",
-                                            color = TextSecondary,
-                                            fontSize = 12.sp
-                                        )
-                                    }
-                                }
-                                Spacer(modifier = Modifier.height(12.dp))
-                                // Row 2: action buttons
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Button(
-                                        onClick = onNavigateToDailyLesson,
-                                        enabled = dailyNewWords.isNotEmpty(),
-                                        modifier = Modifier.weight(1f),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = GoldAccent,
-                                            contentColor = InkDark,
-                                            disabledContainerColor = InkLight,
-                                            disabledContentColor = TextSecondary
-                                        ),
-                                        shape = RoundedCornerShape(8.dp)
-                                    ) {
-                                        Text("Học từ mới", fontWeight = FontWeight.Bold)
-                                    }
-                                    Button(
-                                        onClick = onNavigateToReview,
-                                        enabled = wordsToReview.isNotEmpty(),
-                                        modifier = Modifier.weight(1f),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = NihonRedLight,
-                                            contentColor = TextPrimary,
-                                            disabledContainerColor = InkLight,
-                                            disabledContentColor = TextSecondary
-                                        ),
-                                        shape = RoundedCornerShape(8.dp)
-                                    ) {
-                                        Text("Ôn tập", fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                            }
-                        }
-                        
-                        Spacer(modifier = Modifier.height(32.dp))
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onNavigateToAlphabet() },
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = InkDark),
-                            border = BorderStroke(1.dp, CardBorder)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(20.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "文字",
-                                    fontSize = 32.sp,
-                                    color = SakuraPink
-                                )
-                                Spacer(modifier = Modifier.width(16.dp))
-                                Column {
-                                    Text(
-                                        text = "Hiragana & Katakana",
-                                        color = TextPrimary,
-                                        fontSize = 18.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        fontFamily = NotoSansJP
-                                    )
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Text(
-                                        text = "Học bảng chữ cái Nhật Bản",
-                                        color = TextSecondary,
-                                        fontSize = 14.sp,
-                                        fontFamily = NotoSansJP
-                                    )
-                                }
-                            }
-                        }
+                        Text("Luyện từ vựng tùy chỉnh", color = Color.White)
+                    }
 
-                        Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
 
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onNavigateToKanjiList() },
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = InkDark),
-                            border = BorderStroke(1.dp, CardBorder)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(20.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "漢字",
-                                    fontSize = 32.sp,
-                                    color = SakuraPink
-                                )
-                                Spacer(modifier = Modifier.width(16.dp))
-                                Column {
-                                    Text(
-                                        text = "Kanji",
-                                        color = TextPrimary,
-                                        fontSize = 18.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        fontFamily = NotoSansJP
-                                    )
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Text(
-                                        text = "Toàn bộ Hán tự",
-                                        color = TextSecondary,
-                                        fontSize = 14.sp,
-                                        fontFamily = NotoSansJP
-                                    )
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onNavigateToDictionary() },
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = InkDark),
-                            border = BorderStroke(1.dp, CardBorder)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(20.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "辞書",
-                                    fontSize = 32.sp,
-                                    color = SakuraPink
-                                )
-                                Spacer(modifier = Modifier.width(16.dp))
-                                Column {
-                                    Text(
-                                        text = "Từ Điển",
-                                        color = TextPrimary,
-                                        fontSize = 18.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        fontFamily = NotoSansJP
-                                    )
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Text(
-                                        text = "Tìm kiếm từ vựng",
-                                        color = TextSecondary,
-                                        fontSize = 14.sp,
-                                        fontFamily = NotoSansJP
-                                    )
-                                }
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        // Card Ngữ pháp
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onNavigateToGrammarList() },
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = InkDark),
-                            border = BorderStroke(1.dp, CardBorder)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(20.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "文法",
-                                    fontSize = 32.sp,
-                                    color = SakuraPink
-                                )
-
-                                Spacer(modifier = Modifier.width(16.dp))
-
-                                Column {
-                                    Text(
-                                        text = "Ngữ pháp",
-                                        color = TextPrimary,
-                                        fontSize = 18.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        fontFamily = NotoSansJP
-                                    )
-
-                                    Spacer(modifier = Modifier.height(4.dp))
-
-                                    Text(
-                                        text = "Ngữ pháp JLPT N5 - N1",
-                                        color = TextSecondary,
-                                        fontSize = 14.sp,
-                                        fontFamily = NotoSansJP
-                                    )
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        // Card AI Chat
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onNavigateToAiChat() },
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = InkDark),
-                            border = BorderStroke(1.dp, NihonRedLight)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(20.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "会話",
-                                    fontSize = 32.sp,
-                                    color = NihonRedLight,
-                                    fontWeight = FontWeight.Bold
-                                )
-
-                                Spacer(modifier = Modifier.width(16.dp))
-
-                                Column {
-                                    Text(
-                                        text = "Trợ Lý Ảo Kaguya AI",
-                                        color = TextPrimary,
-                                        fontSize = 18.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        fontFamily = NotoSansJP
-                                    )
-
-                                    Spacer(modifier = Modifier.height(4.dp))
-
-                                    Text(
-                                        text = "Luyện giao tiếp tiếng Nhật Realtime",
-                                        color = SakuraPink,
-                                        fontSize = 14.sp,
-                                        fontFamily = NotoSansJP
-                                    )
-                                }
-                            }
-                        }
+                    // Example Button: AI Chat
+                    Button(
+                        onClick = { navController.navigate("ai_chat") },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(backgroundColor = SakuraPink)
+                    ) {
+                        Text("Trợ Lý Ảo Kaguya AI", color = Color.White)
                     }
                 }
+
+                Spacer(modifier = Modifier.weight(1f)) // Pushes content to the top
             }
+
+            // Navigation Graph
+            AuthNavGraph(
+                navController = navController,
+                authViewModel = authViewModel,
+                aiChatViewModel = aiChatViewModel,
+                dictionaryViewModel = dictionaryViewModel,
+                grammarViewModel = grammarViewModel,
+                kanaViewModel = kanaViewModel,
+                kanjiViewModel = kanjiViewModel,
+                reviewViewModel = reviewViewModel,
+                sharedPracticeViewModel = sharedPracticeViewModel,
+                userVocabularyViewModel = userVocabularyViewModel,
+                customPracticeViewModel = customPracticeViewModel
+            )
         }
     }
 }
+
+// Preview function (optional)
+/*
+@Preview(showBackground = true)
+@Composable
+fun HomeScreenPreview() {
+    // You would need to provide mock ViewModels here for a proper preview
+    HomeScreen(
+        authViewModel = AuthViewModel(),
+        aiChatViewModel = AiChatViewModel(),
+        dictionaryViewModel = DictionaryViewModel(),
+        grammarViewModel = GrammarViewModel(),
+        kanaViewModel = KanaViewModel(),
+        kanjiViewModel = KanjiViewModel(),
+        reviewViewModel = ReviewViewModel(),
+        sharedPracticeViewModel = SharedPracticeViewModel(),
+        userVocabularyViewModel = UserVocabularyViewModel(),
+        customPracticeViewModel = CustomPracticeViewModel()
+    )
+}
+*/
