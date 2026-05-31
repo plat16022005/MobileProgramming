@@ -364,15 +364,6 @@ fun HomeScreen(
                             }
                         }
                         
-                        Spacer(modifier = Modifier.height(24.dp))
-
-                        Text(
-                            text = "(Hệ thống học tập đang được hoàn thiện)",
-                            fontSize = 12.sp,
-                            color = TextHint,
-                            fontFamily = NotoSansJP,
-                            textAlign = TextAlign.Center
-                        )
                         Spacer(modifier = Modifier.height(32.dp))
                         Card(
                             modifier = Modifier
