@@ -14,20 +14,20 @@ interface UserVocabularyDao {
     fun getAllVocabularies(): Flow<List<UserVocabulary>>
 
     @Query("SELECT * FROM user_vocabularies WHERE id IN (:ids)")
-    suspend fun getVocabulariesByIds(ids: List<String>): List<UserVocabulary>
+    fun getVocabulariesByIds(ids: List<String>): List<UserVocabulary>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertVocabulary(vocabulary: UserVocabulary)
+    fun insertVocabulary(vocabulary: UserVocabulary): Long
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertVocabularies(vocabularies: List<UserVocabulary>)
+    fun insertVocabularies(vocabularies: List<UserVocabulary>): List<Long>
 
     @Update
-    suspend fun updateVocabulary(vocabulary: UserVocabulary)
+    fun updateVocabulary(vocabulary: UserVocabulary): Int
 
     @Query("DELETE FROM user_vocabularies WHERE id = :id")
-    suspend fun deleteVocabulary(id: String)
+    fun deleteVocabulary(id: String): Int
     
     @Query("DELETE FROM user_vocabularies")
-    suspend fun clearAll()
+    fun clearAll(): Int
 }

@@ -5,8 +5,10 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.group02.mobile.data.local.dao.UserVocabularyDao
 import com.group02.mobile.data.model.vocabulary.UserVocabulary
 import com.group02.mobile.utils.CsvParser
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
 
 class UserVocabularyRepository(
     private val dao: UserVocabularyDao,
@@ -24,13 +26,19 @@ class UserVocabularyRepository(
         return dao.getAllVocabularies()
     }
 
+    suspend fun getVocabulariesByIds(ids: List<String>): List<UserVocabulary> = withContext(Dispatchers.IO) {
+        dao.getVocabulariesByIds(ids)
+    }
+
     /**
      * Add a single vocabulary to Room and sync to Firestore
      */
     suspend fun addVocabulary(item: UserVocabulary): Result<Unit> {
         return try {
             // Local DB
-            dao.insertVocabulary(item)
+            withContext(Dispatchers.IO) {
+                dao.insertVocabulary(item)
+            }
             
             // Sync to Firestore if logged in
             val uid = currentUserId
@@ -55,7 +63,9 @@ class UserVocabularyRepository(
         return try {
             val updatedItem = item.copy(updatedAt = System.currentTimeMillis())
             // Local DB
-            dao.updateVocabulary(updatedItem)
+            withContext(Dispatchers.IO) {
+                dao.updateVocabulary(updatedItem)
+            }
             
             // Sync to Firestore if logged in
             val uid = currentUserId
@@ -79,7 +89,9 @@ class UserVocabularyRepository(
     suspend fun deleteVocabulary(id: String): Result<Unit> {
         return try {
             // Local DB
-            dao.deleteVocabulary(id)
+            withContext(Dispatchers.IO) {
+                dao.deleteVocabulary(id)
+            }
             
             // Sync to Firestore if logged in
             val uid = currentUserId
@@ -109,7 +121,9 @@ class UserVocabularyRepository(
             }
 
             // Local DB
-            dao.insertVocabularies(vocabularies)
+            withContext(Dispatchers.IO) {
+                dao.insertVocabularies(vocabularies)
+            }
 
             // Sync to Firestore if logged in
             val uid = currentUserId
@@ -145,7 +159,9 @@ class UserVocabularyRepository(
                 
             val vocabularies = snapshot.toObjects(UserVocabulary::class.java)
             if (vocabularies.isNotEmpty()) {
-                dao.insertVocabularies(vocabularies)
+                withContext(Dispatchers.IO) {
+                    dao.insertVocabularies(vocabularies)
+                }
             }
         } catch (e: Exception) {
             // Log error

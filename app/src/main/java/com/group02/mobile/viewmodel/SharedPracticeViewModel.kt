@@ -84,6 +84,11 @@ class SharedPracticeViewModel : ViewModel() {
         _isCardFlipped.value = false
     }
 
+    fun resetQuiz() {
+        _quizScore.value = 0
+        _quizTotalAnswered.value = 0
+    }
+
     // Quiz functions
     fun generateQuizQuestion() {
         val list = _vocabularies.value

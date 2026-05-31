@@ -123,7 +123,7 @@ fun CustomChallengeRoute(
         totalAnswered = totalAnswered,
         timeLeft = timeLeft,
         isRunning = isRunning,
-        questionDisplay = question?.displayChar ?: "",
+        questionDisplay = question?.displayWord ?: "",
         questionPrompt = "Chọn nghĩa đúng:",
         options = question?.options ?: emptyList(),
         correctAnswer = question?.correctAnswer ?: "",

@@ -127,15 +127,3 @@ class CustomPracticeViewModel(
         _importError.value = null
     }
 }
-
-class CustomPracticeViewModelFactory(private val application: Application) : ViewModelProvider.Factory {
-    override fun <T : ViewModel> create(modelClass: Class<T>): T {
-        if (modelClass.isAssignableFrom(CustomPracticeViewModel::class.java)) {
-            val database = AppDatabase.getDatabase(application)
-            val repository = UserVocabularyRepository(database.userVocabularyDao())
-            @Suppress("UNCHECKED_CAST")
-            return CustomPracticeViewModel(application, repository) as T
-        }
-        throw IllegalArgumentException("Unknown ViewModel class")
-    }
-}

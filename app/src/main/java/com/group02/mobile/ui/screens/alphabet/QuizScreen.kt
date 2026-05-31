@@ -110,7 +110,7 @@ fun CustomQuizRoute(
         score = score,
         totalAnswered = totalAnswered,
         totalQuestions = vocabularies.size,
-        questionDisplay = question?.displayChar ?: "",
+        questionDisplay = question?.displayWord ?: "",
         questionPrompt = "Nghĩa của từ này là gì?",
         options = question?.options ?: emptyList(),
         correctAnswer = question?.correctAnswer ?: "",

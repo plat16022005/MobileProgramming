@@ -14,7 +14,7 @@ class UserVocabularyViewModelFactory(
             val database = AppDatabase.getDatabase(application)
             val repository = UserVocabularyRepository(database.userVocabularyDao())
             @Suppress("UNCHECKED_CAST")
-            return UserVocabularyViewModel(repository) as T
+            return UserVocabularyViewModel(application, repository) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
     }
@@ -28,7 +28,7 @@ class CustomPracticeViewModelFactory(
             val database = AppDatabase.getDatabase(application)
             val repository = UserVocabularyRepository(database.userVocabularyDao())
             @Suppress("UNCHECKED_CAST")
-            return CustomPracticeViewModel(repository, application) as T
+            return CustomPracticeViewModel(application, repository) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
     }

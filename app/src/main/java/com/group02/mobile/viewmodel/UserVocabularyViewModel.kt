@@ -188,15 +188,3 @@ class UserVocabularyViewModel(
         _uiState.value = UiState.Idle
     }
 }
-
-class UserVocabularyViewModelFactory(private val application: Application) : ViewModelProvider.Factory {
-    override fun <T : ViewModel> create(modelClass: Class<T>): T {
-        if (modelClass.isAssignableFrom(UserVocabularyViewModel::class.java)) {
-            val database = AppDatabase.getDatabase(application)
-            val repository = UserVocabularyRepository(database.userVocabularyDao())
-            @Suppress("UNCHECKED_CAST")
-            return UserVocabularyViewModel(application, repository) as T
-        }
-        throw IllegalArgumentException("Unknown ViewModel class")
-    }
-}

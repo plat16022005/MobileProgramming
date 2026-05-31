@@ -4,6 +4,7 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -70,8 +71,9 @@ fun AuthNavGraph() {
             enterTransition = { fadeIn(animationSpec = tween(400)) },
             exitTransition = { fadeOut(animationSpec = tween(400)) }
         ) {
+            val authUiState by authViewModel.uiState.collectAsState()
             SplashScreen(
-                isLoggedIn = authViewModel.uiState.value.isLoggedIn,
+                isLoggedIn = authUiState.isLoggedIn,
                 onNavigateToLogin = {
                     navController.navigate(AuthScreen.Login.route) {
                         popUpTo(AuthScreen.Splash.route) { inclusive = true }
@@ -250,7 +252,8 @@ fun AuthNavGraph() {
                 ) + fadeOut(animationSpec = tween(350))
             }
         ) {
-            val isEditMode = authViewModel.uiState.collectAsState().value.userAccount?.profileCompleted == true
+            val authUiState by authViewModel.uiState.collectAsState()
+            val isEditMode = authUiState.userAccount?.profileCompleted == true
             SetupProfileScreen(
                 viewModel = authViewModel,
                 onNavigateToHome = {
@@ -636,8 +639,8 @@ fun AuthNavGraph() {
                 viewModel = customPracticeViewModel,
                 onNavigateBack = { navController.popBackStack() },
                 onStartPractice = { session ->
-                    sharedPracticeViewModel.initializeSession(session)
-                    when (session.practiceMode) {
+                    sharedPracticeViewModel.loadSession(session)
+                    when (session.mode) {
                         com.group02.mobile.data.model.vocabulary.PracticeMode.STUDY -> navController.navigate(CustomPracticeRoutes.STUDY)
                         com.group02.mobile.data.model.vocabulary.PracticeMode.FLASHCARD -> navController.navigate(CustomPracticeRoutes.FLASHCARD)
                         com.group02.mobile.data.model.vocabulary.PracticeMode.QUIZ -> navController.navigate(CustomPracticeRoutes.QUIZ)
