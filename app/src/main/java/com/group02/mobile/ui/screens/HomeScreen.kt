@@ -14,6 +14,9 @@ import androidx.compose.material.icons.filled.Assistant
 import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Book
+import androidx.compose.material.icons.filled.Leaderboard
+import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -44,13 +47,19 @@ fun HomeScreen(
     onNavigateToGrammarList: () -> Unit,
     onNavigateToAiChat: () -> Unit,
     onNavigateToReadingPractice: () -> Unit,
+    onNavigateToDashboard: () -> Unit,
     onSignOut: () -> Unit
 ) {
     val reviewViewModel: com.group02.mobile.viewmodel.ReviewViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+    val dashboardViewModel: com.group02.mobile.viewmodel.DashboardViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+    
     val wordsToReview by reviewViewModel.wordsToReview.collectAsState()
     val newWordsToday by reviewViewModel.newWordsToday.collectAsState()
     val dailyNewWords by reviewViewModel.dailyNewWords.collectAsState()
     val learnedDailyWordIds by reviewViewModel.learnedDailyWordIds.collectAsState()
+    
+    val userProgress by dashboardViewModel.userProgress.collectAsState()
+    val learnedWordsCount by dashboardViewModel.learnedWordsCount.collectAsState()
     
     val uiState by viewModel.uiState.collectAsState()
     val userAccount = uiState.userAccount
@@ -62,6 +71,7 @@ fun HomeScreen(
         viewModel.fetchUserProfile()
         reviewViewModel.fetchDailyPlan()
         reviewViewModel.fetchDailyNewWords()
+        dashboardViewModel.loadStats()
     }
 
     // Check if profile is completed (profileCompleted lives in UserAccount)
@@ -164,6 +174,26 @@ fun HomeScreen(
                                 }
                             )
                             DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = "Tiến trình học tập",
+                                        color = TextPrimary,
+                                        fontFamily = NotoSansJP
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Default.Leaderboard,
+                                        contentDescription = null,
+                                        tint = SakuraPink
+                                    )
+                                },
+                                onClick = {
+                                    menuExpanded = false
+                                    onNavigateToDashboard()
+                                }
+                            )
+                            DropdownMenuItem(
                                 text = { Text(text = "Trợ lý ảo AI", color = TextPrimary, fontFamily = NotoSansJP) },
                                 leadingIcon = { Icon(imageVector = Icons.Default.Assistant, contentDescription = null, tint = SakuraPink) },
                                 onClick = {
@@ -260,7 +290,74 @@ fun HomeScreen(
                             fontFamily = NotoSansJP,
                             letterSpacing = 2.sp
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        // --- QUICK STATS CARD ---
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onNavigateToDashboard() },
+                            shape = RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(containerColor = InkDark),
+                            border = BorderStroke(1.dp, CardBorder)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Default.LocalFireDepartment,
+                                        contentDescription = null,
+                                        tint = NihonRedLight,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "Streak: ",
+                                        color = TextSecondary,
+                                        fontSize = 14.sp,
+                                        fontFamily = NotoSansJP,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    Text(
+                                        text = "${userProgress?.streak ?: 0} ngày",
+                                        color = TextPrimary,
+                                        fontSize = 14.sp,
+                                        fontFamily = NotoSansJP,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Default.Book,
+                                        contentDescription = null,
+                                        tint = GoldAccent,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "Đã học: ",
+                                        color = TextSecondary,
+                                        fontSize = 14.sp,
+                                        fontFamily = NotoSansJP,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    Text(
+                                        text = "$learnedWordsCount từ",
+                                        color = TextPrimary,
+                                        fontSize = 14.sp,
+                                        fontFamily = NotoSansJP,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+
                         Spacer(modifier = Modifier.height(16.dp))
                         
                         Card(

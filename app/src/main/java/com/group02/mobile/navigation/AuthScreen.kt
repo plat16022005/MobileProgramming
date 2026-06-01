@@ -30,4 +30,5 @@ sealed class AuthScreen(val route: String) {
     }
     object CustomPracticeSetup : AuthScreen("custom_practice_setup")
     object ReadingPractice : AuthScreen("reading_practice")
+    object Dashboard : AuthScreen("dashboard")
 }
