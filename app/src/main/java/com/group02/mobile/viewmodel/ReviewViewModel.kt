@@ -9,6 +9,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.group02.mobile.data.model.srs.SrsData
 import com.group02.mobile.utils.LearnedWordMapper
+import com.group02.mobile.data.repository.DashboardRepository
 import com.group02.mobile.utils.TranslationUtils
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -25,6 +26,7 @@ import java.util.Locale
 class ReviewViewModel : ViewModel() {
     private val db = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
+    private val dashboardRepository = DashboardRepository()
 
     // ── Review queue ────────────────────────────────────────────────────────────
     private val _wordsToReview = MutableStateFlow<List<SrsData>>(emptyList())
@@ -433,6 +435,14 @@ class ReviewViewModel : ViewModel() {
                     )
                     .await()
 
+                // Record dashboard activity
+                dashboardRepository.recordActivity(
+                    uid = userId,
+                    isReview = true,
+                    isCorrect = (quality >= 3),
+                    activityCount = 1
+                )
+
                 // Remove from current session queue
                 _wordsToReview.value = _wordsToReview.value.filter { it.wordId != word.wordId }
 
@@ -502,6 +512,19 @@ class ReviewViewModel : ViewModel() {
                     _learnedDailyWordIds.value = _learnedDailyWordIds.value + vocabId
                     _newWordsToday.value = _newWordsToday.value + 1
                 }
+
+                // Record dashboard activity (as new word learned)
+                dashboardRepository.recordActivity(
+                    uid = userId,
+                    isReview = false,
+                    isCorrect = false,
+                    activityCount = 1
+                )
+
+                // Update in-memory learned set and counter using the original ID from the daily plan
+                // to maintain UI state, but the Firestore document will now use the word as ID.
+                _learnedDailyWordIds.value = _learnedDailyWordIds.value + word.wordId
+                _newWordsToday.value = _newWordsToday.value + 1
             } catch (e: Exception) {
                 _error.value = "Không thể lưu từ đã học: ${e.message}"
             }

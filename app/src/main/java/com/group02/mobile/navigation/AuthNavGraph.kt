@@ -40,6 +40,7 @@ import com.group02.mobile.viewmodel.UserVocabularyViewModelFactory
 import com.group02.mobile.viewmodel.CustomPracticeViewModel
 import com.group02.mobile.viewmodel.CustomPracticeViewModelFactory
 import com.group02.mobile.viewmodel.SharedPracticeViewModel
+import com.group02.mobile.viewmodel.DashboardViewModel
 import android.app.Application
 import androidx.compose.ui.platform.LocalContext
 
@@ -281,6 +282,9 @@ fun AuthNavGraph() {
                 },
                 onNavigateToReadingPractice = {
                     navController.navigate(AuthScreen.ReadingPractice.route)
+                },
+                onNavigateToDashboard = {
+                    navController.navigate(AuthScreen.Dashboard.route)
                 },
                 onSignOut = {
                     dictionaryViewModel.clearUserSession()
@@ -913,6 +917,19 @@ fun AuthNavGraph() {
         composable(CustomPracticeRoutes.CHALLENGE) {
             CustomChallengeRoute(
                 viewModel = sharedPracticeViewModel,
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        // ── Dashboard & Stats ────────────────────────────────────
+        composable(
+            route = AuthScreen.Dashboard.route,
+            enterTransition = { slideInHorizontally(initialOffsetX = { it }) + fadeIn() },
+            exitTransition = { slideOutHorizontally(targetOffsetX = { -it }) + fadeOut() }
+        ) {
+            val dashboardViewModel: DashboardViewModel = viewModel()
+            DashboardScreen(
+                viewModel = dashboardViewModel,
                 onNavigateBack = { navController.popBackStack() }
             )
         }
