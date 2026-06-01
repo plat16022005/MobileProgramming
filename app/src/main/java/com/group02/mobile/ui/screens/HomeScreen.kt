@@ -602,7 +602,7 @@ fun HomeScreen(
 
                                 Column {
                                     Text(
-                                        text = "Trợ Lý Ảo Kaguya AI",
+                                        text = "Trợ Lý Ảo Hanabi AI",
                                         color = TextPrimary,
                                         fontSize = 18.sp,
                                         fontWeight = FontWeight.Bold,

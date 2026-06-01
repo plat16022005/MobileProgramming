@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -63,6 +64,7 @@ fun AiChatScreen(
     // Khởi tạo bộ tai nghe STT ngay khi bước vào màn hình
     LaunchedEffect(Unit) {
         viewModel.initSpeechToText(context)
+        viewModel.initializeChat()
     }
 
     // Tự động cuộn xuống dưới cùng mỗi khi có tin nhắn mới đổ về
@@ -77,7 +79,7 @@ fun AiChatScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("Trợ Lý Ảo Kaguya 🤖", fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 18.sp)
+                        Text("Trợ Lý Ảo Hanabi 🎆", fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 18.sp)
                         Text(if (isLoading) "Đang suy nghĩ..." else "Đang trực tuyến", color = if (isLoading) NihonRedLight else Color.Green, fontSize = 12.sp)
                     }
                 },
@@ -185,12 +187,39 @@ fun ChatBubble(message: ChatMessage) {
             colors = CardDefaults.cardColors(containerColor = bubbleColor),
             modifier = Modifier.widthIn(max = 280.dp)
         ) {
-            Text(
-                text = message.text,
-                color = textColor,
-                fontSize = 15.sp,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-            )
+            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                if (!isUser && !message.japaneseText.isNullOrBlank()) {
+                    Text(
+                        text = message.japaneseText,
+                        color = textColor,
+                        fontSize = 16.sp,
+                        lineHeight = 24.sp,
+                        fontFamily = NotoSansJP
+                    )
+                    if (!message.vietnameseText.isNullOrBlank()) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        HorizontalDivider(
+                            color = TextSecondary.copy(alpha = 0.35f),
+                            thickness = 0.5.dp
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = message.vietnameseText,
+                            color = SakuraPink,
+                            fontSize = 13.sp,
+                            lineHeight = 20.sp,
+                            fontStyle = FontStyle.Italic
+                        )
+                    }
+                } else {
+                    Text(
+                        text = message.text,
+                        color = textColor,
+                        fontSize = 15.sp,
+                        fontFamily = if (isUser) null else NotoSansJP
+                    )
+                }
+            }
         }
     }
 }

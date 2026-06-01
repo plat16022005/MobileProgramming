@@ -6,42 +6,36 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.Firebase
+import com.google.firebase.ai.Chat
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.type.content
+import com.google.firebase.auth.FirebaseAuth
 import com.group02.mobile.data.model.chat.ChatMessage
+import com.group02.mobile.data.repository.AuthRepository
+import com.group02.mobile.utils.HanabiResponseParser
 import com.group02.mobile.utils.SpeechToTextManager
 import com.group02.mobile.utils.TtsManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class AiChatViewModel : ViewModel() {
 
-    // Danh sách hiển thị bong bóng chat trên UI
     val messages = mutableStateListOf<ChatMessage>()
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading
 
-    // ── KHỞI TẠO BỘ SDK FIREBASE AI LOGIC TỐI TÂN ──
-    // Chọn backend googleAI() để dùng Free Tier và gọi model 3.5 siêu cấp!
-    private val generativeModel = Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
-        modelName = "gemini-3-flash-preview",
-        systemInstruction = content {
-            text("Mày là một trợ lý ảo dạy tiếng Nhật vui tính, thân thiện tên là Kaguya. " +
-                    "Hãy giao tiếp với người dùng bằng tiếng Nhật chuẩn Tokyo ngắn gọn. " +
-                    "Nếu câu nào quá phức tạp, có thể giải thích thêm một chút bằng tiếng Việt ở phía sau.")
-        }
-    )
-
-    // Khởi tạo cuộc hội thoại có trạng thái nhớ ngữ cảnh ngầm định
-    private val chatSession = generativeModel.startChat()
-
+    private val authRepository = AuthRepository()
+    private var chatSession: Chat? = null
     private var speechToTextManager: SpeechToTextManager? = null
 
-    init {
-        Log.d("KAGUYA_LOG", "Firebase AI Logic với Gemini 3.5 đã thức tỉnh thành công!")
+    fun initializeChat() {
+        viewModelScope.launch {
+            ensureChatSession()
+        }
     }
 
     fun initSpeechToText(context: Context) {
@@ -58,7 +52,7 @@ class AiChatViewModel : ViewModel() {
                 }
             },
             onError = { errorMsg ->
-                Log.e("KAGUYA_LOG", "Lỗi Mic: $errorMsg")
+                Log.e("HANABI_LOG", "Lỗi Mic: $errorMsg")
                 messages.add(ChatMessage("Lỗi Mic: $errorMsg", isUser = false))
             },
             onPartialResult = { partialText ->
@@ -77,16 +71,33 @@ class AiChatViewModel : ViewModel() {
 
         viewModelScope.launch {
             try {
-                // Gọi hàm generateContent truyền thống thông qua chatSession
-                val response = chatSession.sendMessage(userText)
-                val aiResponseText = response.text ?: "Ta chưa nghe rõ..."
+                ensureChatSession()
+                val session = chatSession
+                if (session == null) {
+                    messages.add(
+                        ChatMessage(
+                            text = "Hanabi chưa sẵn sàng. Vui lòng thử lại.",
+                            isUser = false
+                        )
+                    )
+                    return@launch
+                }
 
-                // Đẩy kết quả lên UI và ra lệnh cho TtsManager phát âm tiếng Nhật!
-                messages.add(ChatMessage(text = aiResponseText, isUser = false))
-                TtsManager.speakAiResponse(context, aiResponseText)
+                val response = session.sendMessage(userText)
+                val aiResponseText = response.text ?: "聞こえませんでした。"
+                val parsed = HanabiResponseParser.parse(aiResponseText)
 
+                messages.add(
+                    ChatMessage(
+                        text = aiResponseText,
+                        isUser = false,
+                        japaneseText = parsed.japanese.ifBlank { null },
+                        vietnameseText = parsed.vietnamese.ifBlank { null }
+                    )
+                )
+                TtsManager.speakAiResponse(context, HanabiResponseParser.japaneseForSpeech(aiResponseText))
             } catch (e: Exception) {
-                Log.e("KAGUYA_LOG", "Lỗi Firebase AI Logic: ${e.localizedMessage}", e)
+                Log.e("HANABI_LOG", "Lỗi Firebase AI Logic: ${e.localizedMessage}", e)
                 messages.add(ChatMessage(text = "Lỗi hệ thống: ${e.localizedMessage}", isUser = false))
             } finally {
                 _isLoading.value = false
@@ -94,8 +105,59 @@ class AiChatViewModel : ViewModel() {
         }
     }
 
+    private suspend fun ensureChatSession() {
+        if (chatSession != null) return
+
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
+        val profile = uid?.let { authRepository.getUserProfile(it) }
+        val honorific = honorificFromGender(profile?.gender.orEmpty())
+        val displayName = profile?.displayName?.takeIf { it.isNotBlank() }
+
+        val generativeModel = Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
+            modelName = "gemini-3-flash-preview",
+            systemInstruction = content {
+                text(buildSystemPrompt(userHonorific = honorific, userDisplayName = displayName))
+            }
+        )
+        chatSession = generativeModel.startChat()
+        Log.d("HANABI_LOG", "Chat session ready | honorific=$honorific")
+    }
+
+    private fun buildSystemPrompt(userHonorific: String, userDisplayName: String?): String {
+        val nameHint = userDisplayName?.let { " Tên người dùng: $it." } ?: ""
+        return """
+            Bạn là Hanabi — trợ lý ảo dạy tiếng Nhật, nhập vai nhân vật Hanabi trong Honkai: Star Rail (vui vẻ, thân thiện, giữ đúng tinh thần nhân vật).
+
+            QUY TẮC XƯNG HÔ (BẮT BUỘC):
+            - Luôn xưng bản thân là "Hanabi" (có thể thêm "mình" nhưng phải có "Hanabi").
+            - Luôn gọi người dùng là "$userHonorific" trong phần [VIETNAMESE]; không thay bằng "bạn" khi đã quy định là $userHonorific.$nameHint
+            - Giới tính người dùng trong hồ sơ: ${honorificToGenderLabel(userHonorific)}.
+
+            Mỗi câu trả lời BẮT BUỘC theo đúng format sau (không thêm gì ngoài hai khối này):
+            [JAPANESE]
+            (câu tiếng Nhật ngắn gọn, chuẩn Tokyo)
+            [/JAPANESE]
+            [VIETNAMESE]
+            (bản dịch hoặc giải thích tiếng Việt; xưng Hanabi, gọi người dùng là $userHonorific)
+            [/VIETNAMESE]
+        """.trimIndent()
+    }
+
+    private fun honorificFromGender(gender: String): String = when (gender.trim()) {
+        "Nữ" -> "cô"
+        "Nam" -> "anh"
+        else -> "bạn"
+    }
+
+    private fun honorificToGenderLabel(honorific: String): String = when (honorific) {
+        "cô" -> "Nữ"
+        "anh" -> "Nam"
+        else -> "Khác"
+    }
+
     override fun onCleared() {
         super.onCleared()
         speechToTextManager?.destroy()
+        chatSession = null
     }
 }

@@ -58,14 +58,18 @@ object TtsManager {
             ).show()
         }
     }
-    fun speakAiResponse(context: Context, text: String) {
+    fun speakAiResponse(context: Context, japaneseText: String) {
         val engine = tts
-        if (engine == null || !ready) {
+        if (engine == null || !ready || japaneseText.isBlank()) {
             return
         }
         engine.stop()
-
-        engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "ai_utt_${System.currentTimeMillis()}")
+        engine.speak(
+            japaneseText,
+            TextToSpeech.QUEUE_FLUSH,
+            null,
+            "ai_utt_${System.currentTimeMillis()}"
+        )
     }
 
     fun shutdown() {
