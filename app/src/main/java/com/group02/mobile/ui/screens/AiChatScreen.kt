@@ -41,9 +41,9 @@ fun AiChatScreen(
     val listState = rememberLazyListState()
 
     val isLoading by viewModel.isLoading.collectAsState()
+    val isListening by viewModel.isListening.collectAsState()
     val messages = viewModel.messages
 
-    var isListening by remember { mutableStateOf(false) }
     var partialTextByVoice by remember { mutableStateOf("") }
 
     // ── BỘ XIN QUYỀN GHI ÂM TỰ ĐỘNG CHUẨN ANDROID JETPACK ──
@@ -51,7 +51,6 @@ fun AiChatScreen(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         if (isGranted) {
-            isListening = true
             partialTextByVoice = ""
             viewModel.startListeningToUser(context) { partial ->
                 partialTextByVoice = partial
@@ -72,6 +71,10 @@ fun AiChatScreen(
         if (messages.isNotEmpty()) {
             listState.animateScrollToItem(messages.size - 1)
         }
+    }
+
+    LaunchedEffect(isListening) {
+        if (!isListening) partialTextByVoice = ""
     }
 
     Scaffold(
@@ -133,14 +136,10 @@ fun AiChatScreen(
                 FloatingActionButton(
                     onClick = {
                         if (isListening) {
-                            // Nếu đang nghe thì bấm vào để DỪNG và gửi mật lệnh
-                            isListening = false
                             viewModel.stopListening()
-                        } else {
-                            // Nếu chưa nghe, kiểm tra quyền Microphone trước khi bật mic
+                        } else if (!isLoading) {
                             val hasPermission = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
                             if (hasPermission) {
-                                isListening = true
                                 partialTextByVoice = ""
                                 viewModel.startListeningToUser(context) { partial ->
                                     partialTextByVoice = partial
@@ -150,7 +149,11 @@ fun AiChatScreen(
                             }
                         }
                     },
-                    containerColor = if (isListening) Color.Red else NihonRedLight,
+                    containerColor = when {
+                        isListening -> Color.Red
+                        isLoading -> CardBorder
+                        else -> NihonRedLight
+                    },
                     contentColor = Color.White,
                     shape = RoundedCornerShape(percent = 50),
                     modifier = Modifier.size(64.dp)

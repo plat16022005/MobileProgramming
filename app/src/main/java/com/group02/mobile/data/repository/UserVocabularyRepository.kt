@@ -145,8 +145,14 @@ class UserVocabularyRepository(
         }
     }
 
+    suspend fun clearLocalData() {
+        withContext(Dispatchers.IO) {
+            dao.clearAll()
+        }
+    }
+
     /**
-     * Optional: Fetch from Firestore and save to Room (e.g. on fresh login)
+     * Replace local cache with the current user's Firestore vocabulary.
      */
     suspend fun syncFromFirestore() {
         val uid = currentUserId ?: return
@@ -156,10 +162,11 @@ class UserVocabularyRepository(
                 .collection("Vocabularies")
                 .get()
                 .await()
-                
+
             val vocabularies = snapshot.toObjects(UserVocabulary::class.java)
-            if (vocabularies.isNotEmpty()) {
-                withContext(Dispatchers.IO) {
+            withContext(Dispatchers.IO) {
+                dao.clearAll()
+                if (vocabularies.isNotEmpty()) {
                     dao.insertVocabularies(vocabularies)
                 }
             }

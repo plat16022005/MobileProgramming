@@ -4,6 +4,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.group02.mobile.data.model.reading.ReadingPractice
 import com.group02.mobile.data.model.srs.SrsData
+import com.group02.mobile.utils.LearnedWordMapper
 import kotlinx.coroutines.tasks.await
 
 class ReadingPracticeRepository {
@@ -62,16 +63,9 @@ class ReadingPracticeRepository {
             }
 
             val words = snapshot.documents.mapNotNull { doc ->
-                val word = doc.getString("word") ?: ""
-                val hiragana = doc.getString("hiragana") ?: ""
-                if (word.isBlank() && hiragana.isBlank()) return@mapNotNull null
-                SrsData(
-                    wordId = doc.id,
-                    word = word,
-                    hiragana = hiragana,
-                    romaji = doc.getString("romaji") ?: "",
-                    meanings = doc.getString("meanings") ?: ""
-                )
+                val parsed = LearnedWordMapper.srsFromDocument(doc) ?: return@mapNotNull null
+                if (parsed.word.isBlank() && parsed.hiragana.isBlank()) return@mapNotNull null
+                parsed
             }
 
             if (words.isEmpty()) {

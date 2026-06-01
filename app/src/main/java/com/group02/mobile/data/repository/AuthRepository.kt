@@ -5,6 +5,9 @@ import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 sealed class AuthResult<out T> {
     data class Success<T>(val data: T) : AuthResult<T>()
@@ -161,6 +164,20 @@ class AuthRepository {
             document.toObject(UserProfile::class.java)
         } catch (e: Exception) {
             null
+        }
+    }
+
+    suspend fun deleteTodayDailyPlan(uid: String) {
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+        try {
+            firestore.collection("users")
+                .document(uid)
+                .collection("daily_plans")
+                .document(today)
+                .delete()
+                .await()
+        } catch (_: Exception) {
+            // Plan may not exist
         }
     }
 

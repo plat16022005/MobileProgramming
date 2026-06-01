@@ -3,10 +3,17 @@ package com.group02.mobile.navigation
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.google.firebase.auth.FirebaseAuth
+import com.group02.mobile.data.local.AppDatabase
+import com.group02.mobile.data.repository.UserVocabularyRepository
+import kotlinx.coroutines.launch
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -20,6 +27,7 @@ import com.group02.mobile.viewmodel.AuthViewModel
 import com.group02.mobile.viewmodel.KanaViewModel
 import com.group02.mobile.viewmodel.KanjiViewModel
 import com.group02.mobile.viewmodel.DictionaryViewModel
+import com.group02.mobile.viewmodel.ReviewViewModel
 import com.group02.mobile.viewmodel.GrammarViewModel
 import com.group02.mobile.data.model.alphabet.KanaType
 import com.group02.mobile.viewmodel.NotificationViewModel
@@ -64,12 +72,34 @@ fun AuthNavGraph() {
     val kanaViewModel: KanaViewModel = viewModel()
     val kanjiViewModel: KanjiViewModel = viewModel()
     val dictionaryViewModel: DictionaryViewModel = viewModel()
+    val reviewViewModel: ReviewViewModel = viewModel()
     val notificationViewModel : NotificationViewModel = viewModel()
     val grammarViewModel: GrammarViewModel = viewModel()
     val aiChatViewModel: AiChatViewModel = viewModel()
     
     // Shared Practice ViewModel at NavGraph scope
     val sharedPracticeViewModel: SharedPracticeViewModel = viewModel()
+
+    val context = LocalContext.current
+    val userVocabularyRepository = remember {
+        UserVocabularyRepository(
+            AppDatabase.getDatabase(context.applicationContext).userVocabularyDao()
+        )
+    }
+    val authUiState by authViewModel.uiState.collectAsState()
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(authUiState.isLoggedIn, FirebaseAuth.getInstance().currentUser?.uid) {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
+        if (authUiState.isLoggedIn && uid != null) {
+            dictionaryViewModel.bindToUser(uid)
+            reviewViewModel.startLearnedWordsSync()
+            userVocabularyRepository.syncFromFirestore()
+        } else {
+            dictionaryViewModel.clearUserSession()
+            reviewViewModel.clearUserSession()
+        }
+    }
 
     NavHost(
         navController = navController,
@@ -216,6 +246,7 @@ fun AuthNavGraph() {
             }
             HomeScreen(
                 viewModel = authViewModel,
+                reviewViewModel = reviewViewModel,
                 onNavigateToSetupProfile = {
                     navController.navigate(AuthScreen.SetupProfile.route) {
                         popUpTo(AuthScreen.Home.route) { inclusive = true }
@@ -252,9 +283,14 @@ fun AuthNavGraph() {
                     navController.navigate(AuthScreen.ReadingPractice.route)
                 },
                 onSignOut = {
-                    authViewModel.signOut()
-                    navController.navigate(AuthScreen.Login.route) {
-                        popUpTo(0) { inclusive = true }
+                    dictionaryViewModel.clearUserSession()
+                    reviewViewModel.clearUserSession()
+                    scope.launch {
+                        userVocabularyRepository.clearLocalData()
+                        authViewModel.signOut()
+                        navController.navigate(AuthScreen.Login.route) {
+                            popUpTo(0) { inclusive = true }
+                        }
                     }
                 }
             )
@@ -347,9 +383,14 @@ fun AuthNavGraph() {
                     navController.popBackStack()
                 },
                 onSignOut = {
-                    authViewModel.signOut()
-                    navController.navigate(AuthScreen.Login.route) {
-                        popUpTo(0) { inclusive = true }
+                    dictionaryViewModel.clearUserSession()
+                    reviewViewModel.clearUserSession()
+                    scope.launch {
+                        userVocabularyRepository.clearLocalData()
+                        authViewModel.signOut()
+                        navController.navigate(AuthScreen.Login.route) {
+                            popUpTo(0) { inclusive = true }
+                        }
                     }
                 },
                 isEditMode = isEditMode
@@ -688,8 +729,6 @@ fun AuthNavGraph() {
                 ) + fadeOut(animationSpec = tween(350))
             }
         ) {
-            val reviewViewModel: com.group02.mobile.viewmodel.ReviewViewModel = viewModel()
-
             ReviewScreen(
                 viewModel = reviewViewModel,
                 onNavigateBack = {
@@ -714,8 +753,6 @@ fun AuthNavGraph() {
                 ) + fadeOut(animationSpec = tween(350))
             }
         ) {
-            val reviewViewModel: com.group02.mobile.viewmodel.ReviewViewModel = viewModel()
-
             DailyLessonScreen(
                 viewModel = reviewViewModel,
                 onNavigateBack = {

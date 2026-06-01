@@ -5,9 +5,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
 import com.group02.mobile.data.remote.JishoService
-import com.group02.mobile.utils.RomajiUtils
+import com.group02.mobile.utils.LearnedWordMapper
 import com.group02.mobile.utils.TranslationUtils
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,6 +28,8 @@ enum class FilterType {
 }
 
 data class DictionaryWord(
+    /** Document id in TuVung_{level} */
+    val vocabId: String = "",
     val word: String = "",
     val hiragana: String = "",
     val romaji: String = "",
@@ -52,10 +55,11 @@ class DictionaryViewModel : ViewModel() {
     private val _filterType = MutableStateFlow(FilterType.ALL)
     val filterType: StateFlow<FilterType> = _filterType
 
-    val words: StateFlow<List<DictionaryWord>> = combine(_words, _learnedWordIds, _filterType) { words, learnedIds, filter ->
-        val updatedWords = words.map { 
-            val id = it.word.ifEmpty { it.hiragana }
-            it.copy(isLearned = id in learnedIds)
+    private var learnedWordDocuments: List<DocumentSnapshot> = emptyList()
+
+    val words: StateFlow<List<DictionaryWord>> = combine(_words, _learnedWordIds, _filterType) { words, _, filter ->
+        val updatedWords = words.map { item ->
+            item.copy(isLearned = isItemLearned(item))
         }
         when (filter) {
             FilterType.ALL -> updatedWords
@@ -63,6 +67,13 @@ class DictionaryViewModel : ViewModel() {
             FilterType.NOT_LEARNED -> updatedWords.filter { !it.isLearned }
         }
     }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+
+    private fun isItemLearned(item: DictionaryWord): Boolean {
+        if (learnedWordDocuments.isEmpty()) return false
+        return learnedWordDocuments.any { doc ->
+            LearnedWordMapper.isLearnedMatch(item.vocabId, item.word, item.hiragana, doc)
+        }
+    }
 
     private val _isLoading = MutableStateFlow(value = false)
     val isLoading: StateFlow<Boolean> = _isLoading
@@ -82,20 +93,40 @@ class DictionaryViewModel : ViewModel() {
     private var lastVisibleDocument: DocumentSnapshot? = null
     private val pageSize = 10L
 
+    private var learnedWordsListener: ListenerRegistration? = null
+    private var boundUserId: String? = null
+
     init {
-        observeLearnedWords()
+        auth.currentUser?.uid?.let { bindToUser(it) }
         loadWords(isFirstPage = true)
     }
 
-    private fun observeLearnedWords() {
-        val userId = auth.currentUser?.uid ?: return
-        db.collection("users").document(userId)
+    fun bindToUser(userId: String) {
+        if (boundUserId == userId) return
+        clearUserSession()
+        boundUserId = userId
+        learnedWordsListener = db.collection("users").document(userId)
             .collection("learned_words")
             .addSnapshotListener { snapshot, error ->
                 if (error != null) return@addSnapshotListener
-                val ids = snapshot?.documents?.map { it.id }?.toSet() ?: emptySet()
-                _learnedWordIds.value = ids
+                learnedWordDocuments = snapshot?.documents ?: emptyList()
+                refreshLearnedIdsForCurrentLevel()
             }
+    }
+
+    private fun refreshLearnedIdsForCurrentLevel() {
+        _learnedWordIds.value = learnedWordDocuments
+            .filter { LearnedWordMapper.matchesLevel(it, _currentLevel.value) }
+            .map { it.id }
+            .toSet()
+    }
+
+    fun clearUserSession() {
+        learnedWordsListener?.remove()
+        learnedWordsListener = null
+        boundUserId = null
+        learnedWordDocuments = emptyList()
+        _learnedWordIds.value = emptySet()
     }
 
     fun setFilterType(filterType: FilterType) {
@@ -128,38 +159,98 @@ class DictionaryViewModel : ViewModel() {
 
     fun toggleLearned(dictionaryWord: DictionaryWord) {
         val userId = auth.currentUser?.uid ?: return
-        // Standard ID: use word, or hiragana if word is empty
-        val wordId = dictionaryWord.word.ifEmpty { dictionaryWord.hiragana }
-        if (wordId.isEmpty()) return
-
         viewModelScope.launch {
             try {
-                val learnedRef = db.collection("users").document(userId)
-                    .collection("learned_words").document(wordId)
-
-                if (dictionaryWord.isLearned) {
-                    learnedRef.delete().await()
-                } else {
-                    val nextReview = nextReviewTimeAt6AM(1) // Set to 6 AM tomorrow
-                    val data = mapOf(
-                        "wordId" to wordId,
-                        "word" to dictionaryWord.word,
-                        "hiragana" to dictionaryWord.hiragana,
-                        "romaji" to dictionaryWord.romaji,
-                        "meanings" to dictionaryWord.meanings,
-                        "learned" to true, 
-                        "timestamp" to System.currentTimeMillis(),
-                        "repetition" to 0,
-                        "interval" to 1,
-                        "easeFactor" to 2.5f,
-                        "nextReviewTime" to nextReview,
-                        "isMastered" to false
+                val level = _currentLevel.value
+                val existingDoc = learnedWordDocuments.firstOrNull { doc ->
+                    LearnedWordMapper.isLearnedMatch(
+                        dictionaryWord.vocabId,
+                        dictionaryWord.word,
+                        dictionaryWord.hiragana,
+                        doc
                     )
-                    learnedRef.set(data).await()
+                }
+
+                if (dictionaryWord.isLearned || existingDoc != null) {
+                    when {
+                        existingDoc != null -> existingDoc.reference.delete().await()
+                        dictionaryWord.vocabId.isNotEmpty() -> {
+                            db.collection("users").document(userId)
+                                .collection("learned_words")
+                                .document(dictionaryWord.vocabId)
+                                .delete()
+                                .await()
+                        }
+                        else -> return@launch
+                    }
+                } else {
+                    var vocabId = dictionaryWord.vocabId
+                    if (vocabId.isEmpty()) {
+                        vocabId = resolveVocabIdInTuVung(
+                            level,
+                            dictionaryWord.word,
+                            dictionaryWord.hiragana
+                        )
+                    }
+                    if (vocabId.isEmpty()) {
+                        _error.value = "Không tìm thấy từ này trong bộ JLPT $level."
+                        return@launch
+                    }
+                    val learnedRef = db.collection("users").document(userId)
+                        .collection("learned_words").document(vocabId)
+                    val nextReview = nextReviewTimeAt6AM(1)
+                    learnedRef.set(
+                        LearnedWordMapper.newLearnedWordPayload(
+                            vocabId = vocabId,
+                            level = level,
+                            word = dictionaryWord.word,
+                            hiragana = dictionaryWord.hiragana,
+                            romaji = dictionaryWord.romaji,
+                            meanings = dictionaryWord.meanings,
+                            nextReviewTime = nextReview
+                        )
+                    ).await()
                 }
             } catch (e: Exception) {
                 _error.value = "Không thể cập nhật trạng thái: ${e.message}"
             }
+        }
+    }
+
+    private suspend fun resolveVocabIdInTuVung(
+        level: String,
+        word: String,
+        hiragana: String
+    ): String {
+        val keys = LearnedWordMapper.textKeys(word, hiragana)
+        if (keys.isEmpty()) return ""
+        val snapshot = db.collection("TuVung_$level").get().await()
+        for (doc in snapshot.documents) {
+            val docKeys = LearnedWordMapper.textKeys(
+                doc.getString("word"),
+                doc.getString("hiragana")
+            )
+            if (keys.intersect(docKeys).isNotEmpty()) return doc.id
+        }
+        return ""
+    }
+
+    private suspend fun enrichSearchResultsWithTuVung(
+        results: List<DictionaryWord>,
+        level: String
+    ): List<DictionaryWord> {
+        if (results.isEmpty()) return results
+        val snapshot = db.collection("TuVung_$level").get().await()
+        val idByText = mutableMapOf<String, String>()
+        snapshot.documents.forEach { doc ->
+            LearnedWordMapper.textKeys(doc.getString("word"), doc.getString("hiragana"))
+                .forEach { key -> idByText[key] = doc.id }
+        }
+        return results.map { item ->
+            if (item.vocabId.isNotEmpty()) return@map item
+            val keys = LearnedWordMapper.textKeys(item.word, item.hiragana)
+            val vocabId = keys.firstNotNullOfOrNull { idByText[it] }.orEmpty()
+            if (vocabId.isEmpty()) item else item.copy(vocabId = vocabId)
         }
     }
 
@@ -193,7 +284,7 @@ class DictionaryViewModel : ViewModel() {
                     }.awaitAll()
                 }
 
-                _words.value = translatedResults
+                _words.value = enrichSearchResultsWithTuVung(translatedResults, _currentLevel.value)
             } catch (e: Exception) {
                 _error.value = e.message ?: "An error occurred during search"
             } finally {
@@ -206,6 +297,7 @@ class DictionaryViewModel : ViewModel() {
     fun setLevel(level: String) {
         if (_currentLevel.value != level) {
             _currentLevel.value = level
+            refreshLearnedIdsForCurrentLevel()
             loadWords(isFirstPage = true)
         }
     }
@@ -244,9 +336,9 @@ class DictionaryViewModel : ViewModel() {
                 if (!snapshot.isEmpty) {
                     lastVisibleDocument = snapshot.documents[snapshot.size() - 1]
                     val rawWords = snapshot.documents.mapNotNull { doc ->
-                        doc.toObject(DictionaryWord::class.java)
+                        doc.toObject(DictionaryWord::class.java)?.copy(vocabId = doc.id)
                     }
-                    
+
                     val newWords = coroutineScope {
                         rawWords.map { word ->
                             async {

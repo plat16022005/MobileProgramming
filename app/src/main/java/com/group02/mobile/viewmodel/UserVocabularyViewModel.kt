@@ -60,8 +60,7 @@ class UserVocabularyViewModel(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    init {
-        // Optional: Sync from Firestore on startup
+    fun refreshForCurrentUser() {
         viewModelScope.launch {
             repository.syncFromFirestore()
         }

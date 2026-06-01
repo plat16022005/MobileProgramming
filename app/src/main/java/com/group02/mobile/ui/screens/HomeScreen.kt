@@ -29,10 +29,12 @@ import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.viewmodel.AuthViewModel
+import com.group02.mobile.viewmodel.ReviewViewModel
 
 @Composable
 fun HomeScreen(
     viewModel: AuthViewModel,
+    reviewViewModel: ReviewViewModel,
     onNavigateToSetupProfile: () -> Unit,
     onNavigateToProfile: () -> Unit,
     onNavigateToAlphabet: () -> Unit,
@@ -46,7 +48,6 @@ fun HomeScreen(
     onNavigateToReadingPractice: () -> Unit,
     onSignOut: () -> Unit
 ) {
-    val reviewViewModel: com.group02.mobile.viewmodel.ReviewViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
     val wordsToReview by reviewViewModel.wordsToReview.collectAsState()
     val newWordsToday by reviewViewModel.newWordsToday.collectAsState()
     val dailyNewWords by reviewViewModel.dailyNewWords.collectAsState()
@@ -62,6 +63,12 @@ fun HomeScreen(
         viewModel.fetchUserProfile()
         reviewViewModel.fetchDailyPlan()
         reviewViewModel.fetchDailyNewWords()
+    }
+
+    LaunchedEffect(userProfile?.studyLevel) {
+        if (userProfile != null) {
+            reviewViewModel.fetchDailyNewWords()
+        }
     }
 
     // Check if profile is completed (profileCompleted lives in UserAccount)

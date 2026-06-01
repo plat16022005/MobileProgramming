@@ -3,8 +3,12 @@ package com.group02.mobile.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 import com.group02.mobile.data.model.srs.SrsData
+import com.group02.mobile.utils.LearnedWordMapper
 import com.group02.mobile.utils.TranslationUtils
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -49,6 +53,51 @@ class ReviewViewModel : ViewModel() {
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error
 
+    private var learnedWordsListener: ListenerRegistration? = null
+
+    // ────────────────────────────────────────────────────────────────────────────
+    // Realtime sync: learned_words ↔ daily plan ↔ dictionary (same Firestore path)
+    // ────────────────────────────────────────────────────────────────────────────
+
+    fun startLearnedWordsSync() {
+        val userId = auth.currentUser?.uid ?: return
+        if (learnedWordsListener != null) return
+        learnedWordsListener = db.collection("users").document(userId)
+            .collection("learned_words")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) return@addSnapshotListener
+                val documents = snapshot?.documents ?: emptyList()
+                syncDailyProgressFromLearnedDocuments(documents)
+            }
+    }
+
+    fun stopLearnedWordsSync() {
+        learnedWordsListener?.remove()
+        learnedWordsListener = null
+    }
+
+    fun clearUserSession() {
+        stopLearnedWordsSync()
+        _dailyNewWords.value = emptyList()
+        _learnedDailyWordIds.value = emptySet()
+        _wordsToReview.value = emptyList()
+        _newWordsToday.value = 0
+        _masteredCount.value = 0
+    }
+
+    private fun syncDailyProgressFromLearnedDocuments(documents: List<DocumentSnapshot>) {
+        val learnedIds = documents.map { it.id }.toSet()
+        val dailyWordIds = _dailyNewWords.value.map { it.wordId }.toSet()
+        _learnedDailyWordIds.value = dailyWordIds.intersect(learnedIds)
+
+        val todayStart = startOfDayMillis()
+        _newWordsToday.value = documents.count { doc ->
+            val repetition = doc.getLong("repetition")?.toInt() ?: 0
+            val timestamp = doc.getLong("timestamp") ?: 0L
+            repetition == 0 && timestamp >= todayStart
+        }
+    }
+
     // ────────────────────────────────────────────────────────────────────────────
     // Helpers
     // ────────────────────────────────────────────────────────────────────────────
@@ -90,7 +139,7 @@ class ReviewViewModel : ViewModel() {
                     .get()
                     .await()
 
-                val allWords = snapshot.documents.mapNotNull { it.toObject(SrsData::class.java) }
+                val allWords = snapshot.documents.mapNotNull { LearnedWordMapper.srsFromDocument(it) }
                 val currentTime = System.currentTimeMillis()
 
                 // Words overdue for review (not mastered, nextReviewTime passed)
@@ -143,31 +192,29 @@ class ReviewViewModel : ViewModel() {
                     .collection("daily_plans").document(today)
                 val planDoc = planRef.get().await()
 
+                val profileLevel = fetchProfileLevel(userId)
+
                 if (planDoc.exists()) {
                     @Suppress("UNCHECKED_CAST")
                     val savedIds = planDoc.get("wordIds") as? List<String> ?: emptyList()
-                    val level = planDoc.getString("level") ?: "N5"
-                    
-                    val words = fetchWordsByIds(level, savedIds)
-                    
-                    val learnedSnap = db.collection("users").document(userId)
-                        .collection("learned_words").get().await()
-                    val learnedWordsSet = learnedSnap.documents.map { it.id }.toSet()
-                    
-                    // Match by checking if the word's text (word or hiragana) is in the learned set
-                    _learnedDailyWordIds.value = words.filter { 
-                        val textId = it.word.ifEmpty { it.hiragana }
-                        textId in learnedWordsSet
-                    }.map { it.wordId }.toSet()
-                    
-                    _dailyNewWords.value = words
-                    return@launch
+                    val planLevel = normalizeLevel(planDoc.getString("level") ?: profileLevel)
+
+                    val wordsForPlanLevel = fetchWordsByIds(planLevel, savedIds)
+                    val levelMismatch = planLevel != profileLevel
+                    val incompleteForPlanLevel = savedIds.isNotEmpty() &&
+                        wordsForPlanLevel.size < savedIds.size
+
+                    if (!levelMismatch && !incompleteForPlanLevel) {
+                        applyDailyPlanToUi(userId, wordsForPlanLevel)
+                        return@launch
+                    }
+
+                    // Plan level changed (e.g. N2 → N5) or wordIds don't exist in that collection
+                    planRef.delete().await()
                 }
 
                 // 2. Get user's study level
-                val profileDoc = db.collection("profiles").document(userId).get().await()
-                val studyLevel = profileDoc.getString("studyLevel") ?: "N5"
-                val normalizedLevel = normalizeLevel(studyLevel)
+                val normalizedLevel = profileLevel
 
                 // 3. Get already-learned word text (the new IDs)
                 val learnedSnapshot = db.collection("users").document(userId)
@@ -192,10 +239,9 @@ class ReviewViewModel : ViewModel() {
                     
                     // To filter unfinished, we must first know what those IDs represent
                     val prevWords = fetchWordsByIds(previousLevel, prevWordIds)
-                    unfinishedIds.addAll(prevWords.filter { 
-                        val textId = it.word.ifEmpty { it.hiragana }
-                        textId !in learnedWordsSet
-                    }.map { it.wordId })
+                    unfinishedIds.addAll(
+                        prevWords.filter { it.wordId !in learnedWordsSet }.map { it.wordId }
+                    )
                 }
 
                 // 5. How many slots are left for new words?
@@ -213,16 +259,15 @@ class ReviewViewModel : ViewModel() {
                         .map { doc ->
                             SrsData(
                                 wordId = doc.id,
+                                level = normalizedLevel,
                                 word = doc.getString("word") ?: "",
                                 hiragana = doc.getString("hiragana") ?: "",
                                 romaji = doc.getString("romaji") ?: "",
                                 meanings = doc.getString("meanings") ?: ""
                             )
                         }
-                        // Exclude if already learned (check by word text) or already in unfinished
-                        .filter { 
-                            val textId = it.word.ifEmpty { it.hiragana }
-                            textId !in learnedWordsSet && it.wordId !in unfinishedIds 
+                        .filter {
+                            it.wordId !in learnedWordsSet && it.wordId !in unfinishedIds
                         }
                         .shuffled()
                         .take(newSlotsNeeded)
@@ -250,7 +295,10 @@ class ReviewViewModel : ViewModel() {
                 ).await()
 
                 _dailyNewWords.value = todayWords
-                _learnedDailyWordIds.value = emptySet() // fresh plan, nothing learned yet
+                syncDailyProgressFromLearnedDocuments(
+                    db.collection("users").document(userId)
+                        .collection("learned_words").get().await().documents
+                )
             } catch (e: Exception) {
                 _error.value = "Không thể tải từ mới hôm nay: ${e.message}"
             } finally {
@@ -259,24 +307,44 @@ class ReviewViewModel : ViewModel() {
         }
     }
 
+    private suspend fun fetchProfileLevel(userId: String): String {
+        val profileDoc = db.collection("profiles").document(userId).get().await()
+        return normalizeLevel(profileDoc.getString("studyLevel") ?: "N5")
+    }
+
+    private suspend fun applyDailyPlanToUi(userId: String, words: List<SrsData>) {
+        _dailyNewWords.value = words
+        val learnedSnap = db.collection("users").document(userId)
+            .collection("learned_words").get().await()
+        syncDailyProgressFromLearnedDocuments(learnedSnap.documents)
+    }
+
     private suspend fun fetchWordsByIds(level: String, ids: List<String>): List<SrsData> = coroutineScope {
         if (ids.isEmpty()) return@coroutineScope emptyList()
         try {
-            val snapshot = db.collection("TuVung_$level").get().await()
-            val baseWords = snapshot.documents
-                .filter { it.id in ids }
-                .map { doc ->
-                    SrsData(
-                        wordId = doc.id,
-                        word = doc.getString("word") ?: "",
-                        hiragana = doc.getString("hiragana") ?: "",
-                        romaji = doc.getString("romaji") ?: "",
-                        meanings = doc.getString("meanings") ?: ""
-                    )
-                }
+            val normalizedLevel = normalizeLevel(level)
+            val collection = db.collection("TuVung_$normalizedLevel")
+            val baseWords = ids.chunked(10).flatMap { chunk ->
+                collection
+                    .whereIn(FieldPath.documentId(), chunk)
+                    .get()
+                    .await()
+                    .documents
+            }.map { doc ->
+                SrsData(
+                    wordId = doc.id,
+                    level = normalizedLevel,
+                    word = doc.getString("word") ?: "",
+                    hiragana = doc.getString("hiragana") ?: "",
+                    romaji = doc.getString("romaji") ?: "",
+                    meanings = doc.getString("meanings") ?: ""
+                )
+            }
 
-            // Translate meanings in parallel
-            baseWords.map { word ->
+            val order = ids.withIndex().associate { it.value to it.index }
+            val sorted = baseWords.sortedBy { order[it.wordId] ?: Int.MAX_VALUE }
+
+            sorted.map { word ->
                 async {
                     word.copy(meanings = TranslationUtils.translateMeaningsString(word.meanings))
                 }
@@ -407,40 +475,41 @@ class ReviewViewModel : ViewModel() {
     // ────────────────────────────────────────────────────────────────────────────
     fun markWordAsLearned(word: SrsData) {
         val userId = auth.currentUser?.uid ?: return
+        val vocabId = word.wordId
+        if (vocabId.isEmpty()) return
+
         viewModelScope.launch {
             try {
-                // Consistent ID: use word itself (or hiragana) instead of the random doc.id
-                val wordId = word.word.ifEmpty { word.hiragana }
-                if (wordId.isEmpty()) return@launch
-
+                val level = word.level.ifEmpty { fetchProfileLevel(userId) }
                 val nextReview = nextReviewTimeAt6AM(1)
-                val data = mapOf(
-                    "wordId"         to wordId,
-                    "word"           to word.word,
-                    "hiragana"       to word.hiragana,
-                    "romaji"         to word.romaji,
-                    "meanings"       to word.meanings,
-                    "learned"        to true,
-                    "timestamp"      to System.currentTimeMillis(),
-                    "repetition"     to 0,
-                    "interval"       to 1,
-                    "easeFactor"     to 2.5f,
-                    "nextReviewTime" to nextReview,
-                    "isMastered"     to false
-                )
                 db.collection("users").document(userId)
                     .collection("learned_words")
-                    .document(wordId) // Use the standard wordId here
-                    .set(data)
+                    .document(vocabId)
+                    .set(
+                        LearnedWordMapper.newLearnedWordPayload(
+                            vocabId = vocabId,
+                            level = level,
+                            word = word.word,
+                            hiragana = word.hiragana,
+                            romaji = word.romaji,
+                            meanings = word.meanings,
+                            nextReviewTime = nextReview
+                        )
+                    )
                     .await()
-
-                // Update in-memory learned set and counter using the original ID from the daily plan
-                // to maintain UI state, but the Firestore document will now use the word as ID.
-                _learnedDailyWordIds.value = _learnedDailyWordIds.value + word.wordId
-                _newWordsToday.value = _newWordsToday.value + 1
+                // Snapshot listener also updates UI; optimistic update for instant feedback
+                if (vocabId !in _learnedDailyWordIds.value) {
+                    _learnedDailyWordIds.value = _learnedDailyWordIds.value + vocabId
+                    _newWordsToday.value = _newWordsToday.value + 1
+                }
             } catch (e: Exception) {
                 _error.value = "Không thể lưu từ đã học: ${e.message}"
             }
         }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        stopLearnedWordsSync()
     }
 }

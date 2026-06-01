@@ -284,6 +284,7 @@ class AuthViewModel : ViewModel() {
                 displayName = displayName,
                 profileCompleted = true
             )
+            val studyLevelChanged = currentProfile.studyLevel != studyLevel
             val updatedProfile = currentProfile.copy(
                 displayName = displayName,
                 phoneNumber = phoneNumber,
@@ -293,6 +294,10 @@ class AuthViewModel : ViewModel() {
                 address = address,
                 photoUrl = photoUrl
             )
+
+            if (studyLevelChanged) {
+                repository.deleteTodayDailyPlan(currentAccount.uid)
+            }
             
             val accResult = repository.saveUserAccount(updatedAccount)
             val profResult = repository.saveUserProfile(updatedProfile)

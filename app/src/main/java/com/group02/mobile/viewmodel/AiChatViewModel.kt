@@ -28,6 +28,11 @@ class AiChatViewModel : ViewModel() {
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading
 
+    private val _isListening = MutableStateFlow(false)
+    val isListening: StateFlow<Boolean> = _isListening
+
+    private var suppressClientErrorFromStop = false
+
     private val authRepository = AuthRepository()
     private var chatSession: Chat? = null
     private var speechToTextManager: SpeechToTextManager? = null
@@ -45,13 +50,23 @@ class AiChatViewModel : ViewModel() {
     }
 
     fun startListeningToUser(context: Context, onPartialText: (String) -> Unit) {
+        if (_isLoading.value) return
+        suppressClientErrorFromStop = false
+        _isListening.value = true
         speechToTextManager?.startListening(
             onResult = { textFromUser ->
+                _isListening.value = false
                 if (textFromUser.isNotEmpty()) {
                     sendMessageToAi(context, textFromUser)
                 }
             },
             onError = { errorMsg ->
+                _isListening.value = false
+                if (suppressClientErrorFromStop && errorMsg == "Lỗi client") {
+                    suppressClientErrorFromStop = false
+                    return@startListening
+                }
+                suppressClientErrorFromStop = false
                 Log.e("HANABI_LOG", "Lỗi Mic: $errorMsg")
                 messages.add(ChatMessage("Lỗi Mic: $errorMsg", isUser = false))
             },
@@ -62,6 +77,9 @@ class AiChatViewModel : ViewModel() {
     }
 
     fun stopListening() {
+        if (!_isListening.value) return
+        suppressClientErrorFromStop = true
+        _isListening.value = false
         speechToTextManager?.stopListening()
     }
 

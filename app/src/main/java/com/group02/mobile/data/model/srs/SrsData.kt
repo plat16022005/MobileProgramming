@@ -1,7 +1,10 @@
 package com.group02.mobile.data.model.srs
 
 data class SrsData(
+    /** Document id in TuVung_{level} */
     val wordId: String = "",
+    /** JLPT bucket: N5, N4, … */
+    val level: String = "",
     val word: String = "",
     val hiragana: String = "",
     val romaji: String = "",
