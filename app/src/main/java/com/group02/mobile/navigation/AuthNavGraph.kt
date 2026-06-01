@@ -25,6 +25,8 @@ import com.group02.mobile.data.model.alphabet.KanaType
 import com.group02.mobile.viewmodel.NotificationViewModel
 import com.group02.mobile.viewmodel.AiChatViewModel // 1. NHỚ IMPORT VIEWMODEL CỦA AI VÀO ĐÂY!
 import com.group02.mobile.ui.screens.vocabulary.*
+import com.group02.mobile.ui.screens.reading.ReadingPracticeScreen
+import com.group02.mobile.viewmodel.ReadingPracticeViewModel
 import com.group02.mobile.viewmodel.UserVocabularyViewModel
 import com.group02.mobile.viewmodel.UserVocabularyViewModelFactory
 import com.group02.mobile.viewmodel.CustomPracticeViewModel
@@ -245,6 +247,9 @@ fun AuthNavGraph() {
                 },
                 onNavigateToAiChat = {
                     navController.navigate(AlphabetRoutes.AI_CHAT)
+                },
+                onNavigateToReadingPractice = {
+                    navController.navigate(AuthScreen.ReadingPractice.route)
                 },
                 onSignOut = {
                     authViewModel.signOut()
@@ -716,6 +721,18 @@ fun AuthNavGraph() {
                 onNavigateBack = {
                     navController.popBackStack()
                 }
+            )
+        }
+
+        // ── Reading Practice ──────────────────────────────────────
+        composable(
+            route = AuthScreen.ReadingPractice.route,
+            enterTransition = { slideInHorizontally(initialOffsetX = { it }) + fadeIn() },
+            exitTransition = { slideOutHorizontally(targetOffsetX = { -it }) + fadeOut() }
+        ) {
+            ReadingPracticeScreen(
+                onNavigateBack = { navController.popBackStack() },
+                viewModel = viewModel<ReadingPracticeViewModel>()
             )
         }
 

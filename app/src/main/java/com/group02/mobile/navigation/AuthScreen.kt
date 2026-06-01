@@ -29,4 +29,5 @@ sealed class AuthScreen(val route: String) {
         fun createRoute(vocabularyId: String?) = "add_edit_vocabulary?vocabularyId=${vocabularyId ?: ""}"
     }
     object CustomPracticeSetup : AuthScreen("custom_practice_setup")
+    object ReadingPractice : AuthScreen("reading_practice")
 }

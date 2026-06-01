@@ -43,6 +43,7 @@ fun HomeScreen(
     onNavigateToDailyLesson: () -> Unit,
     onNavigateToGrammarList: () -> Unit,
     onNavigateToAiChat: () -> Unit,
+    onNavigateToReadingPractice: () -> Unit,
     onSignOut: () -> Unit
 ) {
     val reviewViewModel: com.group02.mobile.viewmodel.ReviewViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
@@ -523,6 +524,48 @@ fun HomeScreen(
 
                                     Text(
                                         text = "Ngữ pháp JLPT N5 - N1",
+                                        color = TextSecondary,
+                                        fontSize = 14.sp,
+                                        fontFamily = NotoSansJP
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onNavigateToReadingPractice() },
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = InkDark),
+                            border = BorderStroke(1.dp, CardBorder)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(20.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "読む",
+                                    fontSize = 32.sp,
+                                    color = GoldAccent,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Spacer(modifier = Modifier.width(16.dp))
+                                Column {
+                                    Text(
+                                        text = "Luyện đọc",
+                                        color = TextPrimary,
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = NotoSansJP
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = "Đọc to và nhận phản hồi phát âm",
                                         color = TextSecondary,
                                         fontSize = 14.sp,
                                         fontFamily = NotoSansJP

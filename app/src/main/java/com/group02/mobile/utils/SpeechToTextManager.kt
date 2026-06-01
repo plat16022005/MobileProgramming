@@ -7,8 +7,8 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 
-class SpeechToTextManager (private val context: Context){
-    private var speechRecognizer: SpeechRecognizer? =null
+class SpeechToTextManager(private val context: Context) {
+    private var speechRecognizer: SpeechRecognizer? = null
 
     fun startListening(
         onResult: (String) -> Unit,
@@ -20,31 +20,38 @@ class SpeechToTextManager (private val context: Context){
             return
         }
 
+        speechRecognizer?.destroy()
         speechRecognizer = SpeechRecognizer.createSpeechRecognizer(context)
+
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ja-JP")
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-            putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, true)
         }
 
         speechRecognizer?.setRecognitionListener(object : RecognitionListener {
             override fun onResults(results: Bundle?) {
-                val text = results
+                val texts = results
                     ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                    ?.firstOrNull() ?: ""
-                onResult(text)
+                    .orEmpty()
+                val best = texts.firstOrNull { it.isNotBlank() }
+                    ?: texts.firstOrNull()
+                    ?: ""
+                onResult(best)
             }
+
             override fun onPartialResults(partialResults: Bundle?) {
                 val partial = partialResults
                     ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                    ?.firstOrNull() ?: ""
-                onPartialResult(partial)
+                    ?.firstOrNull().orEmpty()
+                if (partial.isNotBlank()) onPartialResult(partial)
             }
+
             override fun onError(error: Int) {
                 onError(mapError(error))
             }
+
             override fun onReadyForSpeech(params: Bundle?) {}
             override fun onBeginningOfSpeech() {}
             override fun onRmsChanged(rmsdB: Float) {}
@@ -66,9 +73,9 @@ class SpeechToTextManager (private val context: Context){
     }
 
     private fun mapError(code: Int) = when (code) {
-        SpeechRecognizer.ERROR_NO_MATCH   -> "Không nhận ra giọng nói"
-        SpeechRecognizer.ERROR_NETWORK    -> "Lỗi mạng"
-        SpeechRecognizer.ERROR_AUDIO      -> "Lỗi microphone"
+        SpeechRecognizer.ERROR_NO_MATCH -> "Không nhận ra giọng nói"
+        SpeechRecognizer.ERROR_NETWORK -> "Lỗi mạng"
+        SpeechRecognizer.ERROR_AUDIO -> "Lỗi microphone"
         SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Không phát hiện giọng nói"
         SpeechRecognizer.ERROR_CLIENT -> "Lỗi client"
         SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Thiếu quyền ghi âm"
@@ -77,5 +84,4 @@ class SpeechToTextManager (private val context: Context){
         SpeechRecognizer.ERROR_SERVER -> "Lỗi server"
         else -> "Lỗi không xác định ($code)"
     }
-
 }
