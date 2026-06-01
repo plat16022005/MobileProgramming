@@ -1,8 +1,11 @@
 package com.group02.mobile.ui.screens.vocabulary
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -15,9 +18,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.group02.mobile.data.model.vocabulary.UserVocabulary
 import com.group02.mobile.viewmodel.UserVocabularyViewModel
+import com.group02.mobile.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -31,9 +36,12 @@ fun MyVocabularyScreen(
     val searchQuery by viewModel.searchQuery.collectAsState()
 
     Scaffold(
+        containerColor = InkBlack,
         topBar = {
             TopAppBar(
-                title = { Text("Từ của tôi") },
+                title = { 
+                    Text("Từ của tôi", fontFamily = NotoSansJP, fontWeight = FontWeight.Bold)
+                },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Trở lại")
@@ -52,11 +60,22 @@ fun MyVocabularyScreen(
                     }) {
                         Icon(Icons.Default.Share, contentDescription = "Xuất CSV")
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = InkDark,
+                    titleContentColor = TextPrimary,
+                    navigationIconContentColor = TextPrimary,
+                    actionIconContentColor = SakuraPink
+                )
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { onNavigateToAddEdit(null) }) {
+            FloatingActionButton(
+                onClick = { onNavigateToAddEdit(null) },
+                containerColor = SakuraPink,
+                contentColor = InkDark,
+                shape = RoundedCornerShape(16.dp)
+            ) {
                 Icon(Icons.Default.Add, contentDescription = "Thêm từ mới")
             }
         }
@@ -72,8 +91,18 @@ fun MyVocabularyScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(16.dp),
-                placeholder = { Text("Tìm kiếm...") },
-                singleLine = true
+                placeholder = { Text("Tìm kiếm...", color = TextHint) },
+                singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = TextPrimary,
+                    unfocusedTextColor = TextPrimary,
+                    focusedBorderColor = SakuraPink,
+                    unfocusedBorderColor = CardBorder,
+                    cursorColor = SakuraPink,
+                    focusedContainerColor = InkDark,
+                    unfocusedContainerColor = InkDark
+                ),
+                shape = RoundedCornerShape(12.dp)
             )
 
             if (vocabularyList.isEmpty()) {
@@ -83,8 +112,9 @@ fun MyVocabularyScreen(
                 ) {
                     Text(
                         text = if (searchQuery.isEmpty()) "Chưa có từ vựng nào. Hãy thêm từ đầu tiên!" else "Không tìm thấy từ nào.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = TextSecondary,
+                        fontFamily = NotoSansJP,
+                        fontSize = 16.sp
                     )
                 }
             } else {
@@ -114,7 +144,9 @@ fun VocabularyItem(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        colors = CardDefaults.cardColors(containerColor = InkDark),
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, CardBorder)
     ) {
         Row(
             modifier = Modifier
@@ -127,35 +159,42 @@ fun VocabularyItem(
                     if (item.kanji.isNotEmpty()) {
                         Text(
                             text = item.kanji,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
+                            fontSize = 24.sp,
+                            color = TextPrimary,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = NotoSansJP
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "(${item.hiragana})",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            fontSize = 16.sp,
+                            color = SakuraPink,
+                            fontFamily = NotoSansJP
                         )
                     } else {
                         Text(
                             text = item.hiragana,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
+                            fontSize = 24.sp,
+                            color = TextPrimary,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = NotoSansJP
                         )
                     }
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = item.meaning,
-                    style = MaterialTheme.typography.bodyLarge
+                    fontSize = 16.sp,
+                    color = TextSecondary,
+                    fontFamily = NotoSansJP
                 )
             }
             
             IconButton(onClick = onEditClick) {
-                Icon(Icons.Default.Edit, contentDescription = "Sửa", tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Default.Edit, contentDescription = "Sửa", tint = SakuraPink)
             }
             IconButton(onClick = onDeleteClick) {
-                Icon(Icons.Default.Delete, contentDescription = "Xóa", tint = MaterialTheme.colorScheme.error)
+                Icon(Icons.Default.Delete, contentDescription = "Xóa", tint = NihonRedLight)
             }
         }
     }

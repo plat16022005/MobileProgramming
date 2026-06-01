@@ -417,6 +417,9 @@ fun AuthNavGraph() {
                 onSelectKanaType = { type ->
                     val typeStr = type.name
                     navController.navigate("kana_row_list/$typeStr")
+                },
+                onNavigateToCustomPractice = {
+                    navController.navigate(AuthScreen.CustomPracticeSetup.route)
                 }
             )
         }
