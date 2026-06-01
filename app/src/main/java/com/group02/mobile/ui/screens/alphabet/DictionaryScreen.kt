@@ -255,7 +255,13 @@ fun DictionaryScreen(
                 ) {
                     itemsIndexed(words) { index, wordItem ->
                         // Request load more when near end (only if not searching)
-                        if (index == words.lastIndex && !isLoading && !isEndReached && searchQuery.isEmpty()) {
+                        if (
+                            index == words.lastIndex &&
+                            !isLoading &&
+                            !isEndReached &&
+                            searchQuery.isEmpty() &&
+                            filterType != FilterType.LEARNED
+                        ) {
                             LaunchedEffect(index) {
                                 viewModel.loadMoreWords()
                             }

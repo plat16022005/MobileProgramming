@@ -4,6 +4,7 @@ import com.google.firebase.auth.FirebaseAuth
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
@@ -111,6 +112,9 @@ class DictionaryViewModel : ViewModel() {
                 if (error != null) return@addSnapshotListener
                 learnedWordDocuments = snapshot?.documents ?: emptyList()
                 refreshLearnedIdsForCurrentLevel()
+                if (_filterType.value == FilterType.LEARNED) {
+                    refreshLearnedWordsListFromCache()
+                }
             }
     }
 
@@ -130,7 +134,12 @@ class DictionaryViewModel : ViewModel() {
     }
 
     fun setFilterType(filterType: FilterType) {
+        if (_filterType.value == filterType) return
         _filterType.value = filterType
+        when (filterType) {
+            FilterType.LEARNED -> loadLearnedWords()
+            FilterType.ALL, FilterType.NOT_LEARNED -> loadWords(isFirstPage = true)
+        }
     }
 
     fun onSearchQueryChange(query: String) {
@@ -298,13 +307,100 @@ class DictionaryViewModel : ViewModel() {
         if (_currentLevel.value != level) {
             _currentLevel.value = level
             refreshLearnedIdsForCurrentLevel()
-            loadWords(isFirstPage = true)
+            when (_filterType.value) {
+                FilterType.LEARNED -> loadLearnedWords()
+                else -> loadWords(isFirstPage = true)
+            }
         }
     }
 
     fun loadMoreWords() {
+        if (_filterType.value == FilterType.LEARNED) return
         if (!_isLoading.value && !_isEndReached.value) {
             loadWords(isFirstPage = false)
+        }
+    }
+
+    /** Load all learned words for current JLPT level — no TuVung pagination. */
+    private fun loadLearnedWords() {
+        viewModelScope.launch {
+            _isLoading.value = true
+            _error.value = null
+            _isEndReached.value = true
+            try {
+                _words.value = buildLearnedWordList(fetchMissingFromTuVung = true)
+            } catch (e: Exception) {
+                _error.value = e.message ?: "Không thể tải từ đã thuộc"
+                _words.value = emptyList()
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+
+    private fun refreshLearnedWordsListFromCache() {
+        viewModelScope.launch {
+            _words.value = buildLearnedWordList(fetchMissingFromTuVung = false)
+        }
+    }
+
+    private suspend fun buildLearnedWordList(fetchMissingFromTuVung: Boolean): List<DictionaryWord> {
+        val level = _currentLevel.value
+        val docs = learnedWordDocuments.filter { LearnedWordMapper.matchesLevel(it, level) }
+        if (docs.isEmpty()) return emptyList()
+
+        val fromFirestore = docs.mapNotNull { dictionaryWordFromLearnedDoc(it) }.toMutableList()
+        if (fetchMissingFromTuVung) {
+            enrichFromTuVungIfNeeded(fromFirestore, level)
+        }
+        return fromFirestore
+            .map { it.copy(isLearned = true) }
+            .sortedBy { it.word.ifEmpty { it.hiragana } }
+    }
+
+    private fun dictionaryWordFromLearnedDoc(doc: DocumentSnapshot): DictionaryWord? {
+        val word = doc.getString("word").orEmpty()
+        val hiragana = doc.getString("hiragana").orEmpty()
+        if (word.isBlank() && hiragana.isBlank()) return null
+        return DictionaryWord(
+            vocabId = doc.id,
+            word = word,
+            hiragana = hiragana,
+            romaji = doc.getString("romaji").orEmpty(),
+            meanings = doc.getString("meanings").orEmpty(),
+            isLearned = true
+        )
+    }
+
+    private suspend fun enrichFromTuVungIfNeeded(words: MutableList<DictionaryWord>, level: String) {
+        val missingIds = words
+            .filter { it.meanings.isBlank() || (it.word.isBlank() && it.hiragana.isBlank()) }
+            .map { it.vocabId }
+            .filter { it.isNotEmpty() }
+        if (missingIds.isEmpty()) return
+
+        val tuVungById = mutableMapOf<String, DictionaryWord>()
+        missingIds.chunked(10).forEach { chunk ->
+            val snapshot = db.collection("TuVung_$level")
+                .whereIn(FieldPath.documentId(), chunk)
+                .get()
+                .await()
+            snapshot.documents.forEach { doc ->
+                doc.toObject(DictionaryWord::class.java)?.copy(vocabId = doc.id)?.let {
+                    tuVungById[doc.id] = it
+                }
+            }
+        }
+
+        for (i in words.indices) {
+            val item = words[i]
+            val fromTuVung = tuVungById[item.vocabId] ?: continue
+            words[i] = item.copy(
+                word = item.word.ifEmpty { fromTuVung.word },
+                hiragana = item.hiragana.ifEmpty { fromTuVung.hiragana },
+                romaji = item.romaji.ifEmpty { fromTuVung.romaji },
+                meanings = item.meanings.ifEmpty { fromTuVung.meanings }
+            )
         }
     }
 
@@ -339,14 +435,10 @@ class DictionaryViewModel : ViewModel() {
                         doc.toObject(DictionaryWord::class.java)?.copy(vocabId = doc.id)
                     }
 
-                    val newWords = coroutineScope {
-                        rawWords.map { word ->
-                            async {
-                                word.copy(
-                                    meanings = TranslationUtils.translateMeaningsString(word.meanings)
-                                )
-                            }
-                        }.awaitAll()
+                    val newWords = rawWords.map { word ->
+                        val meanings = word.meanings
+                        if (meanings.isBlank()) word
+                        else word.copy(meanings = meanings)
                     }
 
                     val currentList = _words.value.toMutableList()
