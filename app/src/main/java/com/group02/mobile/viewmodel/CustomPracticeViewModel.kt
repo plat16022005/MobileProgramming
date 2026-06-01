@@ -13,8 +13,11 @@ import com.group02.mobile.data.model.vocabulary.UserVocabulary
 import com.group02.mobile.data.repository.UserVocabularyRepository
 import com.group02.mobile.utils.CsvParser
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.InputStreamReader
 import java.util.UUID
@@ -30,8 +33,12 @@ class CustomPracticeViewModel(
     private val _practiceMode = MutableStateFlow<PracticeMode?>(null)
     val practiceMode: StateFlow<PracticeMode?> = _practiceMode.asStateFlow()
 
-    private val _sessionReady = MutableStateFlow(false)
-    val sessionReady: StateFlow<Boolean> = _sessionReady.asStateFlow()
+    val sessionReady: StateFlow<Boolean> = combine(
+        _selectedVocabularies,
+        _practiceMode
+    ) { vocabularies, mode ->
+        vocabularies.isNotEmpty() && mode != null
+    }.stateIn(viewModelScope, SharingStarted.Lazily, false)
 
     private val _importError = MutableStateFlow<String?>(null)
     val importError: StateFlow<String?> = _importError.asStateFlow()
@@ -101,16 +108,10 @@ class CustomPracticeViewModel(
     fun clearSelection() {
         _selectedVocabularies.value = emptyList()
         _practiceMode.value = null
-        _sessionReady.value = false
     }
 
     fun setPracticeMode(mode: PracticeMode) {
         _practiceMode.value = mode
-        checkSessionReady()
-    }
-
-    private fun checkSessionReady() {
-        _sessionReady.value = _selectedVocabularies.value.isNotEmpty() && _practiceMode.value != null
     }
 
     fun startSession(): PracticeSession {

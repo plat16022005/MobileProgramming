@@ -78,12 +78,14 @@ fun DictionaryScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = onNavigateToMyVocabulary) {
+                    TextButton(onClick = onNavigateToMyVocabulary) {
                         Icon(
                             imageVector = Icons.Default.LibraryBooks,
                             contentDescription = "Từ của tôi",
-                            tint = SakuraPink
+                            tint = SakuraPink,
+                            modifier = Modifier.padding(end = 4.dp)
                         )
+                        Text("Từ của tôi", color = SakuraPink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                     }
                     if (searchQuery.isEmpty()) {
                         Box {
