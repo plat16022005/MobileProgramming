@@ -10,6 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -17,6 +18,7 @@ import androidx.compose.ui.unit.sp
 import com.group02.mobile.data.model.alphabet.KanaType
 import com.group02.mobile.data.repository.KanaRepository
 import com.group02.mobile.ui.theme.*
+import com.group02.mobile.utils.SoundEffectManager
 import com.group02.mobile.viewmodel.KanaViewModel
 import com.group02.mobile.viewmodel.SharedPracticeViewModel
 
@@ -160,6 +162,19 @@ fun QuizContent(
     onRetry: () -> Unit,
     onNavigateBack: () -> Unit
 ) {
+    val context = LocalContext.current
+    
+    LaunchedEffect(Unit) {
+        SoundEffectManager.init(context)
+    }
+    
+    // Play sound when answer is submitted
+    LaunchedEffect(isAnswerCorrect) {
+        if (isAnswerCorrect != null) {
+            SoundEffectManager.playSound(isAnswerCorrect)
+        }
+    }
+    
     Box(
         modifier = Modifier
             .fillMaxSize()

@@ -10,6 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -17,6 +18,7 @@ import androidx.compose.ui.unit.sp
 import com.group02.mobile.data.model.alphabet.KanaType
 import com.group02.mobile.data.repository.KanaRepository
 import com.group02.mobile.ui.theme.*
+import com.group02.mobile.utils.SoundEffectManager
 import com.group02.mobile.viewmodel.KanaViewModel
 import com.group02.mobile.viewmodel.SharedPracticeViewModel
 import kotlinx.coroutines.delay
@@ -28,6 +30,7 @@ fun KanaChallengeRoute(
     viewModel: KanaViewModel,
     onNavigateBack: () -> Unit
 ) {
+    val context = LocalContext.current
     val row = KanaRepository.getRowById(rowId) ?: return
     val question by viewModel.quizQuestion.collectAsState()
     val score by viewModel.quizScore.collectAsState()
@@ -40,14 +43,17 @@ fun KanaChallengeRoute(
 
     DisposableEffect(Unit) {
         viewModel.startChallenge(row, kanaType)
+        SoundEffectManager.init(context)
         onDispose {
             viewModel.stopChallenge()
         }
     }
     
-    // Auto next question logic
+    // Play sound when answer is submitted
     LaunchedEffect(flashCorrect) {
-        if (flashCorrect != null) {
+        val isCorrect = flashCorrect
+        if (isCorrect != null) {
+            SoundEffectManager.playSound(isCorrect)
             delay(200) // Flash color for 200ms
             selectedAnswer = null
             flashCorrect = null
@@ -82,6 +88,7 @@ fun CustomChallengeRoute(
     viewModel: SharedPracticeViewModel,
     onNavigateBack: () -> Unit
 ) {
+    val context = LocalContext.current
     val question by viewModel.quizQuestion.collectAsState()
     val score by viewModel.quizScore.collectAsState()
     val totalAnswered by viewModel.quizTotalAnswered.collectAsState()
@@ -96,13 +103,16 @@ fun CustomChallengeRoute(
         if (vocabularies.isNotEmpty()) {
             viewModel.startChallenge()
         }
+        SoundEffectManager.init(context)
         onDispose {
             viewModel.stopChallenge()
         }
     }
 
     LaunchedEffect(flashCorrect) {
-        if (flashCorrect != null) {
+        val isCorrect = flashCorrect
+        if (isCorrect != null) {
+            SoundEffectManager.playSound(isCorrect)
             delay(200)
             selectedAnswer = null
             flashCorrect = null
