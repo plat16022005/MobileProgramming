@@ -7,146 +7,146 @@ import com.group02.mobile.data.model.alphabet.KanaType
 object KanaRepository {
     private val basicRows = listOf(
         KanaRow("row_a", "Hàng A", listOf(
-            KanaCharacter("あ", "ア", "a", "あめ", "ame", "mưa"),
-            KanaCharacter("い", "イ", "i", "いぬ", "inu", "con chó"),
-            KanaCharacter("う", "ウ", "u", "うみ", "umi", "biển"),
-            KanaCharacter("え", "エ", "e", "えき", "eki", "nhà ga"),
-            KanaCharacter("お", "オ", "o", "おにぎり", "onigiri", "cơm nắm")
+            KanaCharacter("kana_a","あ", "ア", "a", "あめ", "ame", "mưa"),
+            KanaCharacter("kana_i","い", "イ", "i", "いぬ", "inu", "con chó"),
+            KanaCharacter("kana_u","う", "ウ", "u", "うみ", "umi", "biển"),
+            KanaCharacter("kana_e","え", "エ", "e", "えき", "eki", "nhà ga"),
+            KanaCharacter("kana_o","お", "オ", "o", "おにぎり", "onigiri", "cơm nắm")
         )),
         KanaRow("row_k", "Hàng K (Ka)", listOf(
-            KanaCharacter("か", "カ", "ka", "かさ", "kasa", "cái ô"),
-            KanaCharacter("き", "キ", "ki", "きのこ", "kinoko", "nấm"),
-            KanaCharacter("く", "ク", "ku", "くるま", "kuruma", "ô tô"),
-            KanaCharacter("け", "ケ", "ke", "けいさつ", "keisatsu", "cảnh sát"),
-            KanaCharacter("こ", "コ", "ko", "こども", "kodomo", "trẻ em")
+            KanaCharacter("kana_ka","か", "カ", "ka", "かさ", "kasa", "cái ô"),
+            KanaCharacter("kana_ki","き", "キ", "ki", "きのこ", "kinoko", "nấm"),
+            KanaCharacter("kana_ku","く", "ク", "ku", "くるま", "kuruma", "ô tô"),
+            KanaCharacter("kana_ke","け", "ケ", "ke", "けいさつ", "keisatsu", "cảnh sát"),
+            KanaCharacter("kana_ko","こ", "コ", "ko", "こども", "kodomo", "trẻ em")
         )),
         KanaRow("row_s", "Hàng S (Sa)", listOf(
-            KanaCharacter("さ", "サ", "sa", "さくら", "sakura", "hoa anh đào"),
-            KanaCharacter("し", "シ", "shi", "しろ", "shiro", "màu trắng"),
-            KanaCharacter("す", "ス", "su", "すいか", "suika", "dưa hấu"),
-            KanaCharacter("せ", "セ", "se", "せんせい", "sensei", "giáo viên"),
-            KanaCharacter("そ", "ソ", "so", "そら", "sora", "bầu trời")
+            KanaCharacter("kana_sa","さ", "サ", "sa", "さくら", "sakura", "hoa anh đào"),
+            KanaCharacter("kana_shi","し", "シ", "shi", "しろ", "shiro", "màu trắng"),
+            KanaCharacter("kana_su","す", "ス", "su", "すいか", "suika", "dưa hấu"),
+            KanaCharacter("kana_se","せ", "セ", "se", "せんせい", "sensei", "giáo viên"),
+            KanaCharacter("kana_so","そ", "ソ", "so", "そら", "sora", "bầu trời")
         )),
         KanaRow("row_t", "Hàng T (Ta)", listOf(
-            KanaCharacter("た", "タ", "ta", "たべもの", "tabemono", "thức ăn"),
-            KanaCharacter("ち", "チ", "chi", "ちかてつ", "chikatetsu", "tàu điện ngầm"),
-            KanaCharacter("つ", "ツ", "tsu", "つくえ", "tsukue", "bàn"),
-            KanaCharacter("て", "テ", "te", "てがみ", "tegami", "bức thư"),
-            KanaCharacter("と", "ト", "to", "とけい", "tokei", "đồng hồ")
+            KanaCharacter("kana_ta","た", "タ", "ta", "たべもの", "tabemono", "thức ăn"),
+            KanaCharacter("kana_chi","ち", "チ", "chi", "ちかてつ", "chikatetsu", "tàu điện ngầm"),
+            KanaCharacter("kana_tsu","つ", "ツ", "tsu", "つくえ", "tsukue", "bàn"),
+            KanaCharacter("kana_te","て", "テ", "te", "てがみ", "tegami", "bức thư"),
+            KanaCharacter("kana_to","と", "ト", "to", "とけい", "tokei", "đồng hồ")
         )),
         KanaRow("row_n", "Hàng N (Na)", listOf(
-            KanaCharacter("な", "ナ", "na", "なつ", "natsu", "mùa hè"),
-            KanaCharacter("に", "ニ", "ni", "にく", "niku", "thịt"),
-            KanaCharacter("ぬ", "ヌ", "nu", "ぬいぐるみ", "nuigurumi", "thú nhồi bông"),
-            KanaCharacter("ね", "ネ", "ne", "ねこ", "neko", "con mèo"),
-            KanaCharacter("の", "ノ", "no", "のみもの", "nomimono", "đồ uống")
+            KanaCharacter("kana_na","な", "ナ", "na", "なつ", "natsu", "mùa hè"),
+            KanaCharacter("kana_ni","に", "ニ", "ni", "にく", "niku", "thịt"),
+            KanaCharacter("kana_nu","ぬ", "ヌ", "nu", "ぬいぐるみ", "nuigurumi", "thú nhồi bông"),
+            KanaCharacter("kana_ne","ね", "ネ", "ne", "ねこ", "neko", "con mèo"),
+            KanaCharacter("kana_no","の", "ノ", "no", "のみもの", "nomimono", "đồ uống")
         )),
         KanaRow("row_h", "Hàng H (Ha)", listOf(
-            KanaCharacter("は", "ハ", "ha", "はな", "hana", "hoa"),
-            KanaCharacter("ひ", "ヒ", "hi", "ひこうき", "hikouki", "máy bay"),
-            KanaCharacter("ふ", "フ", "fu", "ふね", "fune", "thuyền"),
-            KanaCharacter("へ", "ヘ", "he", "へや", "heya", "căn phòng"),
-            KanaCharacter("ほ", "ホ", "ho", "ほん", "hon", "sách")
+            KanaCharacter("kana_ha","は", "ハ", "ha", "はな", "hana", "hoa"),
+            KanaCharacter("kana_hi","ひ", "ヒ", "hi", "ひこうき", "hikouki", "máy bay"),
+            KanaCharacter("kana_fu","ふ", "フ", "fu", "ふね", "fune", "thuyền"),
+            KanaCharacter("kana_he","へ", "ヘ", "he", "へや", "heya", "căn phòng"),
+            KanaCharacter("kana_ho","ほ", "ホ", "ho", "ほん", "hon", "sách")
         )),
         KanaRow("row_m", "Hàng M (Ma)", listOf(
-            KanaCharacter("ま", "マ", "ma", "まど", "mado", "cửa sổ"),
-            KanaCharacter("み", "ミ", "mi", "みず", "mizu", "nước"),
-            KanaCharacter("む", "ム", "mu", "むし", "mushi", "côn trùng"),
-            KanaCharacter("め", "メ", "me", "めがね", "megane", "kính mắt"),
-            KanaCharacter("も", "モ", "mo", "もも", "momo", "quả đào")
+            KanaCharacter("kana_ma","ま", "マ", "ma", "まど", "mado", "cửa sổ"),
+            KanaCharacter("kana_mi","み", "ミ", "mi", "みず", "mizu", "nước"),
+            KanaCharacter("kana_mu","む", "ム", "mu", "むし", "mushi", "côn trùng"),
+            KanaCharacter("kana_me","め", "メ", "me", "めがね", "megane", "kính mắt"),
+            KanaCharacter("kana_mo","も", "モ", "mo", "もも", "momo", "quả đào")
         )),
         KanaRow("row_y", "Hàng Y (Ya)", listOf(
-            KanaCharacter("や", "ヤ", "ya", "やま", "yama", "núi"),
-            KanaCharacter("ゆ", "ユ", "yu", "ゆき", "yuki", "tuyết"),
-            KanaCharacter("よ", "ヨ", "yo", "よる", "yoru", "buổi tối")
+            KanaCharacter("kana_ya","や", "ヤ", "ya", "やま", "yama", "núi"),
+            KanaCharacter("kana_yu","ゆ", "ユ", "yu", "ゆき", "yuki", "tuyết"),
+            KanaCharacter("kana_yo","よ", "ヨ", "yo", "よる", "yoru", "buổi tối")
         )),
         KanaRow("row_r", "Hàng R (Ra)", listOf(
-            KanaCharacter("ら", "ラ", "ra", "らいおん", "raion", "sư tử"),
-            KanaCharacter("り", "リ", "ri", "りんご", "ringo", "quả táo"),
-            KanaCharacter("る", "ル", "ru", "るす", "rusu", "vắng nhà"),
-            KanaCharacter("れ", "レ", "re", "れいぞうこ", "reizouko", "tủ lạnh"),
-            KanaCharacter("ろ", "ロ", "ro", "ろうそく", "rousoku", "cây nến")
+            KanaCharacter("kana_ra","ら", "ラ", "ra", "らいおん", "raion", "sư tử"),
+            KanaCharacter("kana_ri","り", "リ", "ri", "りんご", "ringo", "quả táo"),
+            KanaCharacter("kana_ru","る", "ル", "ru", "るす", "rusu", "vắng nhà"),
+            KanaCharacter("kana_re","れ", "レ", "re", "れいぞうこ", "reizouko", "tủ lạnh"),
+            KanaCharacter("kana_ro","ろ", "ロ", "ro", "ろうそく", "rousoku", "cây nến")
         )),
         KanaRow("row_w", "Hàng W (Wa)", listOf(
-            KanaCharacter("わ", "ワ", "wa", "わたし", "watashi", "tôi"),
-            KanaCharacter("を", "ヲ", "wo", "", "", "")
+            KanaCharacter("kana_wa","わ", "ワ", "wa", "わたし", "watashi", "tôi"),
+            KanaCharacter("kana_wo","を", "ヲ", "wo", "", "", "")
         )),
         KanaRow("row_nn", "Âm N đặc biệt", listOf(
-            KanaCharacter("ん", "ン", "n", "", "", "")
+            KanaCharacter("kana_n","ん", "ン", "n", "", "", "")
         ))
     )
 
     private val dakutenRows = listOf(
         KanaRow("row_g", "Hàng G (Ga) ゛", listOf(
-            KanaCharacter("が", "ガ", "ga"),
-            KanaCharacter("ぎ", "ギ", "gi"),
-            KanaCharacter("ぐ", "グ", "gu"),
-            KanaCharacter("げ", "ゲ", "ge"),
-            KanaCharacter("ご", "ゴ", "go")
+            KanaCharacter("kana_ga","が", "ガ", "ga"),
+            KanaCharacter("kana_gi","ぎ", "ギ", "gi"),
+            KanaCharacter("kana_gu","ぐ", "グ", "gu"),
+            KanaCharacter("kana_ge","げ", "ゲ", "ge"),
+            KanaCharacter("kana_go","ご", "ゴ", "go")
         )),
         KanaRow("row_z", "Hàng Z (Za) ゛", listOf(
-            KanaCharacter("ざ", "ザ", "za"),
-            KanaCharacter("じ", "ジ", "ji"),
-            KanaCharacter("ず", "ズ", "zu"),
-            KanaCharacter("ぜ", "ゼ", "ze"),
-            KanaCharacter("ぞ", "ゾ", "zo")
+            KanaCharacter("kana_za","ざ", "ザ", "za"),
+            KanaCharacter("kana_ji","じ", "ジ", "ji"),
+            KanaCharacter("kana_zu","ず", "ズ", "zu"),
+            KanaCharacter("kana_ze","ぜ", "ゼ", "ze"),
+            KanaCharacter("kana_zo","ぞ", "ゾ", "zo")
         )),
         KanaRow("row_d", "Hàng D (Da) ゛", listOf(
-            KanaCharacter("だ", "ダ", "da"),
-            KanaCharacter("ぢ", "ヂ", "ji"),
-            KanaCharacter("づ", "ヅ", "zu"),
-            KanaCharacter("で", "デ", "de"),
-            KanaCharacter("ど", "ド", "do")
+            KanaCharacter("kana_da","だ", "ダ", "da"),
+            KanaCharacter("kana_ji_d","ぢ", "ヂ", "ji"),
+            KanaCharacter("kana_zu_d","づ", "ヅ", "zu"),
+            KanaCharacter("kana_de","で", "デ", "de"),
+            KanaCharacter("kana_do","ど", "ド", "do")
         )),
         KanaRow("row_b", "Hàng B (Ba) ゛", listOf(
-            KanaCharacter("ば", "バ", "ba"),
-            KanaCharacter("び", "ビ", "bi"),
-            KanaCharacter("ぶ", "ブ", "bu"),
-            KanaCharacter("べ", "ベ", "be"),
-            KanaCharacter("ぼ", "ボ", "bo")
+            KanaCharacter("kana_ba","ば", "バ", "ba"),
+            KanaCharacter("kana_bi","び", "ビ", "bi"),
+            KanaCharacter("kana_bu","ぶ", "ブ", "bu"),
+            KanaCharacter("kana_be","べ", "ベ", "be"),
+            KanaCharacter("kana_bo","ぼ", "ボ", "bo")
         )),
         KanaRow("row_p", "Hàng P (Pa) ゜", listOf(
-            KanaCharacter("ぱ", "パ", "pa"),
-            KanaCharacter("ぴ", "ピ", "pi"),
-            KanaCharacter("ぷ", "プ", "pu"),
-            KanaCharacter("ぺ", "ペ", "pe"),
-            KanaCharacter("ぽ", "ポ", "po")
+            KanaCharacter("kana_pa","ぱ", "パ", "pa"),
+            KanaCharacter("kana_pi","ぴ", "ピ", "pi"),
+            KanaCharacter("kana_pu","ぷ", "プ", "pu"),
+            KanaCharacter("kana_pe","ぺ", "ペ", "pe"),
+            KanaCharacter("kana_po","ぽ", "ポ", "po")
         ))
     )
 
     private val youonRows = listOf(
         KanaRow("row_ky", "Hàng KY", listOf(
-            KanaCharacter("きゃ", "キャ", "kya"), KanaCharacter("きゅ", "キュ", "kyu"), KanaCharacter("きょ", "キョ", "kyo")
+            KanaCharacter("kana_kya","きゃ", "キャ", "kya"), KanaCharacter("kana_kyu","きゅ", "キュ", "kyu"), KanaCharacter("kana_kyo","きょ", "キョ", "kyo")
         )),
         KanaRow("row_sy", "Hàng SY (Sha)", listOf(
-            KanaCharacter("しゃ", "シャ", "sha"), KanaCharacter("しゅ", "シュ", "shu"), KanaCharacter("しょ", "ショ", "sho")
+            KanaCharacter("kana_sha","しゃ", "シャ", "sha"), KanaCharacter("kana_shu","しゅ", "シュ", "shu"), KanaCharacter("kana_sho","しょ", "ショ", "sho")
         )),
         KanaRow("row_ty", "Hàng TY (Cha)", listOf(
-            KanaCharacter("ちゃ", "チャ", "cha"), KanaCharacter("ちゅ", "チュ", "chu"), KanaCharacter("ちょ", "チョ", "cho")
+            KanaCharacter("kana_cha","ちゃ", "チャ", "cha"), KanaCharacter("kana_chu","ちゅ", "チュ", "chu"), KanaCharacter("kana_cho","ちょ", "チョ", "cho")
         )),
         KanaRow("row_ny", "Hàng NY", listOf(
-            KanaCharacter("にゃ", "ニャ", "nya"), KanaCharacter("にゅ", "ニュ", "nyu"), KanaCharacter("にょ", "ニョ", "nyo")
+            KanaCharacter("kana_nya","にゃ", "ニャ", "nya"), KanaCharacter("kana_nyu","にゅ", "ニュ", "nyu"), KanaCharacter("kana_nyo","にょ", "ニョ", "nyo")
         )),
         KanaRow("row_hy", "Hàng HY", listOf(
-            KanaCharacter("ひゃ", "ヒャ", "hya"), KanaCharacter("ひゅ", "ヒュ", "hyu"), KanaCharacter("ひょ", "ヒョ", "hyo")
+            KanaCharacter("kana_hya","ひゃ", "ヒャ", "hya"), KanaCharacter("kana_hyu","ひゅ", "ヒュ", "hyu"), KanaCharacter("kana_hyo","ひょ", "ヒョ", "hyo")
         )),
         KanaRow("row_my", "Hàng MY", listOf(
-            KanaCharacter("みゃ", "ミャ", "mya"), KanaCharacter("みゅ", "ミュ", "myu"), KanaCharacter("みょ", "ミョ", "myo")
+            KanaCharacter("kana_mya","みゃ", "ミャ", "mya"), KanaCharacter("kana_myu","みゅ", "ミュ", "myu"), KanaCharacter("kana_myo","みょ", "ミョ", "myo")
         )),
         KanaRow("row_ry", "Hàng RY", listOf(
-            KanaCharacter("りゃ", "リャ", "rya"), KanaCharacter("りゅ", "リュ", "ryu"), KanaCharacter("りょ", "リョ", "ryo")
+            KanaCharacter("kana_rya","りゃ", "リャ", "rya"), KanaCharacter("kana_ryu","りゅ", "リュ", "ryu"), KanaCharacter("kana_ryo","りょ", "リョ", "ryo")
         )),
         KanaRow("row_gy", "Hàng GY", listOf(
-            KanaCharacter("ぎゃ", "ギャ", "gya"), KanaCharacter("ぎゅ", "ギュ", "gyu"), KanaCharacter("ぎょ", "ギョ", "gyo")
+            KanaCharacter("kana_gya","ぎゃ", "ギャ", "gya"), KanaCharacter("kana_gyu","ぎゅ", "ギュ", "gyu"), KanaCharacter("kana_gyo","ぎょ", "ギョ", "gyo")
         )),
         KanaRow("row_jy", "Hàng JY", listOf(
-            KanaCharacter("じゃ", "ジャ", "ja"), KanaCharacter("じゅ", "ジュ", "ju"), KanaCharacter("じょ", "ジョ", "jo")
+            KanaCharacter("kana_ja","じゃ", "ジャ", "ja"), KanaCharacter("kana_ju","じゅ", "ジュ", "ju"), KanaCharacter("kana_jo","じょ", "ジョ", "jo")
         )),
         KanaRow("row_by", "Hàng BY", listOf(
-            KanaCharacter("びゃ", "ビャ", "bya"), KanaCharacter("びゅ", "ビュ", "byu"), KanaCharacter("びょ", "ビョ", "byo")
+            KanaCharacter("kana_bya","びゃ", "ビャ", "bya"), KanaCharacter("kana_byu","びゅ", "ビュ", "byu"), KanaCharacter("kana_byo","びょ", "ビョ", "byo")
         )),
         KanaRow("row_py", "Hàng PY", listOf(
-            KanaCharacter("ぴゃ", "ピャ", "pya"), KanaCharacter("ぴゅ", "ピュ", "pyu"), KanaCharacter("ぴょ", "ピョ", "pyo")
+            KanaCharacter("kana_pya","ぴゃ", "ピャ", "pya"), KanaCharacter("kana_pyu","ぴゅ", "ピュ", "pyu"), KanaCharacter("kana_pyo","ぴょ", "ピョ", "pyo")
         ))
     )
 

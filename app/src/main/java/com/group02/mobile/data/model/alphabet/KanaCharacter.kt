@@ -1,10 +1,12 @@
 package com.group02.mobile.data.model.alphabet
 
 data class KanaCharacter(
+    val id:String,
     val hiragana: String,
     val katakana: String,
     val romaji: String,
     val exampleWord: String = "",
     val exampleWordRomaji: String = "",
-    val exampleWordMeaning: String = ""
+    val exampleWordMeaning: String = "",
+    val level: String = "Beginner"
 )

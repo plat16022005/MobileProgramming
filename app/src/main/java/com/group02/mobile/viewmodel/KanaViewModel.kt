@@ -12,6 +12,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import android.util.Log
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
 
 data class QuizQuestion(
     val character: KanaCharacter,
@@ -27,6 +31,10 @@ class KanaViewModel : ViewModel() {
 
     private val _selectedRow = MutableStateFlow<KanaRow?>(null)
     val selectedRow: StateFlow<KanaRow?> = _selectedRow.asStateFlow()
+
+    //Learned Kana list
+    private val _learnedKanaList = MutableStateFlow<List<KanaCharacter>>(emptyList())
+    val learnedKanaList: StateFlow<List<KanaCharacter>> = _learnedKanaList
 
     // Flash Card State
     private val _currentCardIndex = MutableStateFlow(0)
@@ -167,4 +175,96 @@ class KanaViewModel : ViewModel() {
     fun resetWritingPractice() {
         _currentWritingCharIndex.value = 0
     }
+
+    fun markKanaAsLearned(kana: KanaCharacter) {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        val db = FirebaseFirestore.getInstance()
+
+        val learnedRef = db
+            .collection("users")
+            .document(uid)
+            .collection("learned_words")
+            .document(kana.id)
+
+        val progressRef = db
+            .collection("user_progress")
+            .document(uid)
+
+        db.runTransaction { transaction ->
+            val learnedSnapshot = transaction.get(learnedRef)
+
+            if (!learnedSnapshot.exists()) {
+                transaction.set(
+                    learnedRef,
+                    mapOf(
+                        "wordId" to kana.id,
+                        "hiragana" to kana.hiragana,
+                        "katakana" to kana.katakana,
+                        "romaji" to kana.romaji,
+                        "exampleWord" to kana.exampleWord,
+                        "exampleWordRomaji" to kana.exampleWordRomaji,
+                        "exampleWordMeaning" to kana.exampleWordMeaning,
+                        "level" to kana.level,
+                        "type" to "kana",
+                        "status" to "learned",
+                        "learnedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+
+                transaction.update(
+                    progressRef,
+                    "learnedWordsCount",
+                    FieldValue.increment(1)
+                )
+
+                transaction.update(
+                    progressRef,
+                    "updatedAt",
+                    FieldValue.serverTimestamp()
+                )
+            }
+        }.addOnSuccessListener {
+            Log.d("UserProgress", "Kana learned: ${kana.id}")
+
+            _learnedKanaList.value = (_learnedKanaList.value + kana)
+                .distinctBy { it.id }
+        }.addOnFailureListener { exception ->
+            Log.e("UserProgress", "Failed to mark kana as learned", exception)
+        }
+    }
+
+    fun fetchLearnedKanaList() {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        val db = FirebaseFirestore.getInstance()
+
+        db.collection("users")
+            .document(uid)
+            .collection("learned_words")
+            .whereEqualTo("type", "kana")
+            .get()
+            .addOnSuccessListener { snapshot ->
+                val learnedList = snapshot.documents.mapNotNull { doc ->
+                    val id = doc.getString("wordId") ?: doc.id
+                    val hiragana = doc.getString("hiragana") ?: return@mapNotNull null
+                    val katakana = doc.getString("katakana") ?: ""
+                    val romaji = doc.getString("romaji") ?: ""
+                    val exampleWord = doc.getString("exampleWord") ?: ""
+                    val exampleWordRomaji = doc.getString("exampleWordRomaji") ?: ""
+                    val exampleWordMeaning = doc.getString("exampleWordMeaning") ?: ""
+
+                    KanaCharacter(
+                        id = id,
+                        hiragana = hiragana,
+                        katakana = katakana,
+                        romaji = romaji,
+                        exampleWord = exampleWord,
+                        exampleWordRomaji = exampleWordRomaji,
+                        exampleWordMeaning = exampleWordMeaning
+                    )
+                }
+
+                _learnedKanaList.value = learnedList
+            }
+    }
+
 }

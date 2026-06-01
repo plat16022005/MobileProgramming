@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.compose.runtime.getValue
 
 import androidx.navigation.navArgument
 import androidx.navigation.NavType
@@ -26,6 +27,7 @@ object AlphabetRoutes {
     const val FLASHCARD = "kana_flashcard/{rowId}/{kanaType}"
     const val QUIZ = "kana_quiz/{rowId}/{kanaType}"
     const val CHALLENGE = "kana_challenge/{rowId}/{kanaType}"
+    const val LEARNED_WORDS = "learned_words"
 }
 
 @Composable
@@ -34,7 +36,7 @@ fun AuthNavGraph() {
     val authViewModel: AuthViewModel = viewModel()
     val kanaViewModel: KanaViewModel = viewModel()
 
-
+    val authUiState by authViewModel.uiState.collectAsState()
     NavHost(
         navController = navController,
         startDestination = AuthScreen.Splash.route
@@ -46,7 +48,7 @@ fun AuthNavGraph() {
             exitTransition = { fadeOut(animationSpec = tween(400)) }
         ) {
             SplashScreen(
-                isLoggedIn = authViewModel.uiState.value.isLoggedIn,
+                isLoggedIn = authUiState.isLoggedIn,
                 onNavigateToLogin = {
                     navController.navigate(AuthScreen.Login.route) {
                         popUpTo(AuthScreen.Splash.route) { inclusive = true }
@@ -289,6 +291,24 @@ fun AuthNavGraph() {
                 onSelectKanaType = { type ->
                     val typeStr = type.name
                     navController.navigate("kana_row_list/$typeStr")
+                },
+                onNavigateToLearnedWords = {
+                    navController.navigate(AlphabetRoutes.LEARNED_WORDS)
+                }
+            )
+        }
+
+        composable(
+            route = AlphabetRoutes.LEARNED_WORDS,
+            enterTransition = { slideInHorizontally(initialOffsetX = { it }) + fadeIn() },
+            exitTransition = { slideOutHorizontally(targetOffsetX = { -it }) + fadeOut() },
+            popEnterTransition = { slideInHorizontally(initialOffsetX = { -it }) + fadeIn() },
+            popExitTransition = { slideOutHorizontally(targetOffsetX = { it }) + fadeOut() }
+        ) {
+            LearnedWordsScreen(
+                viewModel = kanaViewModel,
+                onNavigateBack = {
+                    navController.popBackStack()
                 }
             )
         }

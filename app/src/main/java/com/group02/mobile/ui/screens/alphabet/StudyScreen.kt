@@ -121,6 +121,8 @@ fun StudyScreen(
                 }
 
                 Spacer(modifier = Modifier.weight(1f))
+
+                val isLastCharacter = currentIndex == row.characters.size - 1
                 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -140,14 +142,25 @@ fun StudyScreen(
                         color = TextSecondary,
                         fontFamily = NotoSansJP
                     )
-                    
+
                     Button(
-                        onClick = { if (currentIndex < row.characters.size - 1) currentIndex++ },
-                        enabled = currentIndex < row.characters.size - 1,
+                        onClick = {
+                            viewModel.markKanaAsLearned(char)
+
+                            if (!isLastCharacter) {
+                                currentIndex++
+                            } else {
+                                onNavigateBack()
+                            }
+                        },
                         colors = ButtonDefaults.buttonColors(containerColor = NihonRedLight)
                     ) {
-                        Text("Tiếp ▶", color = TextPrimary)
+                        Text(
+                            text = if (isLastCharacter) "Hoàn thành" else "Tiếp ▶",
+                            color = TextPrimary
+                        )
                     }
+
                 }
             }
         }
