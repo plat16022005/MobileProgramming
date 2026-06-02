@@ -121,7 +121,7 @@ fun AuthNavGraph() {
                     }
                 },
                 onNavigateToHome = {
-                    navController.navigate(AuthScreen.Home.route) {
+                    navController.navigate(AuthScreen.Main.route) {
                         popUpTo(AuthScreen.Splash.route) { inclusive = true }
                     }
                 }
@@ -170,7 +170,7 @@ fun AuthNavGraph() {
                     navController.navigate(AuthScreen.ForgotPassword.route)
                 },
                 onNavigateToHome = {
-                    navController.navigate(AuthScreen.Home.route) {
+                    navController.navigate(AuthScreen.Main.route) {
                         popUpTo(0) { inclusive = true }
                     }
                 }
@@ -205,7 +205,7 @@ fun AuthNavGraph() {
                     navController.popBackStack()
                 },
                 onNavigateToHome = {
-                    navController.navigate(AuthScreen.Home.route) {
+                    navController.navigate(AuthScreen.Main.route) {
                         popUpTo(0) { inclusive = true }
                     }
                 }
@@ -236,21 +236,19 @@ fun AuthNavGraph() {
             )
         }
 
-        // ── Home ──────────────────────────────────
+        // ── Main (With Bottom Nav) ──────────────────────────────────
         composable(
-            route = AuthScreen.Home.route,
+            route = AuthScreen.Main.route,
             enterTransition = { fadeIn(animationSpec = tween(500)) },
             exitTransition = { fadeOut(animationSpec = tween(300)) }
         ) {
-            androidx.compose.runtime.LaunchedEffect(Unit) {
-                notificationViewModel.asyncStateSystem()
-            }
-            HomeScreen(
-                viewModel = authViewModel,
+            MainScreen(
+                authViewModel = authViewModel,
                 reviewViewModel = reviewViewModel,
+                grammarViewModel = grammarViewModel,
                 onNavigateToSetupProfile = {
                     navController.navigate(AuthScreen.SetupProfile.route) {
-                        popUpTo(AuthScreen.Home.route) { inclusive = true }
+                        popUpTo(AuthScreen.Main.route) { inclusive = true }
                     }
                 },
                 onNavigateToProfile = {
@@ -274,8 +272,8 @@ fun AuthNavGraph() {
                 onNavigateToDailyLesson = {
                     navController.navigate(AuthScreen.DailyLesson.route)
                 },
-                onNavigateToGrammarList = {
-                    navController.navigate(AuthScreen.GrammarList.route)
+                onNavigateToGrammarLevel = { level ->
+                    navController.navigate(AuthScreen.GrammarLevel.createRoute(level))
                 },
                 onNavigateToAiChat = {
                     navController.navigate(AlphabetRoutes.AI_CHAT)
@@ -285,6 +283,9 @@ fun AuthNavGraph() {
                 },
                 onNavigateToDashboard = {
                     navController.navigate(AuthScreen.Dashboard.route)
+                },
+                onNavigateToCustomPractice = {
+                    navController.navigate(AuthScreen.CustomPracticeSetup.route)
                 },
                 onSignOut = {
                     dictionaryViewModel.clearUserSession()
@@ -299,6 +300,17 @@ fun AuthNavGraph() {
                 }
             )
         }
+
+        // ── Home ──────────────────────────────────
+        // Keeping this route for backward compatibility if needed, 
+        // but it's now primarily inside MainScreen's NavHost
+        /*
+        composable(
+            route = AuthScreen.Home.route,
+            ...
+        ) { ... }
+        */
+
 
         // ── Grammar List (Level Picker) ───────────────────────────
         composable(
@@ -467,9 +479,6 @@ fun AuthNavGraph() {
                 onSelectKanaType = { type ->
                     val typeStr = type.name
                     navController.navigate("kana_row_list/$typeStr")
-                },
-                onNavigateToCustomPractice = {
-                    navController.navigate(AuthScreen.CustomPracticeSetup.route)
                 }
             )
         }

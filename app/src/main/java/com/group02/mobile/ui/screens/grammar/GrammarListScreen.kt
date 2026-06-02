@@ -75,18 +75,8 @@ fun GrammarListScreen(
     val countByLevel by viewModel.grammarCountByLevel.collectAsState()
     val isCountLoading by viewModel.isCountLoading.collectAsState()
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(InkBlack)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-        ) {
-            // ── Top App Bar ───────────────────────────────────────
+    Scaffold(
+        topBar = {
             CenterAlignedTopAppBar(
                 title = {
                     Text(
@@ -110,7 +100,14 @@ fun GrammarListScreen(
                     containerColor = InkDark
                 )
             )
-
+        },
+        containerColor = InkBlack
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
             // ── Header ────────────────────────────────────────────
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,

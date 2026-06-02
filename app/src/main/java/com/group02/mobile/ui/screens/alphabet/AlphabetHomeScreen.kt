@@ -21,8 +21,7 @@ import com.group02.mobile.ui.theme.*
 @Composable
 fun AlphabetHomeScreen(
     onNavigateBack: () -> Unit,
-    onSelectKanaType: (KanaType) -> Unit,
-    onNavigateToCustomPractice: () -> Unit
+    onSelectKanaType: (KanaType) -> Unit
 ) {
     Box(
         modifier = Modifier
@@ -81,15 +80,6 @@ fun AlphabetHomeScreen(
                     description = "Bảng chữ cứng, dùng cho các từ mượn tiếng nước ngoài.",
                     iconText = "ア",
                     onClick = { onSelectKanaType(KanaType.KATAKANA) }
-                )
-                
-                // Custom Practice Card
-                KanaTypeCard(
-                    title = "練習",
-                    subtitle = "Luyện tập tùy chỉnh",
-                    description = "Ôn tập từ vựng cá nhân qua nhiều chế độ học.",
-                    iconText = "⚙️",
-                    onClick = onNavigateToCustomPractice
                 )
             }
         }
