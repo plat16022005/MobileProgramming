@@ -290,6 +290,9 @@ fun AuthNavGraph() {
                 onNavigateToTranslation = {
                     navController.navigate(AuthScreen.Translation.route)
                 },
+                onNavigateToObjectScan = {
+                    navController.navigate(AuthScreen.ObjectScan.route)
+                },
                 onSignOut = {
                     dictionaryViewModel.clearUserSession()
                     reviewViewModel.clearUserSession()
@@ -974,6 +977,17 @@ fun AuthNavGraph() {
             exitTransition = { slideOutHorizontally(targetOffsetX = { -it }) + fadeOut() }
         ) {
             TranslationScreen(
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        // ── Object Scan ──────────────────────────────────────────
+        composable(
+            route = AuthScreen.ObjectScan.route,
+            enterTransition = { slideInHorizontally(initialOffsetX = { it }) + fadeIn() },
+            exitTransition = { slideOutHorizontally(targetOffsetX = { -it }) + fadeOut() }
+        ) {
+            ObjectScanScreen(
                 onNavigateBack = { navController.popBackStack() }
             )
         }

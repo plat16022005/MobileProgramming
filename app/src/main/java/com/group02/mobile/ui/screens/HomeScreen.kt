@@ -53,6 +53,7 @@ fun HomeScreen(
     onNavigateToReadingPractice: () -> Unit,
     onNavigateToDashboard: () -> Unit,
     onNavigateToTranslation: () -> Unit,
+    onNavigateToObjectScan: () -> Unit,
     onSignOut: () -> Unit
 ) {
     val reviewViewModel: com.group02.mobile.viewmodel.ReviewViewModel = androidx.lifecycle.viewmodel.compose.viewModel()

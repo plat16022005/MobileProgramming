@@ -1,0 +1,601 @@
+アコーディオン (Akoodion) - Đàn accordion
+粘着テープ (Nenchakuteepu) - Băng dính
+航空機 (Koukuuki) - Máy bay
+飛行機 (Hikouki) - Máy bay
+目覚まし時計 (Mezamashitokei) - Đồng hồ báo thức
+アルパカ (Arupaka) - Lạc đà Alpaca
+救急車 (Kyuukyuusha) - Xe cứu thương
+動物 (Doubutsu) - Động vật
+アリ (Ari) - Kiến
+アンテロープ (Anteroopu) - Linh dương
+りんご (Ringo) - Táo
+アルマジロ (Arumajiro) - Con tatu
+アーティチョーク (Aateichooku) - Atisô
+自動車部品 (Jidoushabuhin) - Phụ tùng ô tô
+斧 (Ono) - Rìu
+バックパック (Bakkupakku) - Ba lô
+ベーグル (Beeguru) - Bánh vòng
+焼き菓子 (Yakikashi) - Đồ nướng
+平均台 (Heikindai) - Cầu thăng bằng
+ボール (Booru) - Quả bóng
+風船 (Fuusen) - Bóng bay
+バナナ (Banana) - Chuối
+絆創膏 (Bansoukou) - Băng cá nhân
+バンジョー (Banjoo) - Đàn banjo
+はしけ (Hashike) - Sà lan
+樽 (Taru) - Thùng
+野球のバット (Yakyuunobatto) - Gậy bóng chày
+野球のグローブ (Yakyuunoguroobu) - Găng tay bóng chày
+コウモリ (Koumori) - Dơi
+バスルーム用品 (Basuruumuyouhin) - Phụ kiện phòng tắm
+洗面台 (Senmendai) - Tủ phòng tắm
+バスタブ (Basutabu) - Bồn tắm
+ビーカー (Biikaa) - Cốc đong
+クマ (Kuma) - Gấu
+ベッド (Beddo) - Giường
+ミツバチ (Mitsubachi) - Ong
+蜂の巣 (Hachinosu) - Tổ ong
+ビール (Biiru) - Bia
+カブトムシ (Kabutomushi) - Bọ cánh cứng
+ピーマン (Piiman) - Ớt chuông
+ベルト (Beruto) - Thắt lưng
+ベンチ (Benchi) - Ghế đá
+自転車 (Jitensha) - Xe đạp
+自転車用ヘルメット (Jitenshayouherumetto) - Mũ bảo hiểm xe đạp
+自転車の車輪 (Jitenshanosharin) - Bánh xe đạp
+ビデ (Bide) - Vòi xịt vệ sinh
+看板 (Kanban) - Biển quảng cáo
+ビリヤード台 (Biriyaadodai) - Bàn bida
+双眼鏡 (Sougankyou) - Ống nhòm
+鳥 (Tori) - Chim
+ブレンダー (Burendaa) - Máy xay sinh tố
+アオカケス (Aokakesu) - Chim giẻ cùi xanh
+ボート (Booto) - Thuyền
+爆弾 (Bakudan) - Bom
+本 (Hon) - Sách
+本棚 (Hondana) - Tủ sách
+ブーツ (Buutsu) - Ủng
+ボトル (Botoru) - Chai
+栓抜き (Sennukiki) - Cái mở chai
+弓矢 (Yumiya) - Cung tên
+ボウル (Bouru) - Cái bát
+ボウリング用品 (Bouringuyouhin) - Dụng cụ bowling
+箱 (Hako) - Hộp
+男の子 (Otokonoko) - Bé trai
+ブラジャー (Burajaa) - Áo lót
+パン (Pan) - Bánh mì
+ブリーフケース (Buriifukeesu) - Cặp xách
+ブロッコリー (Burokkorii) - Súp lơ xanh
+ブロンズ彫刻 (Buronzuchoukoku) - Tượng đồng
+ヒグマ (Higuma) - Gấu nâu
+建物 (Tatemono) - Tòa nhà
+雄牛 (Oushi) - Bò tót
+ブリトー (Buritoo) - Bánh burrito
+バス (Basu) - Xe buýt
+胸像 (Kyouzou) - Tượng bán thân
+蝶 (Chou) - Bướm
+キャベツ (Kyabetsu) - Bắp cải
+キャビネット (Kyabinetto) - Tủ
+ケーキ (Keeki) - Bánh ngọt
+ケーキスタンド (Keekisutando) - Đế để bánh
+電卓 (Dentaku) - Máy tính cầm tay
+ラクダ (Rakuda) - Lạc đà
+カメラ (Kamera) - Máy ảnh
+缶切り (Kankiri) - Mở hộp
+カナリア (Kanaria) - Chim hoàng yến
+ろうそく (Rousoku) - Nến
+キャンディ (Kyandi) - Kẹo
+大砲 (Taihou) - Đại bác
+カヌー (Kanuu) - Ca nô
+カンタロープ (Kantaroopu) - Dưa lưới
+車 (Kuruma) - Ô tô
+肉食動物 (Nikushokudoubutsu) - Động vật ăn thịt
+ニンジン (Ninjin) - Cà rốt
+カート (Kaato) - Xe đẩy
+カセットデッキ (Kasettodekki) - Máy phát băng cassette
+城 (Shiro) - Lâu đài
+猫 (Neko) - Mèo
+猫用家具 (Nekoyoukagu) - Đồ dùng cho mèo
+毛虫 (Kemushi) - Sâu róm
+牛 (Ushi) - Gia súc
+シーリングファン (Shiiringufan) - Quạt trần
+チェロ (Chero) - Đàn cello
+ムカデ (Mukade) - Rết
+チェーンソー (Cheensoo) - Cưa xích
+椅子 (Isu) - Ghế
+チーズ (Chiizu) - Phô mai
+チーター (Chiitaa) - Báo đốm
+チェスト (Chesuto) - Tủ nhiều ngăn
+鶏 (Niwatori) - Gà
+チャイム (Chaimu) - Chuông
+のみ (Nomi) - Cái đục
+箸 (Hashi) - Đũa
+クリスマスツリー (Kurisumasutsurii) - Cây thông Noel
+時計 (Tokei) - Đồng hồ
+クローゼット (Kuroozetto) - Tủ quần áo
+衣類 (Irui) - Quần áo
+コート (Kooto) - Áo khoác
+カクテル (Kakuteru) - Cocktail
+カクテルシェーカー (Kakuterushieekaa) - Bình lắc cocktail
+ココナッツ (Kokonattsu) - Dừa
+コーヒー (Koohii) - Cà phê
+コーヒーカップ (Koohiikappu) - Tách cà phê
+コーヒーテーブル (Koohiiteeburu) - Bàn cà phê
+コーヒーメーカー (Koohiimeekaa) - Máy pha cà phê
+コイン (Koin) - Đồng xu
+イチジク (Ichijiku) - Quả sung
+ひまわり (Himawari) - Hoa hướng dương
+キーボード (Kiiboodo) - Bàn phím máy tính
+モニター (Monitaa) - Màn hình máy tính
+マウス (Mausu) - Chuột máy tính
+容器 (Youki) - Thùng chứa
+コンビニエンスストア (Konbiniensusutoa) - Cửa hàng tiện lợi
+クッキー (Kukkii) - Bánh quy
+クッキングスプレー (Kukkingusupuree) - Bình xịt dầu ăn
+有線電話 (Yuusendenwa) - Điện thoại có dây
+化粧品 (Keshouhin) - Mỹ phẩm
+カウチ (Kauchi) - Ghế sô pha
+調理台 (Chouridai) - Mặt bàn bếp
+カウボーイハット (Kaubooihatto) - Mũ cao bồi
+カニ (Kani) - Cua
+クリーム (Kuriimu) - Kem
+クリケットボール (Kurikettobooru) - Bóng cricket
+ワニ (Wani) - Cá sấu
+クロワッサン (Kurowassan) - Bánh sừng bò
+王冠 (Oukan) - Vương miện
+松葉杖 (Matsubazue) - Nạng
+きゅうり (Kyuuri) - Dưa chuột
+食器棚 (Shokkidana) - Tủ chén
+カーテン (Kaaten) - Rèm cửa
+まな板 (Manaita) - Thớt
+短剣 (Tanken) - Dao găm
+乳製品 (Nyuuseihin) - Sản phẩm từ sữa
+鹿 (Shika) - Hươu
+机 (Tsukue) - Bàn làm việc
+デザート (Dezaato) - Tráng miệng
+おむつ (Omutsu) - Tã
+サイコロ (Saikoro) - Xúc xắc
+デジタル時計 (Dejitarutokei) - Đồng hồ điện tử
+恐竜 (Kyouryuu) - Khủng long
+食器洗い機 (Shokkiaraiki) - Máy rửa bát
+犬 (Inu) - Chó
+犬用ベッド (Inuyoubeddo) - Giường cho chó
+人形 (Ningyou) - Búp bê
+イルカ (Iruka) - Cá heo
+ドア (Doa) - Cửa
+ドアハンドル (Doahandoru) - Tay nắm cửa
+ドーナツ (Doonatsu) - Bánh vòng doughnut
+トンボ (Tonbo) - Chuồn chuồn
+引き出し (Hikidashi) - Ngăn kéo
+ドレス (Doresu) - Váy
+ドリル (Doriru) - Máy khoan
+飲み物 (Nomimono) - Đồ uống
+ストロー (Sutoroo) - Ống hút
+ドラム (Doramu) - Trống
+アヒル (Ahiru) - Vịt
+ダンベル (Danberu) - Tạ tay
+ワシ (Washi) - Đại bàng
+イヤリング (Iyaringu) - Bông tai
+卵 (Tamago) - Trứng
+象 (Zou) - Voi
+封筒 (Fuutou) - Phong bì
+消しゴム (Keshigomu) - Cục tẩy
+フェイスパウダー (Feisupaudaa) - Phấn phủ
+ティッシュケース (Teisshukeesu) - Hộp khăn giấy
+ハヤブサ (Hayabusa) - Chim ưng
+ファッションアクセサリー (Fasshon'akusesarii) - Phụ kiện thời trang
+ファストフード (Fasutofuudo) - Thức ăn nhanh
+ファックス (Fakkusu) - Máy fax
+フェドーラ帽 (Fedoorabou) - Mũ phớt
+キャビネット (Kyabinetto) - Tủ hồ sơ
+消火栓 (Shoukasen) - Trụ cứu hỏa
+暖炉 (Danro) - Lò sưởi
+魚 (Sakana) - Cá
+旗 (Hata) - Cờ
+懐中電灯 (Kaichuudentou) - Đèn pin
+花 (Hana) - Hoa
+植木鉢 (Uekibachi) - Chậu hoa
+フルート (Furuuto) - Sáo
+フリスビー (Furisubii) - Đĩa bay
+食べ物 (Tabemono) - Thức ăn
+フードプロセッサー (Fuudopurosessaa) - Máy xay đa năng
+フットボール (Futtobooru) - Bóng bầu dục
+フットボールヘルメット (Futtobooruherumetto) - Mũ bóng bầu dục
+履物 (Hakimono) - Giày dép
+フォーク (Fooku) - Nĩa
+噴水 (Funsui) - Đài phun nước
+キツネ (Kitsune) - Cáo
+フライドポテト (Furaidopoteto) - Khoai tây chiên
+フレンチホルン (Furenchihorun) - Kèn Pháp
+カエル (Kaeru) - Ếch
+果物 (Kudamono) - Trái cây
+フライパン (Furaipan) - Chảo chiên
+家具 (Kagu) - Nội thất
+アスパラガス (Asuparagasu) - Măng tây
+ガスコンロ (Gasukonro) - Bếp ga
+キリン (Kirin) - Hươu cao cổ
+女の子 (Onnanoko) - Bé gái
+眼鏡 (Megane) - Kính mắt
+手袋 (Tebukuro) - Găng tay
+ヤギ (Yagi) - Dê
+ゴーグル (Googuru) - Kính bảo hộ
+金魚 (Kingyo) - Cá vàng
+ゴルフボール (Gorufubooru) - Bóng golf
+ゴルフカート (Gorufukaato) - Xe golf
+ゴンドラ (Gondora) - Thuyền gondola
+ガチョウ (Gachou) - Ngỗng
+ぶどう (Budou) - Nho
+グレープフルーツ (Gureepufuruutsu) - Bưởi
+グラインダー (Guraindaa) - Máy mài
+ワカモレ (Wakamore) - Sốt bơ
+ギター (Gitaa) - Đàn ghi ta
+ヘアドライヤー (Headoraiyaa) - Máy sấy tóc
+ヘアスプレー (Heasupuree) - Gôm xịt tóc
+ハンバーガー (Hanbaagaa) - Bánh mì kẹp thịt
+ハンマー (Hanmaa) - Búa
+ハムスター (Hamusutaa) - Chuột hamster
+ハンドドライヤー (Handodoraiyaa) - Máy sấy tay
+ハンドバッグ (Handobaggu) - Túi xách tay
+拳銃 (Kenjuu) - Súng ngắn
+アザラシ (Azarashi) - Hải cẩu
+ハーモニカ (Haamonika) - Kèn harmonica
+ハープ (Haapu) - Đàn hạc
+チェンバロ (Chenbaro) - Đàn harpsichord
+帽子 (Boushi) - Mũ
+ヘッドホン (Heddohon) - Tai nghe
+ヒーター (Hiitaa) - Máy sưởi
+ハリネズミ (Harinezumi) - Nhím
+ヘリコプター (Herikoputaa) - Trực thăng
+ヘルメット (Herumetto) - Mũ bảo hiểm
+ハイヒール (Haihiiru) - Giày cao gót
+ハイキング用品 (Haikinguyouhin) - Thiết bị leo núi
+カバ (Kaba) - Hà mã
+家電 (Kaden) - Thiết bị gia dụng
+蜂の巣 (Hachinosu) - Tổ ong
+鉄棒 (Tetsubou) - Xà đơn
+馬 (Uma) - Ngựa
+ホットドッグ (Hottodoggu) - Xúc xích
+家 (Ie) - Ngôi nhà
+観葉植物 (Kanyoushokubutsu) - Cây cảnh trong nhà
+人間の腕 (Ningennoude) - Cánh tay người
+人間のひげ (Ningennohige) - Râu người
+人体 (Jintai) - Cơ thể người
+人間の耳 (Ningennomimi) - Tai người
+人間の目 (Ningennome) - Mắt người
+人間の顔 (Ningennokao) - Mặt người
+人間の足 (Ningennoashi) - Bàn chân người
+人間の髪 (Ningennokami) - Tóc người
+人間の手 (Ningennote) - Bàn tay người
+人間の頭 (Ningennoatama) - Đầu người
+人間の脚 (Ningennoashi) - Chân người
+人間の口 (Ningennokuchi) - Miệng người
+人間の鼻 (Ningennohana) - Mũi người
+加湿器 (Kashitsuki) - Máy phun sương
+アイスクリーム (Aisukuriimu) - Kem
+ローイングマシン (Rooingumashin) - Máy chèo thuyền
+ベビーベッド (Bebiibeddo) - Nôi em bé
+昆虫 (Konchuu) - Côn trùng
+無脊椎動物 (Musekitsuidoubutsu) - Động vật không xương sống
+iPod (IPod) - Máy nghe nhạc iPod
+等脚類 (Nadoashirui) - Động vật chân đều
+ジャケット (Jaketto) - Áo khoác
+ジャグジー (Jagujii) - Bồn tắm sục
+ジャガー (Jagaa) - Báo đốm Mỹ
+ジーンズ (Jiinzu) - Quần bò
+クラゲ (Kurage) - Sứa
+水上オートバイ (Suijouootobai) - Mô tô nước
+水差し (Mizusashi) - Bình rót nước
+ジュース (Juusu) - Nước ép
+カンガルー (Kangaruu) - Chuột túi
+やかん (Yakan) - Ấm đun nước
+ダイニングテーブル (Daininguteeburu) - Bàn ăn
+キッチン家電 (Kitchinkaden) - Thiết bị nhà bếp
+包丁 (Houchou) - Dao bếp
+調理器具 (Chourikigu) - Dụng cụ nhà bếp
+キッチン用品 (Kitchinyouhin) - Đồ dùng nhà bếp
+凧 (Tako) - Diều
+ナイフ (Naifu) - Con dao
+コアラ (Koara) - Gấu Koala
+はしご (Hashigo) - Cái thang
+お玉 (Otama) - Cái vá
+てんとう虫 (Tentoumushi) - Bọ rùa
+ランプ (Ranpu) - Đèn
+陸上車両 (Rikujousharyou) - Phương tiện đường bộ
+ランタン (Rantan) - Đèn lồng
+ノートパソコン (Nootopasokon) - Máy tính xách tay
+ラベンダー (Rabendaa) - Hoa oải hương
+レモン (Remon) - Chanh vàng
+ヒョウ (Hyou) - Báo hoa mai
+電球 (Denkyuu) - Bóng đèn
+照明スイッチ (Shoumeisuitchi) - Công tắc đèn
+灯台 (Toudai) - Ngọn hải đăng
+ユリ (Yuri) - Hoa ly
+リムジン (Rimujin) - Xe limousine
+ライオン (Raion) - Sư tử
+口紅 (Kuchibeni) - Son môi
+トカゲ (Tokage) - Thằn lằn
+ロブスター (Robusutaa) - Tôm hùm
+ラブシート (Rabushiito) - Ghế sô pha đôi
+荷物とバッグ (Nimotsutobaggu) - Hành lý và túi xách
+オオヤマネコ (Ooyamaneko) - Linh miêu
+カササギ (Kasasagi) - Chim ác là
+哺乳類 (Honyuurui) - Động vật có vú
+男性 (Dansei) - Đàn ông
+マンゴー (Mangoo) - Xoài
+カエデ (Kaede) - Cây phong
+マラカス (Marakasu) - Đàn maracas
+海洋無脊椎動物 (Kaiyoumusekitsuidoubutsu) - Động vật biển không xương sống
+海棲哺乳類 (Kaiseihonyuurui) - Động vật có vú ở biển
+計量カップ (Keiryoukappu) - Cốc lường
+扇風機 (Senpuuki) - Quạt máy
+医療機器 (Iryoukiki) - Thiết bị y tế
+マイク (Maiku) - Micro
+電子レンジ (Denshirenji) - Lò vi sóng
+牛乳 (Gyuunyuu) - Sữa
+ミニスカート (Minisukaato) - Váy ngắn
+鏡 (Kagami) - Gương
+ミサイル (Misairu) - Tên lửa
+ミキサー (Mikisaa) - Máy trộn
+ボウル (Bouru) - Bát trộn
+携帯電話 (Keitaidenwa) - Điện thoại di động
+猿 (Saru) - Khỉ
+蛾と蝶 (Gatochou) - Bướm và ngài
+オートバイ (Ootobai) - Xe máy
+ネズミ (Nezumi) - Chuột
+マフィン (Mafin) - Bánh xốp
+マグカップ (Magukappu) - Cốc lớn
+ラバ (Raba) - Con la
+キノコ (Kinoko) - Nấm
+楽器 (Gakki) - Nhạc cụ
+キーボード (Kiiboodo) - Đàn phím
+釘 (Kugi) - Cái đinh
+ネックレス (Nekkuresu) - Vòng cổ
+ナイトスタンド (Naitosutando) - Tủ đầu giường
+オーボエ (Ooboe) - Kèn oboe
+オフィスビル (Ofisubiru) - Tòa nhà văn phòng
+事務用品 (Jimuyouhin) - Văn phòng phẩm
+オレンジ (Orenji) - Quả cam
+オルガン (Orugan) - Đàn organ
+ダチョウ (Dachou) - Đà điểu
+カワウソ (Kawauso) - Rái cá
+オーブン (Oobun) - Lò nướng
+フクロウ (Fukurou) - Cú mèo
+牡蠣 (Kaki) - Hàu
+パドル (Padoru) - Mái chèo
+ヤシの木 (Yashinoki) - Cây cọ
+パンケーキ (Pankeeki) - Bánh pancake
+パンダ (Panda) - Gấu trúc
+ペーパーカッター (Peepaakattaa) - Dao rọc giấy
+ペーパータオル (Peepaataoru) - Khăn giấy
+パラシュート (Parashuuto) - Dù nhảy
+パーキングメーター (Paakingumeetaa) - Máy thu phí đỗ xe
+オウム (Oumu) - Con vẹt
+パスタ (Pasuta) - Mì Ý
+ペストリー (Pesutorii) - Bánh ngọt
+桃 (Momo) - Quả đào
+梨 (Nashi) - Quả lê
+ペン (Pen) - Bút
+筆箱 (Fudebako) - Hộp bút
+鉛筆削り (Enpitsukezuri) - Gọt bút chì
+ペンギン (Pengin) - Chim cánh cụt
+香水 (Kousui) - Nước hoa
+人 (Nin) - Người
+パーソナルケア (Paasonarukea) - Đồ dùng cá nhân
+救命胴衣 (Kyuumeidoui) - Phao cứu sinh
+ピアノ (Piano) - Đàn piano
+ピクニックバスケット (Pikunikkubasuketto) - Giỏ dã ngoại
+額縁 (Gakubuchi) - Khung ảnh
+豚 (Buta) - Con lợn
+枕 (Makura) - Cái gối
+パイナップル (Painappuru) - Dứa
+水差し (Mizusashi) - Bình đựng nước
+ピザ (Piza) - Bánh pizza
+ピザカッター (Pizakattaa) - Dao cắt pizza
+植物 (Shokubutsu) - Cây cối
+ビニール袋 (Biniirufukuro) - Túi ni lông
+皿 (Sara) - Cái đĩa
+大皿 (Oozara) - Đĩa lớn
+配管設備 (Haikansetsubi) - Thiết bị ống nước
+ホッキョクグマ (Hokkyokuguma) - Gấu Bắc Cực
+ザクロ (Zakuro) - Quả lựu
+ポップコーン (Poppukoon) - Bỏng ngô
+ポーチ (Poochi) - Hiên nhà
+ヤマアラシ (Yamaarashi) - Nhím lông
+ポスター (Posutaa) - Áp phích
+ジャガイモ (Jagaimo) - Khoai tây
+電源プラグとコンセント (Dengenpuragutokonsento) - Phích cắm và ổ cắm điện
+圧力鍋 (Atsuryokunabe) - Nồi áp suất
+プレッツェル (Purettsueru) - Bánh quy xoắn
+プリンター (Purintaa) - Máy in
+カボチャ (Kabocha) - Bí ngô
+サンドバッグ (Sandobaggu) - Bao cát
+ウサギ (Usagi) - Con thỏ
+アライグマ (Araiguma) - Gấu trúc Mỹ
+ラケット (Raketto) - Vợt
+大根 (Daikon) - Củ cải
+ラチェット (Rachetto) - Cờ lê cóc
+カラス (Karasu) - Con quạ
+エイ (Ei) - Cá đuối
+レッサーパンダ (Ressaapanda) - Gấu trúc đỏ
+冷蔵庫 (Reizouko) - Tủ lạnh
+リモコン (Rimokon) - Điều khiển từ xa
+爬虫類 (Hachuurui) - Bò sát
+サイ (Sai) - Tê giác
+ライフル (Raifuru) - Súng trường
+リングバインダー (Ringubaindaa) - Bìa còng
+ロケット (Roketto) - Tên lửa
+ローラースケート (Rooraasukeeto) - Giày trượt patin
+バラ (Bara) - Hoa hồng
+ラグビーボール (Ragubiibooru) - Bóng bầu dục
+定規 (Jougi) - Thước kẻ
+サラダ (Sarada) - Rau trộn
+塩コショウ入れ (Shiokoshouire) - Lọ muối tiêu
+サンダル (Sandaru) - Giày xăng-đan
+サンドイッチ (Sandoitchi) - Bánh mì kẹp
+受け皿 (Ukezara) - Đĩa đựng tách
+サックス (Sakkusu) - Kèn saxophone
+はかり (Hakari) - Cái cân
+スカーフ (Sukaafu) - Khăn quàng cổ
+はさみ (Hasami) - Cái kéo
+スコアボード (Sukoaboodo) - Bảng điểm
+サソリ (Sasori) - Bọ cạp
+ドライバー (Doraibaa) - Tua vít
+彫刻 (Choukoku) - Tượng
+アシカ (Ashika) - Sư tử biển
+ウミガメ (Umigame) - Rùa biển
+シーフード (Shiifuudo) - Hải sản
+タツノオトシゴ (Tatsunootoshigo) - Cá ngựa
+シートベルト (Shiitoberuto) - Dây an toàn
+セグウェイ (Seguuei) - Xe Segway
+お盆 (Obon) - Khay phục vụ
+ミシン (Mishin) - Máy may
+サメ (Same) - Cá mập
+羊 (Hitsuji) - Con cừu
+棚 (Tana) - Kệ
+貝類 (Kairui) - Động vật có vỏ
+シャツ (Shatsu) - Áo sơ mi
+ショートパンツ (Shootopantsu) - Quần đùi
+ショットガン (Shottogan) - Súng săn
+シャワー (Shawaa) - Vòi hoa sen
+エビ (Ebi) - Con tôm
+シンク (Shinku) - Bồn rửa
+スケートボード (Sukeetoboodo) - Ván trượt
+スキー (Sukii) - Ván trượt tuyết
+スカート (Sukaato) - Chân váy
+頭蓋骨 (Zugaikotsu) - Hộp sọ
+スカンク (Sukanku) - Chồn hôi
+超高層ビル (Choukousoubiru) - Nhà chọc trời
+スロークッカー (Surookukkaa) - Nồi nấu chậm
+スナック (Sunakku) - Đồ ăn vặt
+カタツムリ (Katatsumuri) - Ốc sên
+ヘビ (Hebi) - Con rắn
+スノーボード (Sunooboodo) - Ván trượt tuyết
+雪だるま (Yukidaruma) - Người tuyết
+スノーモービル (Sunoomoobiru) - Xe trượt tuyết
+除雪車 (Josetsusha) - Xe dọn tuyết
+ソープディスペンサー (Soopudisupensaa) - Hộp đựng xà phòng
+靴下 (Kutsushita) - Tất
+ソファベッド (Sofabeddo) - Sô pha giường
+ソンブレロ (Sonburero) - Mũ rộng vành kiểu Mexico
+スズメ (Suzume) - Chim sẻ
+へら (Hera) - Cái xẻng trộn
+スパイスラック (Supaisurakku) - Kệ gia vị
+クモ (Kumo) - Con nhện
+スプーン (Supuun) - Cái thìa
+スポーツ用品 (Supootsuyouhin) - Dụng cụ thể thao
+スポーツユニフォーム (Supootsuyunifoomu) - Đồng phục thể thao
+カボチャ (Kabocha) - Bí ngô/Bí đao
+イカ (Ika) - Con mực
+リス (Risu) - Con sóc
+階段 (Kaidan) - Cầu thang
+ホッチキス (Hotchikisu) - Cái dập ghim
+ヒトデ (Hitode) - Sao biển
+エアロバイク (Earobaiku) - Xe đạp tập thể dục
+聴診器 (Choushinki) - Ống nghe y tế
+スツール (Sutsuuru) - Ghế đẩu
+止まれの標識 (Tomarenohyoushiki) - Biển báo dừng
+イチゴ (Ichigo) - Dâu tây
+街灯 (Gaitou) - Đèn đường
+担架 (Tanka) - Cáng cứu thương
+スタジオカウチ (Sutajiokauchi) - Ghế đi văng
+潜水艦 (Sensuikan) - Tàu ngầm
+サブマリンサンドイッチ (Sabumarinsandoitchi) - Bánh mì kẹp tàu ngầm
+スーツ (Suutsu) - Bộ com lê
+スーツケース (Suutsukeesu) - Va li
+日よけ帽 (Nichiyokebou) - Mũ che nắng
+サングラス (Sangurasu) - Kính râm
+サーフボード (Saafuboodo) - Ván lướt sóng
+寿司 (Sushi) - Sushi
+白鳥 (Hakuchou) - Thiên nga
+水泳帽 (Suieibou) - Mũ bơi
+プール (Puuru) - Hồ bơi
+水着 (Mizugi) - Đồ bơi
+剣 (Tsurugi) - Thanh kiếm
+注射器 (Chuushaki) - Ống tiêm
+テーブル (Teeburu) - Cái bàn
+卓球のラケット (Takkyuunoraketto) - Vợt bóng bàn
+タブレット端末 (Taburettotanmatsu) - Máy tính bảng
+食器 (Shokki) - Bát đĩa
+タコス (Takosu) - Bánh taco
+戦車 (Sensha) - Xe tăng
+蛇口 (Jaguchi) - Vòi nước
+タルト (Taruto) - Bánh tart
+タクシー (Takushii) - Xe taxi
+お茶 (Ocha) - Trà
+ティーポット (Teiipotto) - Ấm trà
+テディベア (Tedibea) - Gấu bông
+電話 (Denwa) - Điện thoại
+テレビ (Terebi) - Ti vi
+テニスボール (Tenisubooru) - Bóng tennis
+テニスラケット (Tenisuraketto) - Vợt tennis
+テント (Tento) - Lều
+ティアラ (Teiara) - Vương miện công chúa
+ダニ (Dani) - Con ve
+ネクタイ (Nekutai) - Cà vạt
+トラ (Tora) - Con hổ
+缶詰 (Kanzume) - Lon thiếc
+タイヤ (Taiya) - Lốp xe
+トースター (Toosutaa) - Máy nướng bánh mì
+トイレ (Toire) - Bồn cầu
+トイレットペーパー (Toirettopeepaa) - Giấy vệ sinh
+トマト (Tomato) - Cà chua
+工具 (Kougu) - Dụng cụ
+歯ブラシ (Haburashi) - Bàn chải đánh răng
+たいまつ (Taimatsu) - Ngọn đuốc
+陸亀 (Rikugame) - Rùa cạn
+タオル (Taoru) - Khăn tắm
+塔 (Tou) - Tòa tháp
+おもちゃ (Omocha) - Đồ chơi
+信号機 (Shingouki) - Đèn giao thông
+交通標識 (Koutsuuhyoushiki) - Biển báo giao thông
+電車 (Densha) - Tàu hỏa
+トレーニングベンチ (Toreeningubenchi) - Ghế tập tạ
+ルームランナー (Ruumurannaa) - Máy chạy bộ
+木 (Ki) - Cây
+ツリーハウス (Tsuriihausu) - Nhà trên cây
+三脚 (Sankyaku) - Chân máy ảnh
+トロンボーン (Toronboon) - Kèn trombone
+ズボン (Zubon) - Quần dài
+トラック (Torakku) - Xe tải
+トランペット (Toranpetto) - Kèn trumpet
+七面鳥 (Shichimenchou) - Gà tây
+カメ (Kame) - Con rùa
+傘 (Kasa) - Cái ô
+一輪車 (Ichirinkuruma) - Xe đạp một bánh
+バン (Ban) - Xe tải van
+花瓶 (Kabin) - Lọ hoa
+野菜 (Yasai) - Rau củ
+乗り物 (Norimono) - Phương tiện
+ナンバープレート (Nanbaapureeto) - Biển số xe
+バイオリン (Baiorin) - Đàn vĩ cầm
+バレーボール (Bareebooru) - Quả bóng chuyền
+ワッフル (Waffuru) - Bánh waffle
+ワッフルメーカー (Waffurumeekaa) - Máy làm bánh waffle
+掛け時計 (Kaketokei) - Đồng hồ treo tường
+ワードローブ (Waadoroobu) - Tủ quần áo
+洗濯機 (Sentakuki) - Máy giặt
+ゴミ箱 (Gomihako) - Thùng rác
+腕時計 (Udedokei) - Đồng hồ đeo tay
+水上バイク (Suijoubaiku) - Tàu thuyền
+スイカ (Suika) - Dưa hấu
+武器 (Buki) - Vũ khí
+クジラ (Kujira) - Cá voi
+車輪 (Sharin) - Bánh xe
+車椅子 (Kurumaisu) - Xe lăn
+泡立て器 (Awatateki) - Cây đánh trứng
+ホワイトボード (Howaitoboodo) - Bảng trắng
+ヤナギ (Yanagi) - Cây liễu
+窓 (Mado) - Cửa sổ
+ブラインド (Buraindo) - Rèm cửa
+ワイン (Wain) - Rượu vang
+ワイングラス (Waingurasu) - Ly rượu vang
+ワインラック (Wainrakku) - Kệ để rượu vang
+冬瓜 (Tougan) - Bí đao
+中華鍋 (Chuukanabe) - Chảo sâu lòng
+女性 (Josei) - Phụ nữ
+薪ストーブ (Takigisutoobu) - Lò sưởi củi
+キツツキ (Kitsutsuki) - Chim gõ kiến
+ミミズ (Mimizu) - Con giun
+レンチ (Renchi) - Cờ lê
+シマウマ (Shimauma) - Ngựa vằn
+ズッキーニ (Zukkiini) - Bí ngòi

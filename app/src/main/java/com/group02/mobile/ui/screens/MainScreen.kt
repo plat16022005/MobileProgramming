@@ -1,13 +1,19 @@
 package com.group02.mobile.ui.screens
 
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -24,6 +30,7 @@ import com.group02.mobile.viewmodel.*
 sealed class BottomNavItem(val route: String, val icon: ImageVector, val label: String) {
     object Home : BottomNavItem(AuthScreen.Home.route, Icons.Default.Home, "Trang chủ")
     object Search : BottomNavItem(AuthScreen.DictionarySelection.route, Icons.Default.Search, "Tra cứu")
+    object Scan : BottomNavItem(AuthScreen.ObjectScan.route, Icons.Default.CameraAlt, "Quét")
     object Grammar : BottomNavItem(AuthScreen.GrammarList.route, Icons.Default.Translate, "Ngữ pháp")
     object Practice : BottomNavItem(AuthScreen.PracticeSelection.route, Icons.Default.School, "Luyện tập")
     object Translation : BottomNavItem(AuthScreen.Translation.route, Icons.Default.GTranslate, "Dịch thuật")
@@ -48,42 +55,46 @@ fun MainScreen(
     onNavigateToDashboard: () -> Unit,
     onNavigateToCustomPractice: () -> Unit,
     onNavigateToTranslation: () -> Unit,
+    onNavigateToObjectScan: () -> Unit,
     onSignOut: () -> Unit
 ) {
     val navController = rememberNavController()
-    val items = listOf(
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = navBackStackEntry?.destination
+
+    val leftItems = listOf(
         BottomNavItem.Search,
-        BottomNavItem.Grammar,
+        BottomNavItem.Grammar
+    )
+    val rightItems = listOf(
         BottomNavItem.Practice,
         BottomNavItem.Translation
     )
 
     Scaffold(
         bottomBar = {
+            val items = listOf(
+                BottomNavItem.Search,
+                BottomNavItem.Grammar,
+                BottomNavItem.Scan,
+                BottomNavItem.Practice,
+                BottomNavItem.Translation
+            )
+
             NavigationBar(
                 containerColor = InkDark,
                 contentColor = TextSecondary,
-                tonalElevation = 8.dp
+                tonalElevation = 8.dp,
+                modifier = Modifier
+                    .height(110.dp)
+                    .navigationBarsPadding()
             ) {
-                val navBackStackEntry by navController.currentBackStackEntryAsState()
-                val currentDestination = navBackStackEntry?.destination
                 items.forEach { item ->
-                    val selected = currentDestination?.hierarchy?.any { it.route == item.route } == true
+                    val selected = currentDestination?.hierarchy?.any {
+                        it.route == item.route
+                    } == true
+
                     NavigationBarItem(
-                        icon = { 
-                            Icon(
-                                item.icon, 
-                                contentDescription = item.label,
-                                tint = if (selected) SakuraPink else TextSecondary
-                            ) 
-                        },
-                        label = { 
-                            Text(
-                                item.label, 
-                                fontFamily = NotoSansJP,
-                                color = if (selected) SakuraPink else TextSecondary
-                            ) 
-                        },
                         selected = selected,
                         onClick = {
                             navController.navigate(item.route) {
@@ -94,8 +105,30 @@ fun MainScreen(
                                 restoreState = true
                             }
                         },
+                        icon = {
+                            Icon(
+                                imageVector = item.icon,
+                                contentDescription = item.label,
+                                tint = if (selected) SakuraPink else TextSecondary,
+                                modifier = Modifier.size(if (selected) 28.dp else 26.dp)
+                            )
+                        },
+                        label = {
+                            Text(
+                                text = item.label,
+                                fontFamily = NotoSansJP,
+                                fontSize = 12.sp,
+                                color = if (selected) SakuraPink else TextSecondary,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                maxLines = 1
+                            )
+                        },
                         colors = NavigationBarItemDefaults.colors(
-                            indicatorColor = InkLight.copy(alpha = 0.5f)
+                            selectedIconColor = SakuraPink,
+                            selectedTextColor = SakuraPink,
+                            unselectedIconColor = TextSecondary,
+                            unselectedTextColor = TextSecondary,
+                            indicatorColor = Color.Transparent
                         )
                     )
                 }
@@ -130,6 +163,9 @@ fun MainScreen(
                     onNavigateToReadingPractice = onNavigateToReadingPractice,
                     onNavigateToDashboard = onNavigateToDashboard,
                     onNavigateToTranslation = onNavigateToTranslation,
+                    onNavigateToObjectScan = {
+                        navController.navigate(AuthScreen.ObjectScan.route)
+                    },
                     onSignOut = onSignOut
                 )
             }
@@ -172,6 +208,16 @@ fun MainScreen(
             }
             composable(AuthScreen.Translation.route) {
                 TranslationScreen(
+                    onNavigateBack = {
+                        navController.navigate(AuthScreen.Home.route) {
+                            popUpTo(navController.graph.findStartDestination().id)
+                            launchSingleTop = true
+                        }
+                    }
+                )
+            }
+            composable(AuthScreen.ObjectScan.route) {
+                ObjectScanScreen(
                     onNavigateBack = {
                         navController.navigate(AuthScreen.Home.route) {
                             popUpTo(navController.graph.findStartDestination().id)
