@@ -287,6 +287,9 @@ fun AuthNavGraph() {
                 onNavigateToCustomPractice = {
                     navController.navigate(AuthScreen.CustomPracticeSetup.route)
                 },
+                onNavigateToTranslation = {
+                    navController.navigate(AuthScreen.Translation.route)
+                },
                 onSignOut = {
                     dictionaryViewModel.clearUserSession()
                     reviewViewModel.clearUserSession()
@@ -939,6 +942,17 @@ fun AuthNavGraph() {
             val dashboardViewModel: DashboardViewModel = viewModel()
             DashboardScreen(
                 viewModel = dashboardViewModel,
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        // ── Translation ──────────────────────────────────────────
+        composable(
+            route = AuthScreen.Translation.route,
+            enterTransition = { slideInHorizontally(initialOffsetX = { it }) + fadeIn() },
+            exitTransition = { slideOutHorizontally(targetOffsetX = { -it }) + fadeOut() }
+        ) {
+            TranslationScreen(
                 onNavigateBack = { navController.popBackStack() }
             )
         }

@@ -26,6 +26,7 @@ sealed class BottomNavItem(val route: String, val icon: ImageVector, val label: 
     object Dictionary : BottomNavItem(AuthScreen.DictionarySelection.route, Icons.Default.Search, "Từ điển")
     object Grammar : BottomNavItem(AuthScreen.GrammarList.route, Icons.Default.Translate, "Ngữ pháp")
     object Practice : BottomNavItem(AuthScreen.PracticeSelection.route, Icons.Default.School, "Luyện tập")
+    object Translation : BottomNavItem(AuthScreen.Translation.route, Icons.Default.GTranslate, "Dịch thuật")
 }
 
 @Composable
@@ -46,6 +47,7 @@ fun MainScreen(
     onNavigateToReadingPractice: () -> Unit,
     onNavigateToDashboard: () -> Unit,
     onNavigateToCustomPractice: () -> Unit,
+    onNavigateToTranslation: () -> Unit,
     onSignOut: () -> Unit
 ) {
     val navController = rememberNavController()
@@ -125,6 +127,7 @@ fun MainScreen(
                     onNavigateToAiChat = onNavigateToAiChat,
                     onNavigateToReadingPractice = onNavigateToReadingPractice,
                     onNavigateToDashboard = onNavigateToDashboard,
+                    onNavigateToTranslation = onNavigateToTranslation,
                     onSignOut = onSignOut
                 )
             }

@@ -98,6 +98,8 @@ dependencies {
 
     // ML Kit Digital Ink Recognition
     implementation(libs.mlkit.digital.ink)
+    implementation(libs.mlkit.text.japanese)
+    implementation(libs.mlkit.text.latin)
 
     // Room
     implementation(libs.androidx.room.runtime)

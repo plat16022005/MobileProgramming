@@ -50,6 +50,7 @@ fun HomeScreen(
     onNavigateToAiChat: () -> Unit,
     onNavigateToReadingPractice: () -> Unit,
     onNavigateToDashboard: () -> Unit,
+    onNavigateToTranslation: () -> Unit,
     onSignOut: () -> Unit
 ) {
     val reviewViewModel: com.group02.mobile.viewmodel.ReviewViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
@@ -508,6 +509,53 @@ fun HomeScreen(
                                     Text(
                                         text = "Luyện giao tiếp tiếng Nhật Realtime",
                                         color = SakuraPink,
+                                        fontSize = 14.sp,
+                                        fontFamily = NotoSansJP
+                                    )
+                                }
+                            }
+                        }
+                        
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        // Card Translation
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onNavigateToTranslation() },
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = InkDark),
+                            border = BorderStroke(1.dp, GoldAccent)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(20.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "翻訳",
+                                    fontSize = 32.sp,
+                                    color = GoldAccent,
+                                    fontWeight = FontWeight.Bold
+                                )
+
+                                Spacer(modifier = Modifier.width(16.dp))
+
+                                Column {
+                                    Text(
+                                        text = "Dịch Thuật",
+                                        color = TextPrimary,
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = NotoSansJP
+                                    )
+
+                                    Spacer(modifier = Modifier.height(4.dp))
+
+                                    Text(
+                                        text = "Dịch văn bản Nhật - Việt cực nhanh",
+                                        color = GoldAccent,
                                         fontSize = 14.sp,
                                         fontFamily = NotoSansJP
                                     )
