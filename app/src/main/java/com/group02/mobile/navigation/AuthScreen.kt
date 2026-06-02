@@ -12,11 +12,15 @@ sealed class AuthScreen(val route: String) {
     object SetupProfile : AuthScreen("setup_profile")
     object Profile : AuthScreen("profile")
     object ChangePassword : AuthScreen("change_password")
-    object KanjiList : AuthScreen("kanji_list")
+    object KanjiList : AuthScreen("kanji_list?level={level}") {
+        fun createRoute(level: String? = null) = "kanji_list?level=${level ?: ""}"
+    }
     object KanjiDetail : AuthScreen("kanji_detail/{kanji}") {
         fun createRoute(kanji: String) = "kanji_detail/$kanji"
     }
-    object Dictionary : AuthScreen("dictionary")
+    object Dictionary : AuthScreen("dictionary?level={level}") {
+        fun createRoute(level: String? = null) = "dictionary?level=${level ?: ""}"
+    }
     object Review : AuthScreen("review")
     object DailyLesson : AuthScreen("daily_lesson")
     object GrammarList : AuthScreen("grammar_list")

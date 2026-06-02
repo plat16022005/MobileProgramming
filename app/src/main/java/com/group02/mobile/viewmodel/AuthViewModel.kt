@@ -249,7 +249,8 @@ class AuthViewModel : ViewModel() {
                     uid = currentUser.uid,
                     displayName = currentUser.displayName ?: "",
                     photoUrl = "👤", // default human emoji avatar
-                    avatarUrl = currentUser.photoUrl?.toString() ?: "" // Google avatar
+                    avatarUrl = currentUser.photoUrl?.toString() ?: "", // Google avatar
+                    lastLevelChange = System.currentTimeMillis()
                 )
                 repository.saveUserProfile(profile)
             }
@@ -280,11 +281,36 @@ class AuthViewModel : ViewModel() {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
             
+            val studyLevelChanged = currentProfile.studyLevel != studyLevel
+            
+            if (studyLevelChanged) {
+                val currentTime = System.currentTimeMillis()
+                val lastChange = currentProfile.lastLevelChange
+                val twentyFourHours = 24 * 60 * 60 * 1000L
+                
+                if (currentTime - lastChange < twentyFourHours) {
+                    val remainingMillis = twentyFourHours - (currentTime - lastChange)
+                    val remainingHours = remainingMillis / (60 * 60 * 1000L)
+                    val remainingMinutes = (remainingMillis % (60 * 60 * 1000L)) / (60 * 1000L)
+                    
+                    val timeMsg = if (remainingHours > 0) {
+                        "$remainingHours giờ $remainingMinutes phút"
+                    } else {
+                        "$remainingMinutes phút"
+                    }
+                    
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        errorMessage = "Bạn chỉ có thể đổi mục tiêu học tập sau mỗi 24 giờ. Vui lòng thử lại sau $timeMsg."
+                    )
+                    return@launch
+                }
+            }
+
             val updatedAccount = currentAccount.copy(
                 displayName = displayName,
                 profileCompleted = true
             )
-            val studyLevelChanged = currentProfile.studyLevel != studyLevel
             val updatedProfile = currentProfile.copy(
                 displayName = displayName,
                 phoneNumber = phoneNumber,
@@ -292,7 +318,8 @@ class AuthViewModel : ViewModel() {
                 gender = gender,
                 studyLevel = studyLevel,
                 address = address,
-                photoUrl = photoUrl
+                photoUrl = photoUrl,
+                lastLevelChange = if (studyLevelChanged) System.currentTimeMillis() else currentProfile.lastLevelChange
             )
 
             if (studyLevelChanged) {

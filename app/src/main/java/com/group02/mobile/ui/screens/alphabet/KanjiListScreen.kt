@@ -26,6 +26,7 @@ import com.group02.mobile.viewmodel.KanjiViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KanjiListScreen(
+    jlptLevel: String? = null,
     viewModel: KanjiViewModel,
     onNavigateBack: () -> Unit,
     onKanjiClick: (String) -> Unit
@@ -34,8 +35,8 @@ fun KanjiListScreen(
     val isLoading by viewModel.isLoading.collectAsState()
     val error by viewModel.error.collectAsState()
 
-    LaunchedEffect(Unit) {
-        viewModel.fetchAllKanji()
+    LaunchedEffect(jlptLevel) {
+        viewModel.fetchAllKanji(jlptLevel)
     }
 
     Box(
@@ -52,7 +53,7 @@ fun KanjiListScreen(
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        text = "Toàn bộ Kanji",
+                        text = if (jlptLevel != null) "Hán tự $jlptLevel" else "Toàn bộ Kanji",
                         fontFamily = NotoSansJP,
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary,

@@ -132,6 +132,7 @@ class ReviewViewModel : ViewModel() {
     // ────────────────────────────────────────────────────────────────────────────
     fun fetchDailyPlan() {
         val userId = auth.currentUser?.uid ?: return
+        startLearnedWordsSync()
         viewModelScope.launch {
             _isLoading.value = true
             _error.value = null
@@ -176,14 +177,13 @@ class ReviewViewModel : ViewModel() {
 
     // ────────────────────────────────────────────────────────────────────────────
     // fetchDailyNewWords — carry-over logic:
-    //   today's plan = unfinished words from last plan
+    //   today's plan = unfinished words from last plan (if same level)
     //                + new random words to fill up to 20
-    //   If previous plan had 20 words and 0 were learned → same 20 words, no new.
-    //   If previous plan had 20 words and 10 learned → 10 carry + 10 new = 20.
     // ────────────────────────────────────────────────────────────────────────────
     fun fetchDailyNewWords() {
         val userId = auth.currentUser?.uid ?: return
         val today = todayKey()
+        startLearnedWordsSync()
 
         viewModelScope.launch {
             _isLoading.value = true
@@ -239,22 +239,25 @@ class ReviewViewModel : ViewModel() {
                     val prevWordIds = prevPlan.get("wordIds") as? List<String> ?: emptyList()
                     previousLevel = prevPlan.getString("level") ?: normalizedLevel
                     
-                    // To filter unfinished, we must first know what those IDs represent
-                    val prevWords = fetchWordsByIds(previousLevel, prevWordIds)
-                    unfinishedIds.addAll(
-                        prevWords.filter { it.wordId !in learnedWordsSet }.map { it.wordId }
-                    )
+                    // Only carry over unfinished words if the level is the same
+                    if (previousLevel == normalizedLevel) {
+                        val prevWords = fetchWordsByIds(previousLevel, prevWordIds)
+                        unfinishedIds.addAll(
+                            prevWords.filter { it.wordId !in learnedWordsSet }.map { it.wordId }
+                        )
+                    }
                 }
 
-                // 5. How many slots are left for new words?
+                // 5. How many slots are left for new words in today's plan? (Goal = 20)
+                // If level changed, we don't carry over, so we need 20 new words.
                 val newSlotsNeeded = (20 - unfinishedIds.size).coerceAtLeast(0)
 
                 // 6. Fetch unfinished word details
                 val unfinishedWords = if (unfinishedIds.isNotEmpty())
-                    fetchWordsByIds(previousLevel, unfinishedIds)
+                    fetchWordsByIds(normalizedLevel, unfinishedIds)
                 else emptyList()
 
-                // 7. Pick fresh random words to fill remaining slots
+                // 7. Pick fresh random words to fill remaining slots (up to goal)
                 val newWords = if (newSlotsNeeded > 0) {
                     val vocabSnapshot = db.collection("TuVung_$normalizedLevel").get().await()
                     val rawNewWords = vocabSnapshot.documents

@@ -23,7 +23,7 @@ import com.group02.mobile.viewmodel.*
 
 sealed class BottomNavItem(val route: String, val icon: ImageVector, val label: String) {
     object Home : BottomNavItem(AuthScreen.Home.route, Icons.Default.Home, "Trang chủ")
-    object Dictionary : BottomNavItem(AuthScreen.DictionarySelection.route, Icons.Default.Search, "Từ điển")
+    object Search : BottomNavItem(AuthScreen.DictionarySelection.route, Icons.Default.Search, "Tra cứu")
     object Grammar : BottomNavItem(AuthScreen.GrammarList.route, Icons.Default.Translate, "Ngữ pháp")
     object Practice : BottomNavItem(AuthScreen.PracticeSelection.route, Icons.Default.School, "Luyện tập")
     object Translation : BottomNavItem(AuthScreen.Translation.route, Icons.Default.GTranslate, "Dịch thuật")
@@ -37,8 +37,8 @@ fun MainScreen(
     onNavigateToSetupProfile: () -> Unit,
     onNavigateToProfile: () -> Unit,
     onNavigateToAlphabet: () -> Unit,
-    onNavigateToKanjiList: () -> Unit,
-    onNavigateToDictionary: () -> Unit,
+    onNavigateToKanjiList: (String?) -> Unit,
+    onNavigateToDictionary: (String?) -> Unit,
     onNavigateToNotificationSetting: () -> Unit,
     onNavigateToReview: () -> Unit,
     onNavigateToDailyLesson: () -> Unit,
@@ -52,9 +52,10 @@ fun MainScreen(
 ) {
     val navController = rememberNavController()
     val items = listOf(
-        BottomNavItem.Dictionary,
+        BottomNavItem.Search,
         BottomNavItem.Grammar,
-        BottomNavItem.Practice
+        BottomNavItem.Practice,
+        BottomNavItem.Translation
     )
 
     Scaffold(
@@ -124,6 +125,7 @@ fun MainScreen(
                             launchSingleTop = true
                         }
                     },
+                    onNavigateToGrammarLevel = onNavigateToGrammarLevel,
                     onNavigateToAiChat = onNavigateToAiChat,
                     onNavigateToReadingPractice = onNavigateToReadingPractice,
                     onNavigateToDashboard = onNavigateToDashboard,
@@ -140,8 +142,8 @@ fun MainScreen(
                         }
                     },
                     onNavigateToAlphabet = onNavigateToAlphabet,
-                    onNavigateToDictionary = onNavigateToDictionary,
-                    onNavigateToKanji = onNavigateToKanjiList
+                    onNavigateToDictionary = { onNavigateToDictionary(null) },
+                    onNavigateToKanji = { onNavigateToKanjiList(null) }
                 )
             }
             composable(AuthScreen.GrammarList.route) {
@@ -166,6 +168,16 @@ fun MainScreen(
                     },
                     onNavigateToCustomPractice = onNavigateToCustomPractice,
                     onNavigateToReadingPractice = onNavigateToReadingPractice
+                )
+            }
+            composable(AuthScreen.Translation.route) {
+                TranslationScreen(
+                    onNavigateBack = {
+                        navController.navigate(AuthScreen.Home.route) {
+                            popUpTo(navController.graph.findStartDestination().id)
+                            launchSingleTop = true
+                        }
+                    }
                 )
             }
         }

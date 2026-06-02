@@ -18,6 +18,9 @@ class KanjiViewModel : ViewModel() {
     private val _kanjiList = MutableStateFlow<List<String>>(emptyList())
     val kanjiList: StateFlow<List<String>> = _kanjiList
 
+    private val _currentJlptLevel = MutableStateFlow<String?>(null)
+    val currentJlptLevel: StateFlow<String?> = _currentJlptLevel
+
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading
 
@@ -33,8 +36,9 @@ class KanjiViewModel : ViewModel() {
     private val _detailError = MutableStateFlow<String?>(null)
     val detailError: StateFlow<String?> = _detailError
 
-    fun fetchAllKanji() {
-        if (_kanjiList.value.isNotEmpty()) return
+    fun fetchAllKanji(jlptLevel: String? = null) {
+        if (_kanjiList.value.isNotEmpty() && _currentJlptLevel.value == jlptLevel) return
+        _currentJlptLevel.value = jlptLevel
 
         viewModelScope.launch {
             _isLoading.value = true
@@ -42,8 +46,14 @@ class KanjiViewModel : ViewModel() {
             try {
                 val list = withContext(Dispatchers.IO) {
                     val client = OkHttpClient()
+                    val url = if (jlptLevel != null) {
+                        val levelNum = jlptLevel.filter { it.isDigit() }
+                        "https://kanjiapi.dev/v1/kanji/jlpt-$levelNum"
+                    } else {
+                        "https://kanjiapi.dev/v1/kanji/all"
+                    }
                     val request = Request.Builder()
-                        .url("https://kanjiapi.dev/v1/kanji/all")
+                        .url(url)
                         .build()
 
                     val response = client.newCall(request).execute()

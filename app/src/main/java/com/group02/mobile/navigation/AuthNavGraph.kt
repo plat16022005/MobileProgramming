@@ -257,11 +257,11 @@ fun AuthNavGraph() {
                 onNavigateToAlphabet = {
                     navController.navigate(AlphabetRoutes.ALPHABET_HOME)
                 },
-                onNavigateToKanjiList = {
-                    navController.navigate(AuthScreen.KanjiList.route)
+                onNavigateToKanjiList = { level ->
+                    navController.navigate(AuthScreen.KanjiList.createRoute(level))
                 },
-                onNavigateToDictionary = {
-                    navController.navigate(AuthScreen.Dictionary.route)
+                onNavigateToDictionary = { level ->
+                    navController.navigate(AuthScreen.Dictionary.createRoute(level))
                 },
                 onNavigateToNotificationSetting = {
                     navController.navigate(AlphabetRoutes.NOTIFICATION_SETTING)
@@ -651,6 +651,11 @@ fun AuthNavGraph() {
         // ── Kanji List ──────────────────────────────────────────
         composable(
             route = AuthScreen.KanjiList.route,
+            arguments = listOf(navArgument("level") { 
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            }),
             enterTransition = {
                 slideInHorizontally(
                     initialOffsetX = { it },
@@ -663,8 +668,10 @@ fun AuthNavGraph() {
                     animationSpec = tween(350)
                 ) + fadeOut(animationSpec = tween(350))
             }
-        ) {
+        ) { backStackEntry ->
+            val level = backStackEntry.arguments?.getString("level")?.takeIf { it.isNotBlank() }
             KanjiListScreen(
+                jlptLevel = level,
                 viewModel = kanjiViewModel,
                 onNavigateBack = {
                     navController.popBackStack()
@@ -705,6 +712,11 @@ fun AuthNavGraph() {
         // ── Dictionary ────────────────────────────────────────────
         composable(
             route = AuthScreen.Dictionary.route,
+            arguments = listOf(navArgument("level") {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            }),
             enterTransition = {
                 slideInHorizontally(
                     initialOffsetX = { it },
@@ -717,7 +729,16 @@ fun AuthNavGraph() {
                     animationSpec = tween(350)
                 ) + fadeOut(animationSpec = tween(350))
             }
-        ) {
+        ) { backStackEntry ->
+            val level = backStackEntry.arguments?.getString("level")?.takeIf { it.isNotBlank() }
+            
+            // Set level if provided
+            LaunchedEffect(level) {
+                if (level != null) {
+                    dictionaryViewModel.setLevel(level)
+                }
+            }
+
             DictionaryScreen(
                 viewModel = dictionaryViewModel,
                 onNavigateBack = {

@@ -33,8 +33,8 @@ data class UserProfile(
     val gender: String = "",
     val studyLevel: String = "beginner",
     val address: String = "",
-    val avatarUrl: String = ""
-
+    val avatarUrl: String = "",
+    val lastLevelChange: Long = 0L
 )
 
 class AuthRepository {
@@ -101,7 +101,8 @@ class AuthRepository {
                     uid = user.uid,
                     displayName = user.displayName ?: "",
                     photoUrl = "👤", // default human emoji avatar
-                    avatarUrl = user.photoUrl?.toString() ?: "" // Google avatar
+                    avatarUrl = user.photoUrl?.toString() ?: "", // Google avatar
+                    lastLevelChange = System.currentTimeMillis()
                 )
                 saveUserProfile(profile)
             }

@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Leaderboard
 import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -41,12 +42,13 @@ fun HomeScreen(
     onNavigateToSetupProfile: () -> Unit,
     onNavigateToProfile: () -> Unit,
     onNavigateToAlphabet: () -> Unit,
-    onNavigateToKanjiList: () -> Unit,
-    onNavigateToDictionary: () -> Unit,
+    onNavigateToKanjiList: (String?) -> Unit,
+    onNavigateToDictionary: (String?) -> Unit,
     onNavigateToNotificationSetting: () -> Unit,
     onNavigateToReview: () -> Unit,
     onNavigateToDailyLesson: () -> Unit,
     onNavigateToGrammarList: () -> Unit,
+    onNavigateToGrammarLevel: (String) -> Unit,
     onNavigateToAiChat: () -> Unit,
     onNavigateToReadingPractice: () -> Unit,
     onNavigateToDashboard: () -> Unit,
@@ -71,6 +73,7 @@ fun HomeScreen(
     // Fetch user profile when entering home
     LaunchedEffect(Unit) {
         viewModel.fetchUserProfile()
+        reviewViewModel.startLearnedWordsSync()
         reviewViewModel.fetchDailyPlan()
         reviewViewModel.fetchDailyNewWords()
         dashboardViewModel.loadStats()
@@ -201,8 +204,20 @@ fun HomeScreen(
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text(text = "Trợ lý ảo AI", color = TextPrimary, fontFamily = NotoSansJP) },
-                                leadingIcon = { Icon(imageVector = Icons.Default.Assistant, contentDescription = null, tint = SakuraPink) },
+                                text = {
+                                    Text(
+                                        text = "Trợ lý AI",
+                                        color = TextPrimary,
+                                        fontFamily = NotoSansJP
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Default.Assistant,
+                                        contentDescription = null,
+                                        tint = SakuraPink
+                                    )
+                                },
                                 onClick = {
                                     menuExpanded = false
                                     onNavigateToAiChat()
@@ -406,13 +421,13 @@ fun HomeScreen(
                                     }
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                         Text(
-                                            text = "${learnedDailyWordIds.size}",
+                                            text = "$newWordsToday",
                                             color = TextPrimary,
                                             fontSize = 24.sp,
                                             fontWeight = FontWeight.Bold
                                         )
                                         Text(
-                                            text = "Đã học",
+                                            text = "Đã học hôm nay",
                                             color = TextSecondary,
                                             fontSize = 12.sp
                                         )
@@ -471,96 +486,64 @@ fun HomeScreen(
                         
                         Spacer(modifier = Modifier.height(32.dp))
 
-                        // Card AI Chat
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onNavigateToAiChat() },
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = InkDark),
-                            border = BorderStroke(1.dp, NihonRedLight)
+                        // --- MY LESSONS SECTION ---
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.Start
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(20.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "会話",
-                                    fontSize = 32.sp,
-                                    color = NihonRedLight,
-                                    fontWeight = FontWeight.Bold
+                            Text(
+                                text = "Bài học của tôi",
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary,
+                                fontFamily = NotoSansJP,
+                                modifier = Modifier.padding(bottom = 16.dp)
+                            )
+
+                            val jlptLevel = extractJlptLevel(userProfile.studyLevel)
+
+                            // Alphabet Card (Only for N5)
+                            if (jlptLevel == "N5") {
+                                LessonCard(
+                                    title = "Bảng chữ cái",
+                                    subtitle = "Hiragana & Katakana",
+                                    jpText = "文字",
+                                    color = SakuraPink,
+                                    onClick = onNavigateToAlphabet
                                 )
-
-                                Spacer(modifier = Modifier.width(16.dp))
-
-                                Column {
-                                    Text(
-                                        text = "Trợ Lý Ảo Hanabi AI",
-                                        color = TextPrimary,
-                                        fontSize = 18.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        fontFamily = NotoSansJP
-                                    )
-
-                                    Spacer(modifier = Modifier.height(4.dp))
-
-                                    Text(
-                                        text = "Luyện giao tiếp tiếng Nhật Realtime",
-                                        color = SakuraPink,
-                                        fontSize = 14.sp,
-                                        fontFamily = NotoSansJP
-                                    )
-                                }
+                                Spacer(modifier = Modifier.height(12.dp))
                             }
-                        }
-                        
-                        Spacer(modifier = Modifier.height(16.dp))
 
-                        // Card Translation
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onNavigateToTranslation() },
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = InkDark),
-                            border = BorderStroke(1.dp, GoldAccent)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(20.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "翻訳",
-                                    fontSize = 32.sp,
-                                    color = GoldAccent,
-                                    fontWeight = FontWeight.Bold
-                                )
+                            // Vocabulary Card
+                            LessonCard(
+                                title = "Từ vựng $jlptLevel",
+                                subtitle = "Danh sách từ vựng $jlptLevel",
+                                jpText = "語彙",
+                                color = GoldAccent,
+                                onClick = { onNavigateToDictionary(jlptLevel) }
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
 
-                                Spacer(modifier = Modifier.width(16.dp))
+                            // Kanji Card
+                            LessonCard(
+                                title = "Hán tự $jlptLevel",
+                                subtitle = "Các chữ Hán $jlptLevel",
+                                jpText = "漢字",
+                                color = NihonRedLight,
+                                onClick = { onNavigateToKanjiList(jlptLevel) }
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
 
-                                Column {
-                                    Text(
-                                        text = "Dịch Thuật",
-                                        color = TextPrimary,
-                                        fontSize = 18.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        fontFamily = NotoSansJP
-                                    )
-
-                                    Spacer(modifier = Modifier.height(4.dp))
-
-                                    Text(
-                                        text = "Dịch văn bản Nhật - Việt cực nhanh",
-                                        color = GoldAccent,
-                                        fontSize = 14.sp,
-                                        fontFamily = NotoSansJP
-                                    )
+                            // Grammar Card
+                            LessonCard(
+                                title = "Ngữ pháp $jlptLevel",
+                                subtitle = "Cấu trúc ngữ pháp $jlptLevel",
+                                jpText = "文法",
+                                color = Color(0xFF64B5F6),
+                                onClick = {
+                                    onNavigateToGrammarLevel(jlptLevel)
                                 }
-                            }
+                            )
                         }
                         
                         Spacer(modifier = Modifier.height(32.dp))
@@ -568,5 +551,80 @@ fun HomeScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+fun LessonCard(
+    title: String,
+    subtitle: String,
+    jpText: String,
+    color: Color,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() },
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = InkDark),
+        border = BorderStroke(1.dp, CardBorder)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(color.copy(alpha = 0.15f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = jpText,
+                    fontSize = 24.sp,
+                    color = color,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            
+            Spacer(modifier = Modifier.width(16.dp))
+            
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    color = TextPrimary,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = NotoSansJP
+                )
+                Text(
+                    text = subtitle,
+                    color = TextSecondary,
+                    fontSize = 14.sp,
+                    fontFamily = NotoSansJP
+                )
+            }
+            
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                tint = TextHint,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+fun extractJlptLevel(studyLevel: String): String {
+    return when {
+        studyLevel.contains("N1") -> "N1"
+        studyLevel.contains("N2") -> "N2"
+        studyLevel.contains("N3") -> "N3"
+        studyLevel.contains("N4") -> "N4"
+        else -> "N5"
     }
 }

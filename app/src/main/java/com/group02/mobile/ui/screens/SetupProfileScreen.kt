@@ -116,6 +116,8 @@ fun SetupProfileScreen(
         mutableStateOf<String?>(null)
     }
 
+    var showLevelChangeDialog by remember { mutableStateOf(false) }
+
     // ── Birth Date States ─────────────────────────────
 
     var selectedDay by remember { mutableStateOf(1) }
@@ -606,64 +608,92 @@ fun SetupProfileScreen(
 
                 // ── Button ──────────────────────────────
 
+                val onSave = {
+                    viewModel.updateUserProfile(
+                        displayName = displayName,
+                        phoneNumber = phoneNumber,
+                        birthDate = birthDate,
+                        gender = gender,
+                        studyLevel = studyLevel,
+                        address = address,
+                        photoUrl = selectedAvatar,
+                        onSuccess = {
+                            if (isEditMode) {
+                                onNavigateBack()
+                            } else {
+                                onNavigateToHome()
+                            }
+                        }
+                    )
+                }
+
+                if (showLevelChangeDialog) {
+                    AlertDialog(
+                        onDismissRequest = { showLevelChangeDialog = false },
+                        containerColor = InkDark,
+                        title = {
+                            Text(
+                                "Thay đổi mục tiêu học tập?",
+                                color = TextPrimary,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = NotoSansJP
+                            )
+                        },
+                        text = {
+                            Text(
+                                "Khi bạn đổi mục tiêu (ví dụ từ N5 lên N4), kế hoạch học từ mới hôm nay sẽ được làm mới để phù hợp với trình độ mới. Đừng lo, những từ bạn đã học hôm nay vẫn sẽ được ghi nhận vào tiến trình của bạn!",
+                                color = TextSecondary,
+                                fontFamily = NotoSansJP
+                            )
+                        },
+                        confirmButton = {
+                            Button(
+                                onClick = {
+                                    showLevelChangeDialog = false
+                                    onSave()
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = NihonRed)
+                            ) {
+                                Text("Đồng ý", color = TextPrimary, fontWeight = FontWeight.Bold)
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showLevelChangeDialog = false }) {
+                                Text("Hủy", color = SakuraPink)
+                            }
+                        },
+                        shape = RoundedCornerShape(16.dp),
+                        tonalElevation = 8.dp
+                    )
+                }
+
                 Button(
                     onClick = {
-
                         if (displayName.isBlank()) {
-
-                            localError =
-                                "Vui lòng nhập họ và tên"
-
+                            localError = "Vui lòng nhập họ và tên"
                             return@Button
                         }
-
                         if (phoneNumber.isBlank()) {
-
-                            localError =
-                                "Vui lòng nhập số điện thoại"
-
+                            localError = "Vui lòng nhập số điện thoại"
                             return@Button
                         }
-
                         localError = null
 
-                        viewModel.updateUserProfile(
-                            displayName = displayName,
-
-                            phoneNumber = phoneNumber,
-
-                            birthDate = birthDate,
-
-                            gender = gender,
-
-                            studyLevel = studyLevel,
-
-                            address = address,
-
-                            photoUrl = selectedAvatar,
-
-                            onSuccess = {
-
-                                if (isEditMode) {
-                                    onNavigateBack()
-                                } else {
-                                    onNavigateToHome()
-                                }
-                            }
-                        )
+                        val levelChanged = uiState.userProfile?.studyLevel != studyLevel
+                        if (isEditMode && levelChanged) {
+                            showLevelChangeDialog = true
+                        } else {
+                            onSave()
+                        }
                     },
-
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp),
-
                     shape = RoundedCornerShape(14.dp),
-
                     colors = ButtonDefaults.buttonColors(
                         containerColor = NihonRed,
                         contentColor = TextPrimary
                     ),
-
                     enabled = !uiState.isLoading
                 ) {
 
@@ -821,51 +851,6 @@ private fun SectionLabel(text: String) {
 
         modifier = Modifier.fillMaxWidth()
     )
-}
-
-@Composable
-fun AvatarItem(
-    avatar: String,
-    isSelected: Boolean,
-    onClick: () -> Unit
-) {
-
-    Box(
-        modifier = Modifier
-            .size(52.dp)
-
-            .clip(CircleShape)
-
-            .background(
-                if (isSelected)
-                    NihonRed.copy(alpha = 0.25f)
-                else
-                    InkDark
-            )
-
-            .border(
-                width = if (isSelected) 2.dp else 1.dp,
-
-                color = if (isSelected)
-                    NihonRedLight
-                else
-                    CardBorder,
-
-                shape = CircleShape
-            )
-
-            .clickable {
-                onClick()
-            },
-
-        contentAlignment = Alignment.Center
-    ) {
-
-        Text(
-            text = avatar,
-            fontSize = 28.sp
-        )
-    }
 }
 
 @Composable
