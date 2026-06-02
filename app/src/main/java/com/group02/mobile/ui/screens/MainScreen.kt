@@ -1,6 +1,6 @@
 package com.group02.mobile.ui.screens
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -93,6 +93,7 @@ fun MainScreen(
                     val selected = currentDestination?.hierarchy?.any {
                         it.route == item.route
                     } == true
+                    val isScan = item == BottomNavItem.Scan
 
                     NavigationBarItem(
                         selected = selected,
@@ -106,27 +107,46 @@ fun MainScreen(
                             }
                         },
                         icon = {
-                            Icon(
-                                imageVector = item.icon,
-                                contentDescription = item.label,
-                                tint = if (selected) SakuraPink else TextSecondary,
-                                modifier = Modifier.size(if (selected) 28.dp else 26.dp)
-                            )
+                            if (isScan) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(60.dp)
+                                        .background(NihonRed, CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = item.icon,
+                                        contentDescription = item.label,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(32.dp)
+                                    )
+                                }
+                            } else {
+                                Icon(
+                                    imageVector = item.icon,
+                                    contentDescription = item.label,
+                                    tint = if (selected) SakuraPink else TextSecondary,
+                                    modifier = Modifier.size(if (selected) 28.dp else 26.dp)
+                                )
+                            }
                         },
-                        label = {
-                            Text(
-                                text = item.label,
-                                fontFamily = NotoSansJP,
-                                fontSize = 12.sp,
-                                color = if (selected) SakuraPink else TextSecondary,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                maxLines = 1
-                            )
+                        label = if (isScan) null else {
+                            {
+                                Text(
+                                    text = item.label,
+                                    fontFamily = NotoSansJP,
+                                    fontSize = 12.sp,
+                                    color = if (selected) SakuraPink else TextSecondary,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    maxLines = 1
+                                )
+                            }
                         },
+                        alwaysShowLabel = !isScan,
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = SakuraPink,
+                            selectedIconColor = if (isScan) Color.White else SakuraPink,
                             selectedTextColor = SakuraPink,
-                            unselectedIconColor = TextSecondary,
+                            unselectedIconColor = if (isScan) Color.White else TextSecondary,
                             unselectedTextColor = TextSecondary,
                             indicatorColor = Color.Transparent
                         )
