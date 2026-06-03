@@ -9,6 +9,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
 import com.group02.mobile.data.remote.JishoService
+import com.group02.mobile.data.repository.DashboardRepository
 import com.group02.mobile.utils.LearnedWordMapper
 import com.group02.mobile.utils.TranslationUtils
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,6 +43,7 @@ class DictionaryViewModel : ViewModel() {
     private val db = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
     private val jishoService = JishoService()
+    private val dashboardRepository = DashboardRepository()
 
     val levels = listOf("N5", "N4", "N3", "N2", "N1")
 
@@ -205,20 +207,34 @@ class DictionaryViewModel : ViewModel() {
                         _error.value = "Không tìm thấy từ này trong bộ JLPT $level."
                         return@launch
                     }
+                    
                     val learnedRef = db.collection("users").document(userId)
                         .collection("learned_words").document(vocabId)
-                    val nextReview = nextReviewTimeAt6AM(1)
-                    learnedRef.set(
-                        LearnedWordMapper.newLearnedWordPayload(
-                            vocabId = vocabId,
-                            level = level,
-                            word = dictionaryWord.word,
-                            hiragana = dictionaryWord.hiragana,
-                            romaji = dictionaryWord.romaji,
-                            meanings = dictionaryWord.meanings,
-                            nextReviewTime = nextReview
+                    
+                    // Check if already learned to avoid resetting timestamp
+                    val existing = learnedRef.get().await()
+                    if (!existing.exists()) {
+                        val nextReview = nextReviewTimeAt6AM(1)
+                        learnedRef.set(
+                            LearnedWordMapper.newLearnedWordPayload(
+                                vocabId = vocabId,
+                                level = level,
+                                word = dictionaryWord.word,
+                                hiragana = dictionaryWord.hiragana,
+                                romaji = dictionaryWord.romaji,
+                                meanings = dictionaryWord.meanings,
+                                nextReviewTime = nextReview
+                            )
+                        ).await()
+
+                        // Record activity in dashboard
+                        dashboardRepository.recordActivity(
+                            uid = userId,
+                            isReview = false,
+                            isCorrect = false,
+                            activityCount = 1
                         )
-                    ).await()
+                    }
                 }
             } catch (e: Exception) {
                 _error.value = "Không thể cập nhật trạng thái: ${e.message}"
@@ -352,6 +368,16 @@ class DictionaryViewModel : ViewModel() {
         val fromFirestore = docs.mapNotNull { dictionaryWordFromLearnedDoc(it) }.toMutableList()
         if (fetchMissingFromTuVung) {
             enrichFromTuVungIfNeeded(fromFirestore, level)
+        } else {
+            val translated = coroutineScope {
+                fromFirestore.map { item ->
+                    async {
+                        item.copy(meanings = TranslationUtils.translateMeaningsString(item.meanings))
+                    }
+                }.awaitAll()
+            }
+            fromFirestore.clear()
+            fromFirestore.addAll(translated)
         }
         return fromFirestore
             .map { it.copy(isLearned = true) }
@@ -392,15 +418,27 @@ class DictionaryViewModel : ViewModel() {
             }
         }
 
+        val enrichedWords = coroutineScope {
+            words.mapIndexed { index, item ->
+                async {
+                    val fromTuVung = tuVungById[item.vocabId] ?: return@async item
+                    val word = item.word.ifEmpty { fromTuVung.word }
+                    val hiragana = item.hiragana.ifEmpty { fromTuVung.hiragana }
+                    val romaji = item.romaji.ifEmpty { fromTuVung.romaji }
+                    val rawMeanings = item.meanings.ifEmpty { fromTuVung.meanings }
+                    val translatedMeanings = TranslationUtils.translateMeaningsString(rawMeanings)
+                    item.copy(
+                        word = word,
+                        hiragana = hiragana,
+                        romaji = romaji,
+                        meanings = translatedMeanings
+                    )
+                }
+            }.awaitAll()
+        }
+
         for (i in words.indices) {
-            val item = words[i]
-            val fromTuVung = tuVungById[item.vocabId] ?: continue
-            words[i] = item.copy(
-                word = item.word.ifEmpty { fromTuVung.word },
-                hiragana = item.hiragana.ifEmpty { fromTuVung.hiragana },
-                romaji = item.romaji.ifEmpty { fromTuVung.romaji },
-                meanings = item.meanings.ifEmpty { fromTuVung.meanings }
-            )
+            words[i] = enrichedWords[i]
         }
     }
 
@@ -435,10 +473,14 @@ class DictionaryViewModel : ViewModel() {
                         doc.toObject(DictionaryWord::class.java)?.copy(vocabId = doc.id)
                     }
 
-                    val newWords = rawWords.map { word ->
-                        val meanings = word.meanings
-                        if (meanings.isBlank()) word
-                        else word.copy(meanings = meanings)
+                    val newWords = coroutineScope {
+                        rawWords.map { word ->
+                            async {
+                                val meanings = word.meanings
+                                if (meanings.isBlank()) word
+                                else word.copy(meanings = TranslationUtils.translateMeaningsString(meanings))
+                            }
+                        }.awaitAll()
                     }
 
                     val currentList = _words.value.toMutableList()
@@ -459,3 +501,4 @@ class DictionaryViewModel : ViewModel() {
         }
     }
 }
+

@@ -44,11 +44,11 @@ class DashboardRepository {
             val doc = progressRef.get().await()
             
             val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
-            val progress = if (doc.exists()) {
+            var progress = if (doc.exists()) {
                 doc.toObject(UserProgress::class.java) ?: UserProgress(uid = uid)
             } else {
-                val newProg = UserProgress(uid = uid)
-                reconstructHistoryInternal(uid, newProg)
+                // If no progress doc, we reconstruct the baseline FIRST
+                reconstructHistoryInternal(uid, UserProgress(uid = uid))
             }
 
             val currentLog = progress.activityLog.toMutableMap()
@@ -59,7 +59,7 @@ class DashboardRepository {
             val lastActive = progress.lastActiveDate
 
             if (lastActive.isEmpty()) {
-                newStreak = 1
+                newStreak = if (activityCount > 0) 1 else 0
             } else if (lastActive != todayStr) {
                 // Check if lastActive was yesterday
                 val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
@@ -119,6 +119,8 @@ class DashboardRepository {
                 UserProgress(uid = uid)
             }
 
+            // A "reconstruct" should ideally start from a clean state for learned words 
+            // but keep accuracy stats if they exist.
             val reconstructed = reconstructHistoryInternal(uid, baseProgress)
             progressRef.set(reconstructed).await()
             Result.success(Unit)
@@ -132,9 +134,10 @@ class DashboardRepository {
         val snapshot = learnedWordsRef.get().await()
         val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
 
+        // When reconstructing, we rebuild the log from scratch based on word timestamps
+        // This effectively represents "New words learned" per day.
+        // Note: Reviews cannot be reconstructed as we don't store a separate review history log.
         val historyMap = mutableMapOf<String, Int>()
-        // Initialize with existing progress activity logs
-        baseProgress.activityLog.forEach { (k, v) -> historyMap[k] = v }
 
         snapshot.documents.forEach { doc ->
             val timestamp = doc.getLong("timestamp") ?: 0L
@@ -145,13 +148,15 @@ class DashboardRepository {
         }
 
         // Check if there is an active streak based on historyMap keys
-        var calculatedStreak = baseProgress.streak
-        var newLastActiveDate = baseProgress.lastActiveDate
+        var calculatedStreak = 0
+        var newLastActiveDate = ""
 
         if (historyMap.isNotEmpty()) {
-            val sortedDates = historyMap.keys.sorted().mapNotNull { 
+            val sortedDateStrings = historyMap.keys.sorted()
+            val sortedDates = sortedDateStrings.mapNotNull { 
                 try { sdf.parse(it) } catch (e: Exception) { null }
             }
+            
             if (sortedDates.isNotEmpty()) {
                 val today = Calendar.getInstance()
                 today.set(Calendar.HOUR_OF_DAY, 0)
@@ -168,7 +173,7 @@ class DashboardRepository {
 
                 val diffDays = ((today.timeInMillis - lastStudiedDate.timeInMillis) / (1000 * 60 * 60 * 24)).toInt()
                 
-                // If last study date is today or yesterday, streak might be calculated
+                // If last study date is today or yesterday, streak is valid
                 if (diffDays <= 1) {
                     var streakCount = 1
                     val cal = Calendar.getInstance()
@@ -184,8 +189,6 @@ class DashboardRepository {
                         }
                     }
                     calculatedStreak = streakCount
-                } else {
-                    calculatedStreak = 0 // Streak broken
                 }
                 newLastActiveDate = sdf.format(sortedDates.last())
             }

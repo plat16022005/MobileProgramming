@@ -462,7 +462,7 @@ class ReviewViewModel : ViewModel() {
         val userId = auth.currentUser?.uid ?: return
         viewModelScope.launch {
             try {
-                // Double-safety: isMastered flag + push nextReviewTime to far future
+                // Restore isMastered flag + push nextReviewTime to far future
                 db.collection("users").document(userId)
                     .collection("learned_words")
                     .document(word.wordId)
@@ -473,6 +473,14 @@ class ReviewViewModel : ViewModel() {
                         )
                     )
                     .await()
+
+                // Record activity as a successful review/mastery
+                dashboardRepository.recordActivity(
+                    uid = userId,
+                    isReview = true,
+                    isCorrect = true,
+                    activityCount = 1
+                )
 
                 _wordsToReview.value = _wordsToReview.value.filter { it.wordId != word.wordId }
                 _masteredCount.value = _masteredCount.value + 1

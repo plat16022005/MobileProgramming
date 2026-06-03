@@ -29,21 +29,23 @@ object LearnedWordMapper {
         interval: Int = 1,
         easeFactor: Float = 2.5f,
         isMastered: Boolean = false
-    ): Map<String, Any> = mapOf(
-        "wordId" to vocabId,
-        "level" to normalizeLevel(level),
-        "word" to word,
-        "hiragana" to hiragana,
-        "romaji" to romaji,
-        "meanings" to meanings,
-        "learned" to true,
-        "timestamp" to timestamp,
-        "repetition" to repetition,
-        "interval" to interval,
-        "easeFactor" to easeFactor,
-        "nextReviewTime" to nextReviewTime,
-        "isMastered" to isMastered
-    )
+    ): Map<String, Any> {
+        return mapOf(
+            "wordId" to vocabId,
+            "level" to level,
+            "word" to word,
+            "hiragana" to hiragana,
+            "romaji" to romaji,
+            "meanings" to meanings,
+            "learned" to true,
+            "timestamp" to timestamp,
+            "repetition" to repetition,
+            "interval" to interval,
+            "easeFactor" to easeFactor,
+            "nextReviewTime" to nextReviewTime,
+            "isMastered" to isMastered
+        )
+    }
 
     fun srsFromDocument(doc: DocumentSnapshot): SrsData? {
         val parsed = doc.toObject(SrsData::class.java) ?: return null

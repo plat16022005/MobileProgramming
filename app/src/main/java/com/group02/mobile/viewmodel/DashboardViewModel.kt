@@ -49,89 +49,121 @@ class DashboardViewModel : ViewModel() {
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error
 
+    private var learnedWordsListener: com.google.firebase.firestore.ListenerRegistration? = null
+    private var progressListener: com.google.firebase.firestore.ListenerRegistration? = null
+
+    init {
+        startListening()
+    }
+
+    fun startListening() {
+        val uid = auth.currentUser?.uid ?: return
+        
+        // 1. Listen to learned_words for retention stats
+        learnedWordsListener?.remove()
+        learnedWordsListener = db.collection("users")
+            .document(uid)
+            .collection("learned_words")
+            .addSnapshotListener { snapshot, e ->
+                if (e != null) {
+                    _error.value = "Lỗi đồng bộ từ vựng: ${e.message}"
+                    return@addSnapshotListener
+                }
+                
+                val allWords = snapshot?.documents?.mapNotNull { doc ->
+                    doc.toObject(SrsData::class.java)
+                } ?: emptyList()
+                
+                _learnedWordsCount.value = allWords.size
+                calculateRetention(allWords)
+            }
+
+        // 2. Listen to user_progress for activity and accuracy
+        progressListener?.remove()
+        progressListener = db.collection("user_progress")
+            .document(uid)
+            .addSnapshotListener { snapshot, e ->
+                if (e != null) {
+                    _error.value = "Lỗi đồng bộ tiến trình: ${e.message}"
+                    return@addSnapshotListener
+                }
+                
+                val progress = snapshot?.toObject(UserProgress::class.java) ?: UserProgress(uid = uid)
+                _userProgress.value = progress
+                updateActivityAndAccuracy(progress)
+            }
+    }
+
+    private fun calculateRetention(allWords: List<SrsData>) {
+        // Updated categories based on user feedback:
+        // Exclude "Mastered" from this chart to focus on active learning.
+        // Retention chart will now only show Learning vs Reviewing.
+        var learning = 0
+        var reviewing = 0
+        var mastered = 0
+
+        allWords.forEach { word ->
+            when {
+                word.isMastered -> mastered++ // Still track for stats, but we'll hide in chart
+                word.repetition >= 1 -> reviewing++
+                else -> learning++
+            }
+        }
+
+        // Retention Index reflects overall progress including Mastered
+        val retentionIndex = if (allWords.isNotEmpty()) {
+            ((reviewing + mastered) * 100) / allWords.size
+        } else {
+            0
+        }
+
+        _retentionData.value = RetentionStats(
+            learning = learning,
+            reviewing = reviewing,
+            mastered = 0, // Set to 0 for chart display (to "hide" the slice)
+            retentionIndex = retentionIndex
+        )
+    }
+
+    private fun updateActivityAndAccuracy(progress: UserProgress) {
+        // Calculate Accuracy
+        if (progress.totalReviews > 0) {
+            _accuracyPercent.value = (progress.correctReviews * 100) / progress.totalReviews
+        } else {
+            _accuracyPercent.value = 0
+        }
+
+        // Calculate Daily Activity (last 7 days)
+        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+        val displaySdf = SimpleDateFormat("dd/MM", Locale.getDefault())
+        val activityList = mutableListOf<Pair<String, Int>>()
+
+        val cal = Calendar.getInstance()
+        cal.add(Calendar.DAY_OF_YEAR, -6)
+
+        for (i in 0 until 7) {
+            val dateKey = sdf.format(cal.time)
+            val label = displaySdf.format(cal.time)
+            val count = progress.activityLog[dateKey] ?: 0
+            activityList.add(label to count)
+            cal.add(Calendar.DAY_OF_YEAR, 1)
+        }
+        _dailyActivityData.value = activityList
+    }
+
     fun loadStats() {
+        // stats are now real-time via listeners
+        // but we can trigger a manual check or reconstruction if needed
         val uid = auth.currentUser?.uid ?: return
         viewModelScope.launch {
             _isLoading.value = true
-            _error.value = null
             try {
-                // 1. Load learned words to count total and calculate retention stats
-                val wordsSnapshot = db.collection("users")
-                    .document(uid)
-                    .collection("learned_words")
-                    .get()
-                    .await()
-
-                val allWords = wordsSnapshot.documents.mapNotNull { doc ->
-                    doc.toObject(SrsData::class.java)
-                }
-                _learnedWordsCount.value = allWords.size
-
-                // 2. Fetch User Progress (Stats, Streak, etc.)
-                var progress = repository.getUserProgress(uid)
+                val progress = repository.getUserProgress(uid)
                 if (progress == null || progress.activityLog.isEmpty()) {
-                    // Reconstruct history if no progress or empty logs exist
                     repository.reconstructHistory(uid)
-                    progress = repository.getUserProgress(uid) ?: UserProgress(uid = uid)
                 }
-                _userProgress.value = progress
-
-                // 3. Calculate Accuracy
-                if (progress.totalReviews > 0) {
-                    _accuracyPercent.value = (progress.correctReviews * 100) / progress.totalReviews
-                } else {
-                    _accuracyPercent.value = 0
-                }
-
-                // 4. Calculate Daily Activity (last 7 days)
-                val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-                val displaySdf = SimpleDateFormat("dd/MM", Locale.getDefault())
-                val activityList = mutableListOf<Pair<String, Int>>()
-
-                val cal = Calendar.getInstance()
-                // Start from 6 days ago
-                cal.add(Calendar.DAY_OF_YEAR, -6)
-
-                for (i in 0 until 7) {
-                    val dateKey = sdf.format(cal.time)
-                    val label = displaySdf.format(cal.time)
-                    val count = progress.activityLog[dateKey] ?: 0
-                    activityList.add(label to count)
-                    cal.add(Calendar.DAY_OF_YEAR, 1)
-                }
-                _dailyActivityData.value = activityList
-
-                // 5. Calculate Retention Stats based on SM-2 repetition
-                // Learning (SRS level 0 or 1): short-term
-                // Reviewing (SRS level 2): medium-term
-                // Mastered (SRS level >= 3 or marked as mastered): long-term
-                var learning = 0
-                var reviewing = 0
-                var mastered = 0
-
-                allWords.forEach { word ->
-                    when {
-                        word.isMastered || word.repetition >= 3 -> mastered++
-                        word.repetition == 2 -> reviewing++
-                        else -> learning++
-                    }
-                }
-
-                val retentionIndex = if (allWords.isNotEmpty()) {
-                    ((reviewing + mastered) * 100) / allWords.size
-                } else {
-                    0
-                }
-
-                _retentionData.value = RetentionStats(
-                    learning = learning,
-                    reviewing = reviewing,
-                    mastered = mastered,
-                    retentionIndex = retentionIndex
-                )
-
             } catch (e: Exception) {
-                _error.value = "Lỗi khi tải dữ liệu thống kê: ${e.message}"
+                _error.value = e.message
             } finally {
                 _isLoading.value = false
             }
@@ -144,11 +176,17 @@ class DashboardViewModel : ViewModel() {
             _isLoading.value = true
             try {
                 repository.reconstructHistory(uid)
-                loadStats()
             } catch (e: Exception) {
                 _error.value = "Lỗi khi khôi phục lịch sử: ${e.message}"
+            } finally {
                 _isLoading.value = false
             }
         }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        learnedWordsListener?.remove()
+        progressListener?.remove()
     }
 }

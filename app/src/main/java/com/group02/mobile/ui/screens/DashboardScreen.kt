@@ -268,12 +268,6 @@ fun DashboardScreen(
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     LegendItem(
-                                        label = "Đã thuộc lòng",
-                                        count = retention.mastered,
-                                        percentage = if (wordsCount > 0) (retention.mastered * 100) / wordsCount else 0,
-                                        color = SakuraPink
-                                    )
-                                    LegendItem(
                                         label = "Đang ôn tập",
                                         count = retention.reviewing,
                                         percentage = if (wordsCount > 0) (retention.reviewing * 100) / wordsCount else 0,
