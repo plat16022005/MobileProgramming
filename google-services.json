@@ -1,6 +1,7 @@
 {
   "project_info": {
     "project_number": "301401160677",
+    "firebase_url": "https://nihonlish-default-rtdb.asia-southeast1.firebasedatabase.app",
     "project_id": "nihonlish",
     "storage_bucket": "nihonlish.firebasestorage.app"
   },
@@ -12,7 +13,20 @@
           "package_name": "com.plat.nihonlish"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "301401160677-5gi7tr7mvl6j7tnucfvqm528sp417h4g.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.plat.nihonlish",
+            "certificate_hash": "f542cc2ae274149bec82791a942a91ff2217c869"
+          }
+        },
+        {
+          "client_id": "301401160677-l4t3qa2151shi0o3odff7e9k9lvgkr3d.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyC8L7hTAd2ylHGdm2EmqMqM-gwXfw2YKsM"
@@ -20,7 +34,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "301401160677-l4t3qa2151shi0o3odff7e9k9lvgkr3d.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

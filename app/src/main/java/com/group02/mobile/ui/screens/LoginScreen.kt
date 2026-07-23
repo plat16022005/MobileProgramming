@@ -35,6 +35,8 @@ import com.group02.mobile.viewmodel.AuthViewModel
 @Composable
 fun LoginScreen(
     viewModel: AuthViewModel,
+    isAuthReady: Boolean,
+    isRestoringSession: Boolean,
     onNavigateToRegister: () -> Unit,
     onNavigateToForgotPassword: () -> Unit,
     onNavigateToHome: () -> Unit
@@ -58,9 +60,13 @@ fun LoginScreen(
         slideAnim.animateTo(0f, animationSpec = tween(600, easing = FastOutSlowInEasing))
     }
 
-    // Navigate on success
+    // Navigate khi đăng nhập thành công hoặc Firebase restore session
     LaunchedEffect(uiState.isLoggedIn) {
-        if (uiState.isLoggedIn && uiState.isSuccess) onNavigateToHome()
+        android.util.Log.d("AUTH_DEBUG", "LoginScreen: isLoggedIn=${uiState.isLoggedIn}")
+        if (uiState.isLoggedIn) {
+            android.util.Log.d("AUTH_DEBUG", "LoginScreen: navigating to Home!")
+            onNavigateToHome()
+        }
     }
 
     Box(
@@ -319,6 +325,31 @@ fun LoginScreen(
             }
 
             Spacer(modifier = Modifier.height(40.dp))
+        }
+
+        // Banner kiểm tra phiên đăng nhập — hiện khi Firebase đang restore
+        if (isRestoringSession) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .background(SakuraPink.copy(alpha = 0.15f))
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                CircularProgressIndicator(
+                    color = NihonRedLight,
+                    strokeWidth = 2.dp,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = "Đang kiểm tra phiên đăng nhập...",
+                    color = TextHint,
+                    fontSize = 12.sp,
+                    fontFamily = NotoSansJP
+                )
+            }
         }
     }
 }

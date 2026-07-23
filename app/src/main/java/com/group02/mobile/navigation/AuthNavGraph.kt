@@ -14,6 +14,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.group02.mobile.data.local.AppDatabase
 import com.group02.mobile.data.repository.UserVocabularyRepository
 import kotlinx.coroutines.launch
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -113,8 +114,15 @@ fun AuthNavGraph() {
             exitTransition = { fadeOut(animationSpec = tween(400)) }
         ) {
             val authUiState by authViewModel.uiState.collectAsState()
+            val context = LocalContext.current
+
+            LaunchedEffect(Unit) {
+                authViewModel.checkAndAutoSignIn(context)
+            }
+
             SplashScreen(
                 isLoggedIn = authUiState.isLoggedIn,
+                isAuthReady = authUiState.isAuthReady,
                 onNavigateToLogin = {
                     navController.navigate(AuthScreen.Login.route) {
                         popUpTo(AuthScreen.Splash.route) { inclusive = true }
@@ -127,6 +135,7 @@ fun AuthNavGraph() {
                 }
             )
         }
+
         // Notification
         composable(
             route = AlphabetRoutes.NOTIFICATION_SETTING,
@@ -161,8 +170,11 @@ fun AuthNavGraph() {
                 ) + fadeIn(animationSpec = tween(350))
             }
         ) {
+            val authUiState by authViewModel.uiState.collectAsState()
             LoginScreen(
                 viewModel = authViewModel,
+                isAuthReady = authUiState.isAuthReady,
+                isRestoringSession = authUiState.isRestoringSession,
                 onNavigateToRegister = {
                     navController.navigate(AuthScreen.Register.route)
                 },
@@ -176,6 +188,7 @@ fun AuthNavGraph() {
                 }
             )
         }
+
 
         // ── Register ────────────────────────────────────────────
         composable(
@@ -397,8 +410,8 @@ fun AuthNavGraph() {
             SetupProfileScreen(
                 viewModel = authViewModel,
                 onNavigateToHome = {
-                    navController.navigate(AuthScreen.Home.route) {
-                        popUpTo(AuthScreen.SetupProfile.route) { inclusive = true }
+                    navController.navigate(AuthScreen.Main.route) {
+                        popUpTo(0) { inclusive = true }
                     }
                 },
                 onNavigateBack = {

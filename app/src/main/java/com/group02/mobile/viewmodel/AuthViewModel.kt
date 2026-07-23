@@ -1,13 +1,15 @@
 package com.group02.mobile.viewmodel
 
+import android.app.Application
 import android.content.Context
+import android.content.SharedPreferences
 
 import android.net.Uri
 
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialException
-import androidx.lifecycle.ViewModel
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -15,6 +17,7 @@ import com.group02.mobile.data.repository.AuthRepository
 import com.group02.mobile.data.repository.AuthResult
 import com.group02.mobile.data.repository.UserProfile
 import com.group02.mobile.data.repository.UserAccount
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,15 +29,163 @@ data class AuthUiState(
     val isSuccess: Boolean = false,
     val errorMessage: String? = null,
     val isLoggedIn: Boolean = false,
+    val isAuthReady: Boolean = false,
+    val isRestoringSession: Boolean = false, // đang chờ Firebase restore → hiện banner
     val userAccount: UserAccount? = null,
     val userProfile: UserProfile? = null,
     val hasPasswordProvider: Boolean = false
 )
 
-class AuthViewModel : ViewModel() {
+class AuthViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = AuthRepository()
     private val cloudinaryService = com.group02.mobile.data.remote.CloudinaryService()
 
+    companion object {
+        private const val WEB_CLIENT_ID = "301401160677-l4t3qa2151shi0o3odff7e9k9lvgkr3d.apps.googleusercontent.com"
+    }
+
+    private val prefs: SharedPreferences =
+        application.getSharedPreferences("auth_prefs", Context.MODE_PRIVATE)
+
+    private fun wasLoggedIn(): Boolean = prefs.getBoolean("was_logged_in", false)
+    
+    private fun saveCredentials(email: String, password: String) {
+        prefs.edit()
+            .putString("login_method", "email")
+            .putString("saved_email", email)
+            .putString("saved_password", password)
+            .putBoolean("was_logged_in", true)
+            .apply()
+    }
+
+    private fun saveGoogleLoginFlag() {
+        prefs.edit()
+            .putString("login_method", "google")
+            .putBoolean("was_logged_in", true)
+            .apply()
+    }
+
+    private fun clearSavedCredentials() {
+        prefs.edit()
+            .remove("login_method")
+            .remove("saved_email")
+            .remove("saved_password")
+            .putBoolean("was_logged_in", false)
+            .apply()
+    }
+
+    // Thực hiện đăng nhập ngầm tự động dựa trên phương thức đăng nhập trước đó
+    fun checkAndAutoSignIn(context: Context) {
+        val previouslyLoggedIn = wasLoggedIn()
+        val loginMethod = prefs.getString("login_method", null)
+        android.util.Log.d("AUTH_DEBUG", "checkAndAutoSignIn: previouslyLoggedIn=$previouslyLoggedIn, method=$loginMethod")
+        
+        if (!previouslyLoggedIn) {
+            _uiState.value = _uiState.value.copy(
+                isRestoringSession = false,
+                isAuthReady = true
+            )
+            return
+        }
+
+        when (loginMethod) {
+            "email" -> {
+                val savedEmail = prefs.getString("saved_email", null)
+                val savedPassword = prefs.getString("saved_password", null)
+                if (!savedEmail.isNullOrBlank() && !savedPassword.isNullOrBlank()) {
+                    android.util.Log.d("AUTH_DEBUG", "Auto signing in with Email...")
+                    viewModelScope.launch {
+                        when (val result = repository.signInWithEmail(savedEmail, savedPassword)) {
+                            is AuthResult.Success -> {
+                                android.util.Log.d("AUTH_DEBUG", "Auto Email signin success")
+                            }
+                            is AuthResult.Error -> {
+                                android.util.Log.e("AUTH_DEBUG", "Auto Email signin failed: ${result.message}")
+                                // Chỉ xóa credentials nếu lỗi là sai mật khẩu/tài khoản
+                                if (result.message?.contains("password", ignoreCase = true) == true || 
+                                    result.message?.contains("user", ignoreCase = true) == true ||
+                                    result.message?.contains("invalid", ignoreCase = true) == true) {
+                                    clearSavedCredentials()
+                                }
+                                _uiState.value = _uiState.value.copy(
+                                    isRestoringSession = false,
+                                    isAuthReady = true
+                                )
+                            }
+                            else -> {}
+                        }
+                    }
+                } else {
+                    clearSavedCredentials()
+                    _uiState.value = _uiState.value.copy(
+                        isRestoringSession = false,
+                        isAuthReady = true
+                    )
+                }
+            }
+            "google" -> {
+                android.util.Log.d("AUTH_DEBUG", "Auto signing in with Google...")
+                viewModelScope.launch {
+                    try {
+                        val credentialManager = CredentialManager.create(context)
+                        val googleIdOption = GetGoogleIdOption.Builder()
+                            .setFilterByAuthorizedAccounts(true) // Lấy tài khoản Google đã liên kết trước đó
+                            .setAutoSelectEnabled(true)          // Tự chọn nếu chỉ có 1 tài khoản
+                            .setServerClientId(WEB_CLIENT_ID)
+                            .build()
+                        val request = GetCredentialRequest.Builder()
+                            .addCredentialOption(googleIdOption)
+                            .build()
+                        
+                        val result = credentialManager.getCredential(context = context, request = request)
+                        val credential = result.credential
+                        val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(credential.data)
+                        val idToken = googleIdTokenCredential.idToken
+
+                        android.util.Log.d("AUTH_DEBUG", "Auto Google token retrieved, signing into Firebase...")
+                        when (val authResult = repository.signInWithGoogle(idToken)) {
+                            is AuthResult.Success -> {
+                                android.util.Log.d("AUTH_DEBUG", "Auto Google signin success")
+                                saveGoogleLoginFlag()
+                            }
+                            is AuthResult.Error -> {
+                                android.util.Log.e("AUTH_DEBUG", "Auto Google Firebase signin failed: ${authResult.message}")
+                                // Chỉ xóa khi có lỗi xác thực rõ ràng, lỗi mạng giữ lại
+                                if (authResult.message?.contains("invalid", ignoreCase = true) == true ||
+                                    authResult.message?.contains("credential", ignoreCase = true) == true) {
+                                    clearSavedCredentials()
+                                }
+                                _uiState.value = _uiState.value.copy(
+                                    isRestoringSession = false,
+                                    isAuthReady = true
+                                )
+                            }
+                            else -> {}
+                        }
+                    } catch (e: androidx.credentials.exceptions.GetCredentialCancellationException) {
+                        android.util.Log.d("AUTH_DEBUG", "User cancelled Google selector - keeping flag for next start")
+                        _uiState.value = _uiState.value.copy(
+                            isRestoringSession = false,
+                            isAuthReady = true
+                        )
+                    } catch (e: Exception) {
+                        android.util.Log.e("AUTH_DEBUG", "Auto Google signin exception: ${e.localizedMessage}")
+                        _uiState.value = _uiState.value.copy(
+                            isRestoringSession = false,
+                            isAuthReady = true
+                        )
+                    }
+                }
+            }
+            else -> {
+                clearSavedCredentials()
+                _uiState.value = _uiState.value.copy(
+                    isRestoringSession = false,
+                    isAuthReady = true
+                )
+            }
+        }
+    }
 
     private val _uiState = MutableStateFlow(AuthUiState())
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
@@ -46,13 +197,68 @@ class AuthViewModel : ViewModel() {
     val uploadAvatarError: StateFlow<String?> = _uploadAvatarError.asStateFlow()
 
 
+    // Lắng nghe thay đổi auth state từ Firebase
+    private val authStateListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
+        val currentUser = firebaseAuth.currentUser
+        val hasPassword = currentUser?.providerData?.any {
+            it.providerId == com.google.firebase.auth.EmailAuthProvider.PROVIDER_ID
+        } ?: false
+        val loggedIn = currentUser != null
+        val wasRestoring = _uiState.value.isRestoringSession
+        android.util.Log.d("AUTH_DEBUG", "AuthStateListener: user=${currentUser?.uid}, loggedIn=$loggedIn, wasRestoring=$wasRestoring")
+
+        if (loggedIn) {
+            _uiState.value = _uiState.value.copy(
+                isLoggedIn = true,
+                isAuthReady = true,
+                isRestoringSession = false,
+                hasPasswordProvider = hasPassword
+            )
+        } else if (wasRestoring) {
+            // Null fire trong khi đang restore → Chỉ ghi nhận log và đợi checkAndAutoSignIn thực hiện xong
+            android.util.Log.d("AUTH_DEBUG", "AuthStateListener: Firebase session is null, waiting for checkAndAutoSignIn")
+        } else {
+            // Null fire khi không restore → chắc chắn chưa đăng nhập
+            clearSavedCredentials()
+            _uiState.value = _uiState.value.copy(
+                isLoggedIn = false,
+                isAuthReady = true,
+                isRestoringSession = false,
+                hasPasswordProvider = false
+            )
+        }
+    }
+
     init {
-        val currentUser = repository.currentUser
-        val hasPassword = currentUser?.providerData?.any { it.providerId == com.google.firebase.auth.EmailAuthProvider.PROVIDER_ID } ?: false
+        val previouslyLoggedIn = wasLoggedIn()
+        android.util.Log.d("AUTH_DEBUG", "AuthViewModel init: previouslyLoggedIn=$previouslyLoggedIn")
+        
+        // Khởi động ban đầu:
+        // - Nếu đã đăng nhập trước đó: isRestoringSession = true, isAuthReady = false (chờ kiểm tra hoặc auto signin)
+        // - Nếu chưa: isRestoringSession = false, isAuthReady = true (cho phép đăng nhập ngay)
         _uiState.value = AuthUiState(
-            isLoggedIn = repository.isLoggedIn,
-            hasPasswordProvider = hasPassword
+            isLoggedIn = false,
+            isAuthReady = !previouslyLoggedIn,
+            isRestoringSession = previouslyLoggedIn
         )
+        FirebaseAuth.getInstance().addAuthStateListener(authStateListener)
+
+        // Safety timeout: sau 30s nếu vẫn k đăng nhập được thì mở khoá màn Login
+        if (previouslyLoggedIn) {
+            viewModelScope.launch {
+                kotlinx.coroutines.delay(30_000)
+                if (_uiState.value.isRestoringSession) {
+                    android.util.Log.d("AUTH_DEBUG", "Restore timeout – clearing banner")
+                    clearSavedCredentials()
+                    _uiState.value = _uiState.value.copy(isRestoringSession = false, isAuthReady = true)
+                }
+            }
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        FirebaseAuth.getInstance().removeAuthStateListener(authStateListener)
     }
 
     fun signInWithEmail(email: String, password: String) {
@@ -64,6 +270,7 @@ class AuthViewModel : ViewModel() {
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
             when (val result = repository.signInWithEmail(email, password)) {
                 is AuthResult.Success -> {
+                    saveCredentials(email, password)
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
                         isSuccess = true,
@@ -98,6 +305,7 @@ class AuthViewModel : ViewModel() {
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
             when (val result = repository.registerWithEmail(email, password)) {
                 is AuthResult.Success -> {
+                    saveCredentials(email, password)
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
                         isSuccess = true,
@@ -134,6 +342,7 @@ class AuthViewModel : ViewModel() {
 
                 when (val authResult = repository.signInWithGoogle(idToken)) {
                     is AuthResult.Success -> {
+                        saveGoogleLoginFlag()
                         _uiState.value = _uiState.value.copy(
                             isLoading = false,
                             isSuccess = true,
@@ -352,8 +561,9 @@ class AuthViewModel : ViewModel() {
     }
 
     fun signOut() {
+        clearSavedCredentials()
         repository.signOut()
-        _uiState.value = AuthUiState(isLoggedIn = false)
+        _uiState.value = AuthUiState(isLoggedIn = false, isAuthReady = true)
     }
 
     fun clearError() {

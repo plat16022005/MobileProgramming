@@ -22,6 +22,7 @@ import kotlinx.coroutines.delay
 @Composable
 fun SplashScreen(
     isLoggedIn: Boolean,
+    isAuthReady: Boolean,
     onNavigateToLogin: () -> Unit,
     onNavigateToHome: () -> Unit
 ) {
@@ -39,12 +40,25 @@ fun SplashScreen(
     val alphaAnim = remember { Animatable(0f) }
     val slideAnim = remember { Animatable(60f) }
 
+    var minAnimDone by remember { mutableStateOf(false) }
+
+    // Chạy animation tối thiểu
     LaunchedEffect(Unit) {
         alphaAnim.animateTo(1f, animationSpec = tween(800))
         slideAnim.animateTo(0f, animationSpec = tween(800, easing = FastOutSlowInEasing))
-        delay(1800)
-        if (isLoggedIn) onNavigateToHome() else onNavigateToLogin()
+        delay(600)
+        android.util.Log.d("AUTH_DEBUG", "SplashScreen: minAnimDone=true, isLoggedIn=$isLoggedIn, isAuthReady=$isAuthReady")
+        minAnimDone = true
     }
+
+    // Navigate chỉ khi CẢ HAI: animation xong VÀ Firebase đã xác định auth state
+    LaunchedEffect(minAnimDone, isAuthReady, isLoggedIn) {
+        if (minAnimDone && isAuthReady) {
+            android.util.Log.d("AUTH_DEBUG", "SplashScreen navigate: isLoggedIn=$isLoggedIn")
+            if (isLoggedIn) onNavigateToHome() else onNavigateToLogin()
+        }
+    }
+
 
     Box(
         modifier = Modifier
