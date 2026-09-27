@@ -35,6 +35,19 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".CustomUnityActivity"
+            android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale|layoutDirection|density"
+            android:exported="false"
+            android:hardwareAccelerated="false"
+            android:launchMode="singleTask"
+            android:process=":unity"
+            android:screenOrientation="fullUser"
+            android:theme="@style/UnityThemeSelector">
+            <meta-data android:name="unityplayer.UnityActivity" android:value="true" />
+        </activity>
+
     </application>
+
 
 </manifest>

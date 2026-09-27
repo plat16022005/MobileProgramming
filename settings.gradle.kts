@@ -19,9 +19,12 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        flatDir {
+            dirs(file("unityLibrary/libs"))
+        }
     }
 }
 
 rootProject.name = "Sakumi"
 include(":app")
- 
+include(":unityLibrary")

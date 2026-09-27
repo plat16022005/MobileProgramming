@@ -54,6 +54,7 @@ fun HomeScreen(
     onNavigateToDashboard: () -> Unit,
     onNavigateToTranslation: () -> Unit,
     onNavigateToObjectScan: () -> Unit,
+    onNavigateToPractice: () -> Unit,
     onSignOut: () -> Unit
 ) {
     val reviewViewModel: com.group02.mobile.viewmodel.ReviewViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
@@ -204,6 +205,7 @@ fun HomeScreen(
                                     onNavigateToDashboard()
                                 }
                             )
+                            /* Temporarily hide AI Assistant button
                             DropdownMenuItem(
                                 text = {
                                     Text(
@@ -224,6 +226,7 @@ fun HomeScreen(
                                     onNavigateToAiChat()
                                 }
                             )
+                            */
                             DropdownMenuItem(
                                 text = {
                                     Text(
@@ -547,6 +550,31 @@ fun HomeScreen(
                             )
                         }
                         
+                        Spacer(modifier = Modifier.height(32.dp))
+
+                        // --- PRACTICE SECTION ---
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.Start
+                        ) {
+                            Text(
+                                text = "Luyện tập",
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary,
+                                fontFamily = NotoSansJP,
+                                modifier = Modifier.padding(bottom = 16.dp)
+                            )
+
+                            LessonCard(
+                                title = "Luyện tập",
+                                subtitle = "Luyện tập từ vựng & đọc hiểu",
+                                jpText = "練習",
+                                color = Color(0xFF81C784), // Light green color
+                                onClick = onNavigateToPractice
+                            )
+                        }
+
                         Spacer(modifier = Modifier.height(32.dp))
                     }
                 }

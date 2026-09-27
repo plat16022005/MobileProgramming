@@ -15,6 +15,7 @@ import com.group02.mobile.data.model.alphabet.KanjiDetail
 import com.group02.mobile.utils.TranslationUtils
 
 class KanjiViewModel : ViewModel() {
+    private val client = OkHttpClient()
     private val _kanjiList = MutableStateFlow<List<String>>(emptyList())
     val kanjiList: StateFlow<List<String>> = _kanjiList
 
@@ -45,7 +46,6 @@ class KanjiViewModel : ViewModel() {
             _error.value = null
             try {
                 val list = withContext(Dispatchers.IO) {
-                    val client = OkHttpClient()
                     val url = if (jlptLevel != null) {
                         val levelNum = jlptLevel.filter { it.isDigit() }
                         "https://kanjiapi.dev/v1/kanji/jlpt-$levelNum"
@@ -86,7 +86,6 @@ class KanjiViewModel : ViewModel() {
             _kanjiDetail.value = null
             try {
                 val detail = withContext(Dispatchers.IO) {
-                    val client = OkHttpClient()
                     val request = Request.Builder()
                         .url("https://kanjiapi.dev/v1/kanji/$kanji")
                         .build()

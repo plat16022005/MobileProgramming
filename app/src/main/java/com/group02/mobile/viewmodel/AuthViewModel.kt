@@ -76,25 +76,40 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
     // Thực hiện đăng nhập ngầm tự động dựa trên phương thức đăng nhập trước đó
     fun checkAndAutoSignIn(context: Context) {
-        val previouslyLoggedIn = wasLoggedIn()
-        val loginMethod = prefs.getString("login_method", null)
-        android.util.Log.d("AUTH_DEBUG", "checkAndAutoSignIn: previouslyLoggedIn=$previouslyLoggedIn, method=$loginMethod")
-        
-        if (!previouslyLoggedIn) {
-            _uiState.value = _uiState.value.copy(
-                isRestoringSession = false,
-                isAuthReady = true
-            )
-            return
-        }
+        viewModelScope.launch {
+            // Cho phép Firebase SDK tải cache user từ bộ nhớ (thường mất 50-100ms)
+            if (FirebaseAuth.getInstance().currentUser == null) {
+                kotlinx.coroutines.delay(150)
+            }
 
-        when (loginMethod) {
-            "email" -> {
-                val savedEmail = prefs.getString("saved_email", null)
-                val savedPassword = prefs.getString("saved_password", null)
-                if (!savedEmail.isNullOrBlank() && !savedPassword.isNullOrBlank()) {
-                    android.util.Log.d("AUTH_DEBUG", "Auto signing in with Email...")
-                    viewModelScope.launch {
+            if (FirebaseAuth.getInstance().currentUser != null || _uiState.value.isLoggedIn) {
+                android.util.Log.d("AUTH_DEBUG", "checkAndAutoSignIn: User is already logged in to Firebase. Bypassing auto signin.")
+                _uiState.value = _uiState.value.copy(
+                    isLoggedIn = true,
+                    isAuthReady = true,
+                    isRestoringSession = false
+                )
+                return@launch
+            }
+
+            val previouslyLoggedIn = wasLoggedIn()
+            val loginMethod = prefs.getString("login_method", null)
+            android.util.Log.d("AUTH_DEBUG", "checkAndAutoSignIn: previouslyLoggedIn=$previouslyLoggedIn, method=$loginMethod")
+            
+            if (!previouslyLoggedIn) {
+                _uiState.value = _uiState.value.copy(
+                    isRestoringSession = false,
+                    isAuthReady = true
+                )
+                return@launch
+            }
+
+            when (loginMethod) {
+                "email" -> {
+                    val savedEmail = prefs.getString("saved_email", null)
+                    val savedPassword = prefs.getString("saved_password", null)
+                    if (!savedEmail.isNullOrBlank() && !savedPassword.isNullOrBlank()) {
+                        android.util.Log.d("AUTH_DEBUG", "Auto signing in with Email...")
                         when (val result = repository.signInWithEmail(savedEmail, savedPassword)) {
                             is AuthResult.Success -> {
                                 android.util.Log.d("AUTH_DEBUG", "Auto Email signin success")
@@ -114,18 +129,16 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                             }
                             else -> {}
                         }
+                    } else {
+                        clearSavedCredentials()
+                        _uiState.value = _uiState.value.copy(
+                            isRestoringSession = false,
+                            isAuthReady = true
+                        )
                     }
-                } else {
-                    clearSavedCredentials()
-                    _uiState.value = _uiState.value.copy(
-                        isRestoringSession = false,
-                        isAuthReady = true
-                    )
                 }
-            }
-            "google" -> {
-                android.util.Log.d("AUTH_DEBUG", "Auto signing in with Google...")
-                viewModelScope.launch {
+                "google" -> {
+                    android.util.Log.d("AUTH_DEBUG", "Auto signing in with Google...")
                     try {
                         val credentialManager = CredentialManager.create(context)
                         val googleIdOption = GetGoogleIdOption.Builder()
@@ -176,16 +189,17 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                         )
                     }
                 }
-            }
-            else -> {
-                clearSavedCredentials()
-                _uiState.value = _uiState.value.copy(
-                    isRestoringSession = false,
-                    isAuthReady = true
-                )
+                else -> {
+                    clearSavedCredentials()
+                    _uiState.value = _uiState.value.copy(
+                        isRestoringSession = false,
+                        isAuthReady = true
+                    )
+                }
             }
         }
     }
+
 
     private val _uiState = MutableStateFlow(AuthUiState())
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
@@ -459,7 +473,8 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                     displayName = currentUser.displayName ?: "",
                     photoUrl = "👤", // default human emoji avatar
                     avatarUrl = currentUser.photoUrl?.toString() ?: "", // Google avatar
-                    lastLevelChange = System.currentTimeMillis()
+                    studyLevel = "N5",
+                    lastLevelChange = 0L
                 )
                 repository.saveUserProfile(profile)
             }
@@ -490,9 +505,11 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
             
+            val isInitialSetup = !currentAccount.profileCompleted || currentProfile.lastLevelChange == 0L
             val studyLevelChanged = currentProfile.studyLevel != studyLevel
             
-            if (studyLevelChanged) {
+            // Chỉ kiểm tra giới hạn 24 giờ khi người dùng thay đổi bậc học sau khi đã hoàn tất hồ sơ ban đầu
+            if (studyLevelChanged && !isInitialSetup) {
                 val currentTime = System.currentTimeMillis()
                 val lastChange = currentProfile.lastLevelChange
                 val twentyFourHours = 24 * 60 * 60 * 1000L
@@ -528,10 +545,10 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 studyLevel = studyLevel,
                 address = address,
                 photoUrl = photoUrl,
-                lastLevelChange = if (studyLevelChanged) System.currentTimeMillis() else currentProfile.lastLevelChange
+                lastLevelChange = if (studyLevelChanged || isInitialSetup) System.currentTimeMillis() else currentProfile.lastLevelChange
             )
 
-            if (studyLevelChanged) {
+            if (studyLevelChanged && !isInitialSetup) {
                 repository.deleteTodayDailyPlan(currentAccount.uid)
             }
             

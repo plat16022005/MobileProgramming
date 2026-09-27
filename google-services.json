@@ -23,6 +23,22 @@
           }
         },
         {
+          "client_id": "301401160677-nl9fk07n69p8mi7v3r6lifulsgenmkds.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.plat.nihonlish",
+            "certificate_hash": "ad3b2647c8022a35e710b64955fb5dfd4b16be95"
+          }
+        },
+        {
+          "client_id": "301401160677-uj6uvcnb0nsi63tn4mb0u4j6lh1l70sr.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.plat.nihonlish",
+            "certificate_hash": "292df425733812149b660453421a41a44e259dc0"
+          }
+        },
+        {
           "client_id": "301401160677-l4t3qa2151shi0o3odff7e9k9lvgkr3d.apps.googleusercontent.com",
           "client_type": 3
         }

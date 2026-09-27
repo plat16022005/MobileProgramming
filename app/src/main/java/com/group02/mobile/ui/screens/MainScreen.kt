@@ -26,6 +26,9 @@ import com.group02.mobile.ui.screens.vocabulary.DictionarySelectionScreen
 import com.group02.mobile.ui.screens.vocabulary.PracticeSelectionScreen
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.viewmodel.*
+import android.content.Intent
+import com.group02.mobile.CustomUnityActivity
+import androidx.compose.ui.platform.LocalContext
 
 sealed class BottomNavItem(val route: String, val icon: ImageVector, val label: String) {
     object Home : BottomNavItem(AuthScreen.Home.route, Icons.Default.Home, "Trang chủ")
@@ -33,6 +36,7 @@ sealed class BottomNavItem(val route: String, val icon: ImageVector, val label: 
     object Scan : BottomNavItem(AuthScreen.ObjectScan.route, Icons.Default.CameraAlt, "Quét")
     object Grammar : BottomNavItem(AuthScreen.GrammarList.route, Icons.Default.Translate, "Ngữ pháp")
     object Practice : BottomNavItem(AuthScreen.PracticeSelection.route, Icons.Default.School, "Luyện tập")
+    object Entertainment : BottomNavItem("entertainment", Icons.Default.SportsEsports, "Giải trí")
     object Translation : BottomNavItem(AuthScreen.Translation.route, Icons.Default.GTranslate, "Dịch thuật")
 }
 
@@ -61,6 +65,7 @@ fun MainScreen(
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
+    val context = LocalContext.current
 
     val leftItems = listOf(
         BottomNavItem.Search,
@@ -77,7 +82,7 @@ fun MainScreen(
                 BottomNavItem.Search,
                 BottomNavItem.Grammar,
                 BottomNavItem.Scan,
-                BottomNavItem.Practice,
+                BottomNavItem.Entertainment,
                 BottomNavItem.Translation
             )
 
@@ -98,12 +103,17 @@ fun MainScreen(
                     NavigationBarItem(
                         selected = selected,
                         onClick = {
-                            navController.navigate(item.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
+                            if (item == BottomNavItem.Entertainment) {
+                                val intent = Intent(context, CustomUnityActivity::class.java)
+                                context.startActivity(intent)
+                            } else {
+                                navController.navigate(item.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
                                 }
-                                launchSingleTop = true
-                                restoreState = true
                             }
                         },
                         icon = {
@@ -185,6 +195,12 @@ fun MainScreen(
                     onNavigateToTranslation = onNavigateToTranslation,
                     onNavigateToObjectScan = {
                         navController.navigate(AuthScreen.ObjectScan.route)
+                    },
+                    onNavigateToPractice = {
+                        navController.navigate(AuthScreen.PracticeSelection.route) {
+                            popUpTo(navController.graph.findStartDestination().id)
+                            launchSingleTop = true
+                        }
                     },
                     onSignOut = onSignOut
                 )

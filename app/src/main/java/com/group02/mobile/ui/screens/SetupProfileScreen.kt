@@ -99,7 +99,7 @@ fun SetupProfileScreen(
 
     var studyLevel by remember {
         mutableStateOf(
-            uiState.userProfile?.studyLevel?.ifEmpty { "N5" }
+            uiState.userProfile?.studyLevel?.takeIf { LEVEL_LIST.contains(it) }
                 ?: "N5"
         )
     }
@@ -143,7 +143,7 @@ fun SetupProfileScreen(
                 gender = it.gender
             }
 
-            if (it.studyLevel.isNotEmpty()) {
+            if (it.studyLevel.isNotEmpty() && LEVEL_LIST.contains(it.studyLevel)) {
                 studyLevel = it.studyLevel
             }
 

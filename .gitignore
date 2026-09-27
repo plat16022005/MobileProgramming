@@ -1,15 +1,45 @@
 *.iml
-.gradle
+.gradle/
 /local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
 local.properties
+
+# Android Studio / IntelliJ / VS Code
+.idea/
+.vscode/
+
+# Build artifacts & caches (Root & all submodules: app, unityLibrary, etc.)
+build/
+**/build/
+/build
+captures/
+**/captures/
+.externalNativeBuild/
+**/.externalNativeBuild/
+.cxx/
+**/.cxx/
+symbols/
+**/symbols/
+
+# Android package & release files
+*.apk
+*.aab
+*.ap_
+release/
+**/release/
+
+# Unity export / debug artifacts
+game/
+*_BurstDebugInformation_DoNotShip/
+**/*_BurstDebugInformation_DoNotShip/
+
+# Logs & crash reports
+*.log
+hs_err_pid*
+
+# Kotlin compiler cache
+.kotlin/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
