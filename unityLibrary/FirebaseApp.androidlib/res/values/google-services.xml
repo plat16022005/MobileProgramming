@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@string/firebase_database_url,@string/gcm_defaultSenderId,@string/google_storage_bucket,@string/project_id,@string/google_api_key,@string/google_crash_reporting_api_key,@string/google_app_id,@string/default_android_client_id,@string/default_web_client_id">
+  <string name="firebase_database_url" translatable="false">https://nihonlish-default-rtdb.asia-southeast1.firebasedatabase.app</string>
+  <string name="gcm_defaultSenderId" translatable="false">301401160677</string>
+  <string name="google_storage_bucket" translatable="false">nihonlish.firebasestorage.app</string>
+  <string name="project_id" translatable="false">nihonlish</string>
+  <string name="google_api_key" translatable="false">AIzaSyC8L7hTAd2ylHGdm2EmqMqM-gwXfw2YKsM</string>
+  <string name="google_crash_reporting_api_key" translatable="false">AIzaSyC8L7hTAd2ylHGdm2EmqMqM-gwXfw2YKsM</string>
+  <string name="google_app_id" translatable="false">1:301401160677:android:fd4832e55526c8fd8d8d0c</string>
+  <string name="default_android_client_id" translatable="false">301401160677-5gi7tr7mvl6j7tnucfvqm528sp417h4g.apps.googleusercontent.com</string>
+  <string name="default_web_client_id" translatable="false">301401160677-l4t3qa2151shi0o3odff7e9k9lvgkr3d.apps.googleusercontent.com</string>
+</resources>

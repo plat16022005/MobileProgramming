@@ -1,6 +1,6 @@
 #pragma once
 #include "il2cpp-config.h"
-#include "il2cpp-object-internals.h"
+struct Il2CppObject;
 
 namespace il2cpp
 {
@@ -24,7 +24,6 @@ namespace vm
     };
 
 #if !IL2CPP_SUPPORT_THREADS
-
     inline void Monitor::AllocateStaticData()
     {
     }
@@ -33,10 +32,17 @@ namespace vm
     {
     }
 
+    inline void Monitor::Enter(Il2CppObject* object)
+    {
+    }
+
     inline bool Monitor::TryEnter(Il2CppObject* object, uint32_t timeout)
     {
-        Monitor::Enter(object);
         return true;
+    }
+
+    inline void Monitor::Exit(Il2CppObject* object)
+    {
     }
 
     inline void Monitor::Pulse(Il2CppObject* object)
@@ -58,12 +64,12 @@ namespace vm
 
     inline bool Monitor::IsAcquired(Il2CppObject* object)
     {
-        return object->monitor != 0;
+        return true;
     }
 
     inline bool Monitor::IsOwnedByCurrentThread(Il2CppObject* object)
     {
-        return Monitor::IsAcquired(object);
+        return true;
     }
 
 #endif

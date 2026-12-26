@@ -12,7 +12,6 @@
 #if IL2CPP_TARGET_LINUX
 #include <sys/prctl.h>
 #include <sys/resource.h>
-#include <signal.h>
 #endif
 
 #include "ThreadImpl.h"
@@ -146,8 +145,7 @@ namespace os
 #if IL2CPP_TARGET_DARWIN
         pthread_setname_np(name);
 #elif IL2CPP_TARGET_LINUX || IL2CPP_TARGET_ANDROID || IL2CPP_ENABLE_PLATFORM_THREAD_RENAME
-        int err = pthread_setname_np(m_Handle, name);
-        if (err == ERANGE || err == E2BIG)
+        if (pthread_setname_np(m_Handle, name) == ERANGE)
         {
             char buf[16]; // TASK_COMM_LEN=16
             strncpy(buf, name, sizeof(buf));
@@ -170,7 +168,7 @@ namespace os
 
     int ThreadImpl::GetMaxStackSize()
     {
-#if IL2CPP_TARGET_DARWIN || IL2CPP_TARGET_LINUX || IL2CPP_ENABLE_PLATFORM_MAX_STACKSIZE
+#if IL2CPP_TARGET_DARWIN || IL2CPP_TARGET_LINUX
         struct rlimit lim;
 
         /* If getrlimit fails, we don't enforce any limits. */

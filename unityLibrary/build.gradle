@@ -2,14 +2,38 @@ apply plugin: 'com.android.library'
 apply from: '../shared/keepUnitySymbols.gradle'
 apply from: '../shared/common.gradle'
 
+
 dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])
+// Android Resolver Dependencies Start
+    implementation 'com.google.android.gms:play-services-base:18.11.1' // Assets/Firebase/Editor/AppDependencies.xml:16
+    implementation 'com.google.firebase:firebase-analytics:24.0.0' // Assets/Firebase/Editor/FirestoreDependencies.xml:14
+    implementation 'com.google.firebase:firebase-app-unity:14.3.0' // Assets/Firebase/Editor/AppDependencies.xml:21
+    implementation 'com.google.firebase:firebase-auth:25.0.0' // Assets/Firebase/Editor/AuthDependencies.xml:12
+    implementation 'com.google.firebase:firebase-auth-unity:14.3.0' // Assets/Firebase/Editor/AuthDependencies.xml:19
+    implementation 'com.google.firebase:firebase-common:23.0.0' // Assets/Firebase/Editor/AppDependencies.xml:12
+    implementation 'com.google.firebase:firebase-firestore:27.3.0' // Assets/Firebase/Editor/FirestoreDependencies.xml:12
+    implementation 'com.google.firebase:firebase-firestore-unity:14.3.0' // Assets/Firebase/Editor/FirestoreDependencies.xml:19
+// Android Resolver Dependencies End
+    implementation project(':unityLibrary:FirebaseApp.androidlib')
     implementation 'androidx.games:games-frame-pacing:2.1.2'
+
 }
 
+// Android Resolver Exclusions Start
+android {
+  packaging {
+      exclude ('/lib/armeabi/*' + '*')
+      exclude ('/lib/mips/*' + '*')
+      exclude ('/lib/mips64/*' + '*')
+      exclude ('/lib/x86/*' + '*')
+      exclude ('/lib/x86_64/*' + '*')
+  }
+}
+// Android Resolver Exclusions End
 android {
     namespace "com.unity3d.player"
-    ndkPath findProperty('unity.androidNdkPath') ?: "D:/Unity/Hub/Editor/6000.5.9f1/Editor/Data/PlaybackEngines/AndroidPlayer/NDK"
+    ndkPath "D:/Unity/Hub/Editor/6000.3.27f2/Editor/Data/PlaybackEngines/AndroidPlayer/NDK"
     ndkVersion "27.2.12479018"
     compileSdk 35
     buildToolsVersion "36.0.0"
@@ -20,20 +44,19 @@ android {
     }
 
     defaultConfig {
-        consumerProguardFiles "proguard-unity.txt"
         minSdk 26
         targetSdk 35
-
         ndk {
-            abiFilters "armeabi-v7a", "arm64-v8a"
-            debugSymbolLevel "none"
+            abiFilters 'armeabi-v7a', 'arm64-v8a'
+            debugSymbolLevel 'none'
         }
-
+        consumerProguardFiles 'proguard-unity.txt'
         externalNativeBuild {
             cmake {
                 arguments "-DANDROID_STL=c++_shared", "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
             }
         }
+
     }
 
     lint {
@@ -41,29 +64,16 @@ android {
     }
 
     androidResources {
-        ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~"
         noCompress = ['.unity3d', '.ress', '.resource', '.obb', '.bundle', '.unityexp'] + unityStreamingAssets.tokenize(', ')
+        ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~"
     }
 
     packaging {
         jniLibs {
-            useLegacyPackaging true
+           useLegacyPackaging true
         }
     }
 }
-
-
-android.externalNativeBuild {
-    cmake {
-        version "3.22.1"
-        path "src/main/cpp/CMakeLists.txt"
-    }
-}
-
-android.buildFeatures {
-    prefab true
-}
-
 
 tasks.register('buildIl2Cpp') {
     def workingDir = projectDir.toString().replaceAll('\\\\', '/');
@@ -175,31 +185,9 @@ def buildIl2CppImpl(String workingDir, String configuration, String architecture
     def extensionToRemove = usePublicSymbols ? ".dbg.so" : ".sym.so"
     def extensionToKeep = usePublicSymbols ? ".sym.so" : ".dbg.so"
 
-    def fileToRemove = file("${workingDir}/src/main/jniLibs/${abi}/libil2cpp${extensionToRemove}")
-    if (fileToRemove.exists()) {
-        for (int i = 0; i < 5; i++) {
-            if (fileToRemove.delete()) break
-            Thread.sleep(500)
-        }
-    }
-    def fileToKeep = file("${workingDir}/src/main/jniLibs/${abi}/libil2cpp${extensionToKeep}")
-    if (fileToKeep.exists()) {
-        file("${workingDir}/symbols/${abi}").mkdirs()
-        ant.move(file: fileToKeep.absolutePath, tofile: "${workingDir}/symbols/${abi}/libil2cpp.so", overwrite: true)
-    }
+    delete "${workingDir}/src/main/jniLibs/${abi}/libil2cpp${extensionToRemove}"
+    ant.move(file: "${workingDir}/src/main/jniLibs/${abi}/libil2cpp${extensionToKeep}", tofile: "${workingDir}/symbols/${abi}/libil2cpp.so")
 
-}
-
-// Convert MSVC error with path(column, line) to Android Studio clickable links
-// C:/Test.cpp(232,5): error: some error -> C:/Test.cpp:232 Column 5: error: some error
-// /Test.cpp(232,5): error: some error -> /Test.cpp:232 Column 5: error: some error
-def convertPathsWithLineNumbersToHyperlink(String contents) {
-    if (contents == null)
-        return null
-    return contents.replaceAll(
-        /((?:[A-Za-z]:)?[^()\s]+\.(?:h|hpp|c|cc|cpp))\((\d+),(\d+)\):/,
-        '$1:$2 Column $3:'
-    )
 }
 
 def execCommand(String workDir, List<String> command, Map<String, String> env = [:]) {
@@ -214,6 +202,7 @@ def execCommand(String workDir, List<String> command, Map<String, String> env = 
     def stdout = execOutput.standardOutput.asText.get()
     def stderr = execOutput.standardError.asText.get()
 
+    println "$stdout\n$stderr"
     if (exitValue != 0) {
         def error = new StringBuilder()
         error.append("Command execution failed with exit code: $exitValue\n");
@@ -223,11 +212,20 @@ def execCommand(String workDir, List<String> command, Map<String, String> env = 
             error.append(" - ${key} = ${value}\n")
         }
         error.append("Command Line:\n${command.join(' ')}\n");
-        error.append(convertPathsWithLineNumbersToHyperlink(stdout));
-        error.append(convertPathsWithLineNumbersToHyperlink(stderr));
         throw new GradleException(error.toString())
-    } else {
-        println "$stdout\n$stderr"
     }
 }
-
+
+
+android.externalNativeBuild {
+    cmake {
+        version "3.22.1"
+        path "src/main/cpp/CMakeLists.txt"
+    }
+}
+
+android.buildFeatures {
+    prefab true
+}
+
+

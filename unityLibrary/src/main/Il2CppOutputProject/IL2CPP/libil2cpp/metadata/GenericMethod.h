@@ -23,23 +23,21 @@ namespace metadata
 
         static const MethodInfo* GetGenericVirtualMethod(const MethodInfo* vtableSlotMethod, const MethodInfo* genericVirtualMethod);
         static const MethodInfo* GetMethod(const MethodInfo* methodDefinition, const Il2CppGenericInst* classInst, const Il2CppGenericInst* methodInst);
-        static const MethodInfo* GetMethod(const Il2CppGenericMethod& gmethod, Il2CppRGCTXInitMode rgctxInitMode = IL2CPP_RGCTX_INIT_MODE_DEFAULT);
+        static const MethodInfo* GetMethod(const Il2CppGenericMethod& gmethod);
         static MethodInfo* AllocateNewMethodInfo(const MethodInfo* methodDefinition, const Il2CppGenericInst* classInst, const Il2CppGenericInst* methodInst);
         static bool IsGenericAmbiguousMethodInfo(const MethodInfo* method);
-        static bool IsGenericEntryPointNotFoundMethod(const MethodInfo* method);
-
         static const Il2CppGenericContext* GetContext(const Il2CppGenericMethod* gmethod);
         static std::string GetFullName(const Il2CppGenericMethod* gmethod);
 
         static void ClearStatics();
-        static const Il2CppRGCTXData* InflateRGCTX(const MethodInfo* method, Il2CppException** exc);
+        static const Il2CppRGCTXData* InflateRGCTX(const MethodInfo* method);
 
         static void AcquireMetadataLocks();
         static void ReleaseMetadataLocks();
 
     private:
-        static const MethodInfo* CreateMethodLocked(const Il2CppGenericMethod& gmethod, Il2CppRGCTXInitMode rgctxInitMode);
-        static const Il2CppRGCTXData* InflateRGCTXLocked(const Il2CppGenericMethod& gmethod, const il2cpp::os::FastAutoLock& lock, Il2CppException** exc);
+        static const MethodInfo* CreateMethodLocked(const Il2CppGenericMethod& gmethod);
+        static const Il2CppRGCTXData* InflateRGCTXLocked(const Il2CppGenericMethod& gmethod, const il2cpp::os::FastAutoLock& lock);
     };
 } /* namespace vm */
 } /* namespace il2cpp */

@@ -7,7 +7,6 @@
 #include "os/CrashHelpers.h"
 #include "os/Time.h"
 #include "os/Environment.h"
-#include "os/Memory.h"
 
 #include "vm/Array.h"
 #include "vm/Class.h"
@@ -69,12 +68,12 @@ namespace System
 
     int32_t Environment::get_TickCount()
     {
-        return (int32_t)il2cpp::os::Time::GetTicksMillisecondsMonotonic();
+        return il2cpp::os::Time::GetTicksMillisecondsMonotonic();
     }
 
     int32_t Environment::GetPageSize()
     {
-        return il2cpp::os::Memory::GetPageSize();
+        return IL2CPP_PAGE_SIZE;
     }
 
     int32_t Environment::get_Platform()

@@ -4,10 +4,6 @@
 
 #define MONO_CONFIG_H_WAS_INCLUDED
 
-#if MONO_NET8_BCL
-#define ENABLE_NETCORE 1
-#endif
-
 //If we're building for a windows platform, check that we're not building on xp or earlier
 #if IL2CPP_TARGET_WINDOWS
 #include "il2cpp-config-mono-win.h"

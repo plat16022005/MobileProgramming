@@ -6,7 +6,6 @@
 -keep class androidx.core.view.WindowInsetsCompat** { *; }
 -keep class com.google.android.games.paddleboat.** { *; }
 -keep class com.google.androidgamesdk.gametextinput.** { *; }
--keep class com.google.android.play.core.assetpacks.** { *; }
 -dontwarn com.google.android.gms.tasks.**
 -dontwarn com.google.android.gms.appset.**
 -dontwarn com.google.android.gms.ads.**

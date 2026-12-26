@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy Policy - Nihonlish</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            color: #1e293b;
+            background: #f8fafc;
+            padding: 30px 16px;
+            margin: 0;
+        }
+        .container {
+            max-width: 760px;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 32px 28px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -2px rgba(0,0,0,0.05);
+            border: 1px solid #e2e8f0;
+        }
+        h1 {
+            color: #0f172a;
+            font-size: 1.85rem;
+            margin-top: 0;
+            margin-bottom: 6px;
+        }
+        .meta {
+            color: #64748b;
+            font-size: 0.9rem;
+            margin-bottom: 24px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        h2 {
+            color: #0f172a;
+            font-size: 1.2rem;
+            margin-top: 24px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #f1f5f9;
+            padding-bottom: 4px;
+        }
+        ul {
+            margin: 6px 0 16px 20px;
+            padding: 0;
+        }
+        li {
+            margin-bottom: 6px;
+        }
+        li strong {
+            color: #0f172a;
+        }
+        code {
+            background: #f1f5f9;
+            color: #dc2626;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+        .important-box {
+            background: #eff6ff;
+            border-left: 4px solid #3b82f6;
+            padding: 10px 14px;
+            margin: 12px 0;
+            border-radius: 0 6px 6px 0;
+            font-size: 0.92rem;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Privacy Policy for Nihonlish</h1>
+    <div class="meta">
+        <strong>Last Updated:</strong> March 2025 &bull; 
+        <strong>Application ID:</strong> <code>com.plat.nihonlish</code>
+    </div>
+
+    <p>This Privacy Policy explains how <strong>Nihonlish</strong> ("we", "our") collects, uses, and protects your information.</p>
+
+    <h2>1. Information We Collect</h2>
+    <ul>
+        <li><strong>Account & Profile:</strong>
+            <ul>
+                <li>Email address and display name (via Email/Password or Google Sign-In).</li>
+                <li>Optional profile info: avatar, birth date, gender, phone number, and Japanese study level.</li>
+                <li>Profile avatar images are uploaded and stored securely on Cloudinary.</li>
+            </ul>
+        </li>
+        <li><strong>Learning Progress:</strong>
+            <ul>
+                <li>Study history, completed lessons, daily plans, quiz scores, spaced repetition (SRS) stats, and saved vocabulary.</li>
+                <li>Synced to Google Firebase Firestore and cached locally on your device (Room database).</li>
+            </ul>
+        </li>
+        <li><strong>Audio & Microphone (<code>RECORD_AUDIO</code>):</strong>
+            <ul>
+                <li>Used for speaking practice with the AI tutor ("Hanabi") and pronunciation checks.</li>
+                <li>Processed in real time via Android Speech Recognition.</li>
+                <li><strong>We do NOT record, store, or share raw audio files.</strong></li>
+            </ul>
+        </li>
+        <li><strong>Camera (<code>CAMERA</code>):</strong>
+            <ul>
+                <li>Used only for the "Object Scan" feature to recognize everyday items and teach vocabulary.</li>
+                <li>Processed <strong>100% locally on your device</strong> via an embedded TensorFlow Lite model.</li>
+                <li><strong>No camera photos or video frames are uploaded, stored, or sent to any server.</strong></li>
+            </ul>
+        </li>
+        <li><strong>AI Conversation:</strong> Text prompts sent to the AI tutor are processed securely through Firebase AI Logic (Google Gemini API) to generate language learning responses.</li>
+    </ul>
+
+    <h2>2. Device Permissions</h2>
+    <ul>
+        <li><strong>CAMERA:</strong> Real-time object recognition (processed on-device only).</li>
+        <li><strong>RECORD_AUDIO:</strong> Voice input for AI conversation and pronunciation practice.</li>
+        <li><strong>POST_NOTIFICATIONS & SCHEDULE_EXACT_ALARM:</strong> Daily study reminders and streak alerts.</li>
+        <li><strong>INTERNET & ACCESS_NETWORK_STATE:</strong> Cloud sync, dictionary lookup, and offline detection.</li>
+    </ul>
+
+    <h2>3. How We Use Your Data</h2>
+    <ul>
+        <li>Provide lessons, SRS reviews, handwriting recognition, and quiz grading.</li>
+        <li>Power interactive conversations with the AI tutor.</li>
+        <li>Synchronize your study progress across devices.</li>
+        <li>Deliver scheduled study reminders.</li>
+        <li><strong>We do NOT sell, rent, or trade your personal data to advertisers or third parties.</strong></li>
+    </ul>
+
+    <h2>4. Third-Party Services</h2>
+    <ul>
+        <li><strong>Google Firebase:</strong> Authentication, Cloud Firestore (database), Cloud Messaging (FCM), and Firebase AI Logic.</li>
+        <li><strong>Google Sign-In:</strong> One-tap secure login.</li>
+        <li><strong>Google ML Kit:</strong> On-device Japanese handwriting recognition.</li>
+        <li><strong>Cloudinary:</strong> Secure hosting for profile avatar images.</li>
+        <li><strong>Jisho API:</strong> Japanese dictionary word lookup.</li>
+        <li><strong>Unity Technologies:</strong> 3D learning components.</li>
+    </ul>
+
+    <h2>5. Data Security & Storage</h2>
+    <ul>
+        <li>All network communications are encrypted via <strong>HTTPS/TLS</strong>.</li>
+        <li>Passwords are encrypted and managed securely by Google Firebase.</li>
+        <li>Firestore security rules ensure you can only access your own data.</li>
+    </ul>
+
+    <h2>6. Account & Data Deletion</h2>
+    <ul>
+        <li>You have the right to delete your account and all associated personal data at any time.</li>
+        <li><strong>How to delete:</strong>
+            <ul>
+                <li>Delete your account directly in the app's Profile settings, OR</li>
+                <li>Email us at <strong>[YOUR_EMAIL_HERE]</strong> with the subject <em>"Account Deletion Request"</em>.</li>
+            </ul>
+        </li>
+        <li>Your account, profile, and all synced data will be permanently removed within 30 days.</li>
+    </ul>
+
+    <h2>7. Children's Privacy</h2>
+    <ul>
+        <li>Nihonlish is an educational app for general audiences.</li>
+        <li>We do not knowingly collect personal data from children under 13 without parental consent.</li>
+    </ul>
+
+    <h2>8. Contact Us</h2>
+    <ul>
+        <li><strong>App Name:</strong> Nihonlish</li>
+        <li><strong>Developer:</strong> Nihonlish Team</li>
+        <li><strong>Email:</strong> [YOUR_EMAIL_HERE]</li>
+    </ul>
+</div>
+</body>
+</html>

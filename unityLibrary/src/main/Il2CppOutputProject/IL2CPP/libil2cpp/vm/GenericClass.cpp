@@ -17,14 +17,17 @@ namespace il2cpp
 {
 namespace vm
 {
-    const MethodInfo** GenericClass::CreateMethods(Il2CppClass* genericInstanceType)
+    void GenericClass::SetupMethods(Il2CppClass* genericInstanceType)
     {
         Il2CppClass* genericTypeDefinition = GenericClass::GetTypeDefinition(genericInstanceType->generic_class);
         uint16_t methodCount = genericTypeDefinition->method_count;
         IL2CPP_ASSERT(genericTypeDefinition->method_count == genericInstanceType->method_count);
 
         if (methodCount == 0)
-            return NULL;
+        {
+            genericInstanceType->methods = NULL;
+            return;
+        }
 
         const MethodInfo** methods = (const MethodInfo**)MetadataCalloc(methodCount, sizeof(MethodInfo*));
 
@@ -34,10 +37,9 @@ namespace vm
             methods[methodIndex] = metadata::GenericMetadata::Inflate(methodDefinition, GenericClass::GetContext(genericInstanceType->generic_class));
         }
 
+        genericInstanceType->methods = methods;
 
         il2cpp_runtime_stats.method_count += methodCount;
-
-        return methods;
     }
 
     static void InflatePropertyDefinition(const PropertyInfo* propertyDefinition, PropertyInfo* newProperty, Il2CppClass* declaringClass, Il2CppGenericContext* context)
@@ -53,26 +55,28 @@ namespace vm
             newProperty->set = metadata::GenericMetadata::Inflate(propertyDefinition->set, context);
     }
 
-    PropertyInfo* GenericClass::CreateProperties(Il2CppClass* genericInstanceType)
+    void GenericClass::SetupProperties(Il2CppClass* genericInstanceType)
     {
         Il2CppClass* genericTypeDefinition = GenericClass::GetTypeDefinition(genericInstanceType->generic_class);
         uint16_t propertyCount = genericTypeDefinition->property_count;
         IL2CPP_ASSERT(genericTypeDefinition->property_count == genericInstanceType->property_count);
 
         if (propertyCount == 0)
-            return NULL;
+        {
+            genericInstanceType->properties = NULL;
+            return;
+        }
 
         PropertyInfo* properties = (PropertyInfo*)MetadataCalloc(propertyCount, sizeof(PropertyInfo));
         PropertyInfo* property = properties;
 
-        void* iter = NULL;
-        while (const PropertyInfo* definitionProperty = Class::GetProperties(genericTypeDefinition, &iter))
+        for (uint16_t propertyIndex = 0; propertyIndex < propertyCount; ++propertyIndex)
         {
-            InflatePropertyDefinition(definitionProperty, property, genericInstanceType, GenericClass::GetContext(genericInstanceType->generic_class));
+            InflatePropertyDefinition(genericTypeDefinition->properties + propertyIndex, property, genericInstanceType, GenericClass::GetContext(genericInstanceType->generic_class));
             property++;
         }
 
-        return properties;
+        genericInstanceType->properties = properties;
     }
 
     static void InflateEventDefinition(const EventInfo* eventDefinition, EventInfo* newEvent, Il2CppClass* declaringClass, Il2CppGenericContext* context)
@@ -90,26 +94,28 @@ namespace vm
             newEvent->remove = metadata::GenericMetadata::Inflate(eventDefinition->remove, context);
     }
 
-    EventInfo* GenericClass::CreateEvents(Il2CppClass* genericInstanceType)
+    void GenericClass::SetupEvents(Il2CppClass* genericInstanceType)
     {
         Il2CppClass* genericTypeDefinition = GenericClass::GetTypeDefinition(genericInstanceType->generic_class);
         uint16_t eventCount = genericTypeDefinition->event_count;
         IL2CPP_ASSERT(genericTypeDefinition->event_count == genericInstanceType->event_count);
 
         if (eventCount == 0)
-            return NULL;
+        {
+            genericInstanceType->events = NULL;
+            return;
+        }
 
         EventInfo* events = (EventInfo*)MetadataCalloc(eventCount, sizeof(EventInfo));
         EventInfo* event = events;
 
-        void* iter = NULL;
-        while (const EventInfo* definitionEvent = Class::GetEvents(genericTypeDefinition, &iter))
+        for (uint16_t eventIndex = 0; eventIndex < eventCount; ++eventIndex)
         {
-            InflateEventDefinition(definitionEvent, event, genericInstanceType, GenericClass::GetContext(genericInstanceType->generic_class));
+            InflateEventDefinition(genericTypeDefinition->events + eventIndex, event, genericInstanceType, GenericClass::GetContext(genericInstanceType->generic_class));
             event++;
         }
 
-        return events;
+        genericInstanceType->events = events;
     }
 
     static FieldInfo* InflateFieldDefinition(const FieldInfo* fieldDefinition, FieldInfo* newField, Il2CppClass* declaringClass, Il2CppGenericContext* context)
@@ -123,14 +129,17 @@ namespace vm
         return newField;
     }
 
-    FieldInfo* GenericClass::CreateFields(Il2CppClass* genericInstanceType)
+    void GenericClass::SetupFields(Il2CppClass* genericInstanceType)
     {
         Il2CppClass* genericTypeDefinition = GenericClass::GetTypeDefinition(genericInstanceType->generic_class);
         uint16_t fieldCount = genericTypeDefinition->field_count;
         IL2CPP_ASSERT(genericTypeDefinition->field_count == genericInstanceType->field_count);
 
         if (fieldCount == 0)
-            return NULL;
+        {
+            genericInstanceType->fields = NULL;
+            return;
+        }
 
         FieldInfo* fields = (FieldInfo*)MetadataCalloc(fieldCount, sizeof(FieldInfo));
         FieldInfo* field = fields;
@@ -141,7 +150,7 @@ namespace vm
             field++;
         }
 
-        return fields;
+        genericInstanceType->fields = fields;
     }
 
     Il2CppClass* GenericClass::GetClass(Il2CppGenericClass* gclass, bool throwOnError)
@@ -150,11 +159,6 @@ namespace vm
         if (cachedClass)
             return cachedClass;
         return CreateClass(gclass, throwOnError);
-    }
-
-    Il2CppClass* GenericClass::GetClass_CachedOnly(Il2CppGenericClass* gclass)
-    {
-        return os::Atomic::LoadPointerRelaxed(&gclass->cached_class);
     }
 
     Il2CppClass* GenericClass::CreateClass(Il2CppGenericClass *gclass, bool throwOnError)
@@ -223,16 +227,12 @@ namespace vm
                 klass->element_class = klass->castClass = definition->element_class;
 
             klass->is_import_or_windows_runtime = definition->is_import_or_windows_runtime;
-            klass->has_inline_array = definition->has_inline_array;
 
             klass->genericContainerHandle = definition->genericContainerHandle;
 
             // Do not update gclass->cached_class until `klass` is fully initialized
             // And do so with an atomic barrier so no threads observer the writes out of order
             il2cpp::os::Atomic::ExchangePointer(&gclass->cached_class, klass);
-
-            // This is intentionally after publishing the pointer so the cached_class can be found
-            Class::SetDebugName(klass);
         }
 
         return gclass->cached_class;

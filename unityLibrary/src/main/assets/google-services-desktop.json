@@ -1,0 +1,88 @@
+{
+  "project_info": {
+    "project_number": "301401160677",
+    "firebase_url": "https://nihonlish-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "nihonlish",
+    "storage_bucket": "nihonlish.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:301401160677:android:fd4832e55526c8fd8d8d0c",
+        "android_client_info": {
+          "package_name": "com.plat.nihonlish"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "301401160677-5gi7tr7mvl6j7tnucfvqm528sp417h4g.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.plat.nihonlish",
+            "certificate_hash": "f542cc2ae274149bec82791a942a91ff2217c869"
+          }
+        },
+        {
+          "client_id": "301401160677-9jceif445ss5l4i9tjkve3l9r5ob3v0v.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.plat.nihonlish",
+            "certificate_hash": "1b639becc3e389b3e8fda7ffceba71062ad0b974"
+          }
+        },
+        {
+          "client_id": "301401160677-d3sj15j0gb797qmc8ioq86eje25rfk37.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.plat.nihonlish",
+            "certificate_hash": "08e229460031af10f4aef5fad976be26708e8815"
+          }
+        },
+        {
+          "client_id": "301401160677-itb76h8r2hb002gm8lp9999lu7crcf6i.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.plat.nihonlish",
+            "certificate_hash": "6ef3c2db07c009510bff6c5b84e31e21fb06c467"
+          }
+        },
+        {
+          "client_id": "301401160677-nl9fk07n69p8mi7v3r6lifulsgenmkds.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.plat.nihonlish",
+            "certificate_hash": "ad3b2647c8022a35e710b64955fb5dfd4b16be95"
+          }
+        },
+        {
+          "client_id": "301401160677-uj6uvcnb0nsi63tn4mb0u4j6lh1l70sr.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.plat.nihonlish",
+            "certificate_hash": "292df425733812149b660453421a41a44e259dc0"
+          }
+        },
+        {
+          "client_id": "301401160677-l4t3qa2151shi0o3odff7e9k9lvgkr3d.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC8L7hTAd2ylHGdm2EmqMqM-gwXfw2YKsM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "301401160677-l4t3qa2151shi0o3odff7e9k9lvgkr3d.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

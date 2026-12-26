@@ -8,7 +8,7 @@
       "EnableArrayBoundsCheck": false,
       "EnableDivideByZeroCheck": false,
       "EnableErrorMessageTest": false,
-      "DisableEnumGenericSharing": false,
+      "EnablePrimitiveValueTypeGenericSharing": true,
       "ProfilerOptions": 1,
       "EmitSourceMapping": false,
       "EmitMethodMap": false,
@@ -16,7 +16,6 @@
       "NeverAttachDialog": false,
       "EmitAttachDialog": false,
       "CodeConversionCache": false,
-      "DebugAssemblyName": [],
       "DisableGenericSharing": false,
       "EmitReversePInvokeWrapperDebuggingHelpers": false,
       "MaximumRecursiveGenericDepth": -1,
@@ -37,6 +36,7 @@
     "ExtraTypesFile": [],
     "Generatedcppdir": "D:/MobileProgramming/unityLibrary/src/main/Il2CppOutputProject/Source/il2cppOutput",
     "SymbolsFolder": "D:\\MobileProgramming\\unityLibrary\\src\\main\\Il2CppOutputProject\\Source\\il2cppOutput\\Symbols",
+    "DebugAssemblyName": [],
     "DebugEnableAttach": false,
     "EnableDotMemory": false,
     "DotMemoryCollectAllocations": false,
@@ -46,9 +46,6 @@
   },
   "CompilationRequest": {
     "Settings": {
-      "Emscripten": {
-        "EmscriptenEmbedMetadata": false
-      },
       "OutputFileExtension": "",
       "DebuggerPort": 0,
       "IncrementalGCTimeSlice": 3,
@@ -61,8 +58,7 @@
       "CompilerFlags": [],
       "LinkerFlags": [],
       "BuildPackageForTesting": false,
-      "TestPackageDataFiles": [],
-      "IntrinsicsFeatures": []
+      "TestPackageDataFiles": []
     },
     "Emscripten": {},
     "Platform": "Android",
@@ -70,7 +66,7 @@
     "Outputpath": "D:/MobileProgramming/unityLibrary/src/main/jniLibs/arm64-v8a/libil2cpp.so",
     "DontDeployBaselib": false,
     "Verbose": false,
-    "ToolChainPath": "D:/Unity/Hub/Editor/6000.5.9f1/Editor/Data/PlaybackEngines/AndroidPlayer/NDK",
+    "ToolChainPath": "D:/Unity/Hub/Editor/6000.3.27f2/Editor/Data/PlaybackEngines/AndroidPlayer/NDK",
     "Forcerebuild": false,
     "DisableBeeBuilder": false,
     "Libil2cppStatic": false,
@@ -83,19 +79,15 @@
     "AvoidDynamicLibraryCopy": false,
     "AdditionalDefines": [],
     "AdditionalLibraries": [],
-    "AdditionalDeployedFiles": [],
     "AdditionalIncludeDirectories": [],
     "AdditionalLinkDirectories": [],
-    "SkipNativeDependencies": false,
     "CommandLog": 0,
-    "TargetIsSimulator": false,
-    "CompileStdoutMode": 1
+    "TargetIsSimulator": false
   },
   "SettingsForConversionAndCompilation": {
     "Dotnetprofile": "unityaot-linux",
     "DevelopmentMode": false,
     "EnableDebugger": false,
-    "DotnetRuntimeFeature": 0,
     "GenerateUsymFile": false,
     "UsymtoolPath": "D:/MobileProgramming/unityLibrary/src/main/Il2CppOutputProject/usymtool.exe",
     "DebuggerOff": false,

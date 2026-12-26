@@ -1,8 +1,8 @@
 #include "il2cpp-config.h"
 #include "icalls/mscorlib/System/AppDomain.h"
 
-#include "gc/Allocator.h"
 #include "gc/GarbageCollector.h"
+#include "gc/GCTrackedVector.h"
 #include "gc/WriteBarrier.h"
 #include "os/Mutex.h"
 #include "utils/StringUtils.h"
@@ -96,7 +96,7 @@ namespace System
     }
 
     baselib::ReentrantLock s_DomainDataMutex;
-    typedef std::vector<std::pair<UTF16String, Il2CppObject*>, il2cpp::gc::Allocator<std::pair<UTF16String, Il2CppObject*> > > DomainDataStorage;
+    typedef il2cpp::gc::GCTrackedVector<std::pair<UTF16String, Il2CppObject*> > DomainDataStorage;
     DomainDataStorage* s_DomainData;
 
     static inline void InitializeDomainData()
@@ -139,14 +139,6 @@ namespace System
 
         s_DomainData->push_back(std::make_pair(UTF16String(name->chars, name->length), data));
         gc::GarbageCollector::SetWriteBarrier((void**)&s_DomainData->back().second);
-    }
-
-    void AppDomain::ClearData()
-    {
-        os::FastAutoLock lock(&s_DomainDataMutex);
-
-        if (s_DomainData)
-            s_DomainData->clear();
     }
 
     Il2CppReflectionAssembly* AppDomain::LoadAssembly(Il2CppAppDomain* thisPtr, Il2CppString* assemblyRef, Il2CppObject* securityEvidence, bool refOnly, int32_t* stackMark)

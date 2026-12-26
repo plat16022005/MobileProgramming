@@ -64,7 +64,7 @@ namespace Threading
                 if (exc)
                     vm::Runtime::UnhandledException(exc);
             }
-            catch (Il2CppNativeThreadAbortException&)
+            catch (il2cpp::vm::Thread::NativeThreadAbortException)
             {
                 // Nothing to do. We've successfully aborted the thread.
                 il2cpp::vm::Thread::SetState(startData->m_Thread, vm::kThreadStateAborted);
@@ -408,7 +408,7 @@ namespace Threading
     {
         il2cpp::os::Atomic::FullMemoryBarrier();
         *reinterpret_cast<Il2CppObject* volatile *>(address) = value;
-        il2cpp::gc::GarbageCollector::SetWriteBarrier((void**)&address);
+        il2cpp::gc::GarbageCollector::SetWriteBarrier((void**)address);
     }
 
     void Thread::VolatileWrite_Float(volatile void* address, float value)

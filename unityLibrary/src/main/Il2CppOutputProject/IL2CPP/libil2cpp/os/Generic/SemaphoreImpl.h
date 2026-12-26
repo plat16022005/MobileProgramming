@@ -27,7 +27,7 @@ namespace os
         {
         }
 
-        bool Post(int32_t releaseCount, int32_t* previousCount, bool lifo)
+        bool Post(int32_t releaseCount, int32_t* previousCount)
         {
             uint32_t oldCount;
             {
@@ -41,7 +41,7 @@ namespace os
 
                 m_Count += releaseCount;
 
-                WakeupOneThread(lifo);
+                WakeupOneThread();
             }
 
             if (previousCount)

@@ -150,6 +150,7 @@ public class UnityPlayerActivity extends Activity implements IUnityPlayerLifecyc
     }
 
     @Override
+    @TargetApi(Build.VERSION_CODES.M)
     public void requestPermissions(PermissionRequest request)
     {
         mUnityPlayer.addPermissionRequest(request);
@@ -159,12 +160,6 @@ public class UnityPlayerActivity extends Activity implements IUnityPlayerLifecyc
     {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         mUnityPlayer.permissionResponse(this, requestCode, permissions, grantResults);
-    }
-
-    @Override public void onMultiWindowModeChanged(boolean isInMultiWindowMode, Configuration newConfig)
-    {
-        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig);
-        mUnityPlayer.onMultiWindowModeChanged(isInMultiWindowMode, newConfig);
     }
 
     // Pass any events not handled by (unfocused) views straight to UnityPlayer

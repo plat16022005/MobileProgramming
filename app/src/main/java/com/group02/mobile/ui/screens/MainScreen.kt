@@ -27,6 +27,7 @@ import com.group02.mobile.ui.screens.vocabulary.PracticeSelectionScreen
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.viewmodel.*
 import android.content.Intent
+import com.google.firebase.auth.FirebaseAuth
 import com.group02.mobile.CustomUnityActivity
 import androidx.compose.ui.platform.LocalContext
 
@@ -104,7 +105,33 @@ fun MainScreen(
                         selected = selected,
                         onClick = {
                             if (item == BottomNavItem.Entertainment) {
-                                val intent = Intent(context, CustomUnityActivity::class.java)
+                                val firebaseUser = FirebaseAuth.getInstance().currentUser
+                                val authState = authViewModel.uiState.value
+                                val uid = firebaseUser?.uid
+                                    ?: authState.userAccount?.uid
+                                    ?: authState.userProfile?.uid
+                                    ?: ""
+                                val displayName = listOfNotNull(
+                                    authState.userAccount?.displayName?.takeIf { it.isNotBlank() },
+                                    authState.userProfile?.displayName?.takeIf { it.isNotBlank() },
+                                    firebaseUser?.displayName?.takeIf { it.isNotBlank() },
+                                    firebaseUser?.email?.substringBefore("@")?.takeIf { it.isNotBlank() }
+                                ).firstOrNull() ?: "Nihonlish Learner"
+                                val studyLevel = authState.userProfile?.studyLevel
+                                    ?.takeIf { it.isNotBlank() }
+                                    ?: "N5"
+                                val avatarUrl = listOfNotNull(
+                                    authState.userProfile?.avatarUrl?.takeIf { it.isNotBlank() },
+                                    firebaseUser?.photoUrl?.toString()?.takeIf { it.isNotBlank() }
+                                ).firstOrNull() ?: ""
+
+                                val intent = CustomUnityActivity.createLaunchIntent(
+                                    context = context,
+                                    uid = uid,
+                                    displayName = displayName,
+                                    studyLevel = studyLevel,
+                                    avatarUrl = avatarUrl
+                                )
                                 context.startActivity(intent)
                             } else {
                                 navController.navigate(item.route) {

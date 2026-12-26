@@ -19,6 +19,9 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven {
+            url = uri("unityLibrary/m2repository")
+        }
         flatDir {
             dirs(file("unityLibrary/libs"))
         }
@@ -28,3 +31,4 @@ dependencyResolutionManagement {
 rootProject.name = "Sakumi"
 include(":app")
 include(":unityLibrary")
+include(":unityLibrary:FirebaseApp.androidlib")

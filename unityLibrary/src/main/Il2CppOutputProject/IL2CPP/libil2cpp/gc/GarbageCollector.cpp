@@ -9,7 +9,7 @@
 #include "utils/HashUtils.h"
 
 #include "Baselib.h"
-#include "C/Baselib_Atomic_TypeSafe.h"
+#include "Cpp/ReentrantLock.h"
 
 #include "vm/CCW.h"
 #include "vm/Class.h"
@@ -63,16 +63,16 @@ namespace gc
 //    but instead we'll find the object in the CCW cache and RegisterFinalizer will
 //    set "hasFinalizer" field to true, while SuppressFinalizer will set it to false
 //
-// Any methods that interact with s_CCWCache have to lock s_CCWCacheLock.
+// Any methods that interact with s_CCWCache have to lock s_CCWCacheMutex.
     struct CachedCCW
     {
         Il2CppIManagedObjectHolder* managedObjectHolder;
-        int8_t hasFinalizer;
+        bool hasFinalizer;
     };
 
     typedef Il2CppHashMap<Il2CppObject*, CachedCCW, utils::PointerHash<Il2CppObject> > CCWCache;
 
-    static os::FastReaderReaderWriterLock s_CCWCacheLock;
+    static baselib::ReentrantLock s_CCWCacheMutex;
     static CCWCache s_CCWCache;
 
 #if IL2CPP_SUPPORT_THREADS
@@ -123,13 +123,10 @@ namespace gc
         return s_GarbageCollectorContext->m_FinalizerThreadObject == thread;
     }
 
-#if !MONO_NET8_BCL
     bool GarbageCollector::IsFinalizerInternalThread(Il2CppInternalThread *thread)
     {
         return s_GarbageCollectorContext->m_FinalizerThreadObject->GetInternalThread() == thread;
     }
-
-#endif
 
 #else
 
@@ -138,13 +135,10 @@ namespace gc
         return false;
     }
 
-#if !MONO_NET8_BCL
     bool GarbageCollector::IsFinalizerInternalThread(Il2CppInternalThread *thread)
     {
         return false;
     }
-
-#endif
 
 #endif
 
@@ -210,36 +204,36 @@ namespace gc
 
     void GarbageCollector::RegisterFinalizer(Il2CppObject* obj)
     {
-#if IL2CPP_SUPPORTS_COM_INTEROP
         // Slow path
         // Check in CCW cache first
-        os::FastReaderReaderWriterAutoSharedLock lock(&s_CCWCacheLock);
+        os::FastAutoLock lock(&s_CCWCacheMutex);
         CCWCache::iterator it = s_CCWCache.find(obj);
 
         if (it != s_CCWCache.end())
         {
-            Baselib_atomic_store_8_relaxed(&it->second.hasFinalizer, true);
-            return;
+            it->second.hasFinalizer = true;
         }
-#endif
-        RegisterFinalizerWithCallback(obj, &GarbageCollector::RunFinalizer);
+        else
+        {
+            RegisterFinalizerWithCallback(obj, &GarbageCollector::RunFinalizer);
+        }
     }
 
     void GarbageCollector::SuppressFinalizer(Il2CppObject* obj)
     {
-#if IL2CPP_SUPPORTS_COM_INTEROP
         // Slow path
         // Check in CCW cache first
-        os::FastReaderReaderWriterAutoSharedLock lock(&s_CCWCacheLock);
+        os::FastAutoLock lock(&s_CCWCacheMutex);
         CCWCache::iterator it = s_CCWCache.find(obj);
 
         if (it != s_CCWCache.end())
         {
-            Baselib_atomic_store_8_relaxed(&it->second.hasFinalizer, false);
-            return;
+            it->second.hasFinalizer = false;
         }
-#endif
-        RegisterFinalizerWithCallback(obj, NULL);
+        else
+        {
+            RegisterFinalizerWithCallback(obj, NULL);
+        }
     }
 
     void GarbageCollector::WaitForPendingFinalizers()
@@ -268,7 +262,7 @@ namespace gc
         // In cases it does revive it, it's also possible for it to hit CCW cache, and in that case we'd want to create a new CCW object
         // rather than returning the one that we're about to destroy here
         {
-            os::FastReaderReaderWriterAutoExclusiveLock lock(&s_CCWCacheLock);
+            os::FastAutoLock lock(&s_CCWCacheMutex);
             CCWCache::iterator it = s_CCWCache.find(static_cast<Il2CppObject*>(obj));
             IL2CPP_ASSERT(it != s_CCWCache.end());
 
@@ -314,19 +308,7 @@ namespace gc
             return result;
         }
 
-        {
-            os::FastReaderReaderWriterAutoSharedLock lock(&s_CCWCacheLock);
-            CCWCache::iterator it = s_CCWCache.find(obj);
-            if (it != s_CCWCache.end())
-            {
-                Il2CppIUnknown* result;
-                il2cpp_hresult_t hr = it->second.managedObjectHolder->QueryInterface(iid, reinterpret_cast<void**>(&result));
-                vm::Exception::RaiseIfFailed(hr, true);
-                return result;
-            }
-        }
-
-        os::FastReaderReaderWriterAutoExclusiveLock lock(&s_CCWCacheLock);
+        os::FastAutoLock lock(&s_CCWCacheMutex);
         CCWCache::iterator it = s_CCWCache.find(obj);
         Il2CppIUnknown* comCallableWrapper;
 
