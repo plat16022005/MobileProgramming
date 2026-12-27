@@ -18,6 +18,14 @@ sealed class AuthScreen(val route: String) {
     object KanjiDetail : AuthScreen("kanji_detail/{kanji}") {
         fun createRoute(kanji: String) = "kanji_detail/$kanji"
     }
+    object KanjiPractice : AuthScreen("kanji_practice?level={level}&mode={mode}&focus={focus}") {
+        fun createRoute(level: String? = null, mode: String = "SRS_FLASHCARD", focus: String? = null) =
+            "kanji_practice?level=${level ?: ""}&mode=$mode&focus=${focus ?: ""}"
+    }
+    object KanjiWriting : AuthScreen("kanji_writing?kanji={kanji}&level={level}") {
+        fun createRoute(kanji: String? = null, level: String? = null) =
+            "kanji_writing?kanji=${kanji ?: ""}&level=${level ?: ""}"
+    }
     object Dictionary : AuthScreen("dictionary?level={level}") {
         fun createRoute(level: String? = null) = "dictionary?level=${level ?: ""}"
     }

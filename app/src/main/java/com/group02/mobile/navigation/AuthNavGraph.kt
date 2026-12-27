@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.firebase.auth.FirebaseAuth
 import com.group02.mobile.data.local.AppDatabase
+import com.group02.mobile.data.model.alphabet.KanjiPracticeMode
 import com.group02.mobile.data.repository.UserVocabularyRepository
 import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalContext
@@ -95,10 +96,12 @@ fun AuthNavGraph() {
         val uid = FirebaseAuth.getInstance().currentUser?.uid
         if (authUiState.isLoggedIn && uid != null) {
             dictionaryViewModel.bindToUser(uid)
+            kanjiViewModel.bindToUser(uid)
             reviewViewModel.startLearnedWordsSync()
             userVocabularyRepository.syncFromFirestore()
         } else {
             dictionaryViewModel.clearUserSession()
+            kanjiViewModel.clearUserSession()
             reviewViewModel.clearUserSession()
         }
     }
@@ -694,6 +697,12 @@ fun AuthNavGraph() {
                 },
                 onKanjiClick = { kanji ->
                     navController.navigate(AuthScreen.KanjiDetail.createRoute(kanji))
+                },
+                onNavigateToPractice = { lvl, mode ->
+                    navController.navigate(AuthScreen.KanjiPractice.createRoute(lvl, mode.name))
+                },
+                onNavigateToWriting = { lvl ->
+                    navController.navigate(AuthScreen.KanjiWriting.createRoute(null, lvl))
                 }
             )
         }
@@ -721,7 +730,71 @@ fun AuthNavGraph() {
                 viewModel = kanjiViewModel,
                 onNavigateBack = {
                     navController.popBackStack()
+                },
+                onNavigateToKanji = { nextKanji ->
+                    navController.navigate(AuthScreen.KanjiDetail.createRoute(nextKanji))
+                },
+                onNavigateToWriting = { k, lvl ->
+                    navController.navigate(AuthScreen.KanjiWriting.createRoute(k, lvl))
+                },
+                onNavigateToConfusableDrill = { focus, lvl ->
+                    navController.navigate(
+                        AuthScreen.KanjiPractice.createRoute(lvl, KanjiPracticeMode.CONFUSABLE_DRILL.name, focus)
+                    )
                 }
+            )
+        }
+
+        // ── Kanji Practice (SRS / Hán-Việt / Từ ghép / Dễ nhầm) ───
+        composable(
+            route = AuthScreen.KanjiPractice.route,
+            arguments = listOf(
+                navArgument("level") { type = NavType.StringType; nullable = true; defaultValue = null },
+                navArgument("mode") { type = NavType.StringType; defaultValue = "SRS_FLASHCARD" },
+                navArgument("focus") { type = NavType.StringType; nullable = true; defaultValue = null }
+            ),
+            enterTransition = {
+                slideInHorizontally(initialOffsetX = { it }, animationSpec = tween(350)) + fadeIn(animationSpec = tween(350))
+            },
+            exitTransition = {
+                slideOutHorizontally(targetOffsetX = { it }, animationSpec = tween(350)) + fadeOut(animationSpec = tween(350))
+            }
+        ) { backStackEntry ->
+            val lvl = backStackEntry.arguments?.getString("level")?.takeIf { it.isNotBlank() }
+            val modeName = backStackEntry.arguments?.getString("mode") ?: "SRS_FLASHCARD"
+            val mode = runCatching { KanjiPracticeMode.valueOf(modeName) }.getOrDefault(KanjiPracticeMode.SRS_FLASHCARD)
+            val focus = backStackEntry.arguments?.getString("focus")?.takeIf { it.isNotBlank() }
+            KanjiPracticeScreen(
+                initialLevel = lvl,
+                initialMode = mode,
+                focusKanji = focus,
+                viewModel = kanjiViewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToDetail = { k -> navController.navigate(AuthScreen.KanjiDetail.createRoute(k)) }
+            )
+        }
+
+        // ── Kanji Writing (ML Kit Digital Ink) ────────────────────
+        composable(
+            route = AuthScreen.KanjiWriting.route,
+            arguments = listOf(
+                navArgument("kanji") { type = NavType.StringType; nullable = true; defaultValue = null },
+                navArgument("level") { type = NavType.StringType; nullable = true; defaultValue = null }
+            ),
+            enterTransition = {
+                slideInHorizontally(initialOffsetX = { it }, animationSpec = tween(350)) + fadeIn(animationSpec = tween(350))
+            },
+            exitTransition = {
+                slideOutHorizontally(targetOffsetX = { it }, animationSpec = tween(350)) + fadeOut(animationSpec = tween(350))
+            }
+        ) { backStackEntry ->
+            val k = backStackEntry.arguments?.getString("kanji")?.takeIf { it.isNotBlank() }
+            val lvl = backStackEntry.arguments?.getString("level")?.takeIf { it.isNotBlank() }
+            KanjiWritingScreen(
+                initialKanji = k,
+                level = lvl,
+                viewModel = kanjiViewModel,
+                onNavigateBack = { navController.popBackStack() }
             )
         }
 

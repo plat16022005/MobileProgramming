@@ -422,10 +422,10 @@ struct U3CGetEnumeratorU3Ed__1_t0C0E1C4A0A69A2FDEE7A295C343DBFCB38E1E136;
 struct U3CGetEnumeratorU3Ed__35_t3D69D3158275D8EE01E5BB13C270740FACA4483B;
 struct U3CGetEnumeratorU3Ed__35_tFBB72033DD97EBEE1D1AB495DD3A0C1827242215;
 struct U3CGetEnumeratorU3Ed__35_t5851A752199A6195E7EB427BC50C5FFCAB8D4E6E;
-struct U3CGetJsonRoutineU3Ed__12_1_t61C16AE22B1F65A67EE4D0E7A82CD3FFBAAABEFF;
+struct U3CGetJsonRoutineU3Ed__13_1_tE47388DB1E0EB8E99581101570D5ED1D51AFE33A;
 struct U3CGetPropertiesEnumerableU3Ed__4_t8F5798B4CB49F6D3131C452F9AC30F58B94A0938;
 struct U3CGetPropertiesEnumerableU3Ed__4_t5E4DFDB918CED8B1BD7311A434FA7762BBD6C390;
-struct U3CPostJsonRoutineU3Ed__13_1_tA99947B0337A3F9ACF5BA154A0DA46E834481F5A;
+struct U3CPostJsonRoutineU3Ed__14_1_t9157F052E8F5637FDF9D09252D12BA7B0C41BBA2;
 struct U3CSelectManyIteratorU3Ed__17_2_tB25EF93E4FE145DB1CE3B81C7854EAD9C5C38460;
 struct U3CSelectManyIteratorU3Ed__17_2_tCDBBC5EAD5E67D0D44121301E93C64CC26FAD80B;
 struct U3CStartU3Ed__2_t9658309751B877709F2F33E5F2E46BE104025E47;
@@ -506,6 +506,7 @@ struct Action_1_t8FDB42FA0057B33A522A9A961AFB57C008636F27;
 struct Action_1_tFC14C55D55EB6C464A06D8DA5C9A1066EC79EE38;
 struct Action_1_t701048A3F596A40A59BF140B250A3AD5305BEC5C;
 struct Action_1_t473E1FC7B10AE23DF991B9F7A0798DA7743C7F49;
+struct Action_1_t71092799124CF78EF43DB21E538B347A55D5680D;
 struct Action_1_t42ADFE3801D27254F622BE4C06E4F1091DE42AFA;
 struct Action_1_t05F6A7FC9FBB588EC4A828E23375838E340354CB;
 struct Action_1_t66F20A50678273BCDE80B6C298A6521516E5D843;
@@ -528,7 +529,6 @@ struct Action_1_tE1AD1611397E2D6122749D18267D668A29E622D1;
 struct Action_1_t826C1DBCF340A414EC90DE6013CC47179D270699;
 struct Action_1_t5A87C19FB4141855C5EA849D4BA87481BFBC98D1;
 struct Action_1_t23F178E7964B2C61AD65B85606E089518F02847E;
-struct Action_1_t11A999D1E88B2CD1C76435A0A0BB019F170AA50B;
 struct Action_1_tAE453A6458E1DAD68CAF44DC8FF62EC18FEAA930;
 struct Action_1_t21FD3C63C847CD92920291C92517DD3E3D04358C;
 struct Action_2_tD7438462601D3939500ED67463331FE00CFFBDB8;
@@ -1573,7 +1573,7 @@ struct U3CGetAllSceneObjectsU3Ed__88_1_t236EBF0A4D998F60226A27250B799D7B6FD8CA0D
 	int32_t ___U3CU3E7__wrap3;
 	RuntimeObject* ___U3CU3E7__wrap4;
 };
-struct U3CGetJsonRoutineU3Ed__12_1_t61C16AE22B1F65A67EE4D0E7A82CD3FFBAAABEFF  : public RuntimeObject
+struct U3CGetJsonRoutineU3Ed__13_1_tE47388DB1E0EB8E99581101570D5ED1D51AFE33A  : public RuntimeObject
 {
 	int32_t ___U3CU3E1__state;
 	RuntimeObject* ___U3CU3E2__current;
@@ -1590,7 +1590,7 @@ struct U3CGetPropertiesEnumerableU3Ed__4_t8F5798B4CB49F6D3131C452F9AC30F58B94A09
 	int32_t ___U3CU3El__initialThreadId;
 };
 struct U3CGetPropertiesEnumerableU3Ed__4_t5E4DFDB918CED8B1BD7311A434FA7762BBD6C390 : public RuntimeObject {};
-struct U3CPostJsonRoutineU3Ed__13_1_tA99947B0337A3F9ACF5BA154A0DA46E834481F5A  : public RuntimeObject
+struct U3CPostJsonRoutineU3Ed__14_1_t9157F052E8F5637FDF9D09252D12BA7B0C41BBA2  : public RuntimeObject
 {
 	int32_t ___U3CU3E1__state;
 	RuntimeObject* ___U3CU3E2__current;
@@ -2673,6 +2673,27 @@ struct StyleVariable_t5D4DEC936102A13961F4F2C6214B83D6CDC56269_marshaled_com
 	StyleSheet_t6FAF43FCDB45BC6BED0522A222FD4C1A9BB10428* ___sheet;
 	StyleValueHandle_t5831643AAA7AD8C5C43A4498C5E0A2545F78227D* ___handles;
 };
+struct SushiVocabItem_t0EDA49C76813111029D7939CF6313B3E46120D94 
+{
+	String_t* ___Id;
+	String_t* ___Japanese;
+	String_t* ___Vietnamese;
+	String_t* ___TopicTag;
+};
+struct SushiVocabItem_t0EDA49C76813111029D7939CF6313B3E46120D94_marshaled_pinvoke
+{
+	char* ___Id;
+	char* ___Japanese;
+	char* ___Vietnamese;
+	char* ___TopicTag;
+};
+struct SushiVocabItem_t0EDA49C76813111029D7939CF6313B3E46120D94_marshaled_com
+{
+	Il2CppChar* ___Id;
+	Il2CppChar* ___Japanese;
+	Il2CppChar* ___Vietnamese;
+	Il2CppChar* ___TopicTag;
+};
 struct TimerState_t82C7C29B095D6ACDC06AC172C269E9D5F0508ECE 
 {
 	int64_t ___U3CstartU3Ek__BackingField;
@@ -2808,11 +2829,6 @@ struct HashPair_t176F7624706A73500F3AB84D61111316D45ECCEC
 {
 	int32_t ___parentHash;
 	int32_t ___hash;
-};
-struct DoublePoint_t934804C749E5C1464C50671424B1A7BB8C598DD1 
-{
-	double ___X;
-	double ___Y;
 };
 struct UQueryMatcher_tF8783F54BA397641240DA7025126F6301EF53FF8  : public HierarchyTraversal_t89B1D4664C1C066FEED9B372488A3F751CB6FE7D
 {
@@ -4435,6 +4451,9 @@ struct Action_1_t701048A3F596A40A59BF140B250A3AD5305BEC5C  : public MulticastDel
 struct Action_1_t473E1FC7B10AE23DF991B9F7A0798DA7743C7F49  : public MulticastDelegate_t
 {
 };
+struct Action_1_t71092799124CF78EF43DB21E538B347A55D5680D  : public MulticastDelegate_t
+{
+};
 struct Action_1_t42ADFE3801D27254F622BE4C06E4F1091DE42AFA  : public MulticastDelegate_t
 {
 };
@@ -4490,9 +4509,6 @@ struct Action_1_t5A87C19FB4141855C5EA849D4BA87481BFBC98D1  : public MulticastDel
 {
 };
 struct Action_1_t23F178E7964B2C61AD65B85606E089518F02847E  : public MulticastDelegate_t
-{
-};
-struct Action_1_t11A999D1E88B2CD1C76435A0A0BB019F170AA50B  : public MulticastDelegate_t
 {
 };
 struct Action_3_tFBABA43EC53F9D17776822EB65530469585786EE  : public MulticastDelegate_t
@@ -7678,12 +7694,12 @@ IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void Buffer_1__ctor_m55137EEF7AF9E0883A438776
 IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void KeyValuePair_2__ctor_mF6D62ACB73C7AA4D0C6F75D5F8F75A53F4661143_gshared (KeyValuePair_2_t47C5748DC98F98D000FA37C385A2283D00921013* __this, int32_t ___0_key, uint8_t ___1_value, const RuntimeMethod* method) ;
 IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void KeyValuePair_2__ctor_m0D5C3E0BE2D37252D3F4E0F0EA9A13C9458D4950_gshared (KeyValuePair_2_tFC32D2507216293851350D29B64D79F950B55230* __this, RuntimeObject* ___0_key, RuntimeObject* ___1_value, const RuntimeMethod* method) ;
 IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void KeyValuePair_2__ctor_mD82E516936D2BDE6D46C8C45270250647986231E_gshared (KeyValuePair_2_t28EF90BF7804CE5D7F99A364266351E7DC652669* __this, Il2CppFullySharedGenericAny ___0_key, Il2CppFullySharedGenericAny ___1_value, const RuntimeMethod* method) ;
-IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void U3CGetJsonRoutineU3Ed__12_1_U3CU3Em__Finally1_mBFD4030F8329D59CCA48965CC53D163703716FF5_gshared (U3CGetJsonRoutineU3Ed__12_1_t61C16AE22B1F65A67EE4D0E7A82CD3FFBAAABEFF* __this, const RuntimeMethod* method) ;
-IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void U3CGetJsonRoutineU3Ed__12_1_System_IDisposable_Dispose_m50DF49C25DC004C9A72CA77FDF34C56C85F6A63D_gshared (U3CGetJsonRoutineU3Ed__12_1_t61C16AE22B1F65A67EE4D0E7A82CD3FFBAAABEFF* __this, const RuntimeMethod* method) ;
+IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void U3CGetJsonRoutineU3Ed__13_1_U3CU3Em__Finally1_m13CA629E1775F1AEAE471B0121381B37297EF456_gshared (U3CGetJsonRoutineU3Ed__13_1_tE47388DB1E0EB8E99581101570D5ED1D51AFE33A* __this, const RuntimeMethod* method) ;
+IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void U3CGetJsonRoutineU3Ed__13_1_System_IDisposable_Dispose_m4F805CE44CC3E29F90B075617CF914837A2E1D8E_gshared (U3CGetJsonRoutineU3Ed__13_1_tE47388DB1E0EB8E99581101570D5ED1D51AFE33A* __this, const RuntimeMethod* method) ;
 IL2CPP_MANAGED_FORCE_INLINE IL2CPP_METHOD_ATTR void Action_3_Invoke_m749CEA8729ED7B8DBEFEACF9E64B6B794AF8122E_gshared_inline (Action_3_tFBABA43EC53F9D17776822EB65530469585786EE* __this, bool ___0_arg1, RuntimeObject* ___1_arg2, RuntimeObject* ___2_arg3, const RuntimeMethod* method) ;
 IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR RuntimeObject* JsonUtility_FromJson_TisRuntimeObject_m0CCF0FE109BF4C85AECC9C5D0DBB43422A24FB40_gshared (String_t* ___0_json, const RuntimeMethod* method) ;
-IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void U3CPostJsonRoutineU3Ed__13_1_U3CU3Em__Finally1_m19C1567A2B2AF93BBA4DEBE99D4A21DB99EC689E_gshared (U3CPostJsonRoutineU3Ed__13_1_tA99947B0337A3F9ACF5BA154A0DA46E834481F5A* __this, const RuntimeMethod* method) ;
-IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void U3CPostJsonRoutineU3Ed__13_1_System_IDisposable_Dispose_m12E236A38BCF9F3BA5FA721EE497096F1958ECE3_gshared (U3CPostJsonRoutineU3Ed__13_1_tA99947B0337A3F9ACF5BA154A0DA46E834481F5A* __this, const RuntimeMethod* method) ;
+IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void U3CPostJsonRoutineU3Ed__14_1_U3CU3Em__Finally1_mB425DD66E675723FBEC59A80E211AA2A77BE938C_gshared (U3CPostJsonRoutineU3Ed__14_1_t9157F052E8F5637FDF9D09252D12BA7B0C41BBA2* __this, const RuntimeMethod* method) ;
+IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void U3CPostJsonRoutineU3Ed__14_1_System_IDisposable_Dispose_m0F5601CF4E7E9FE7759DCB4522D6C1FB558FE50A_gshared (U3CPostJsonRoutineU3Ed__14_1_t9157F052E8F5637FDF9D09252D12BA7B0C41BBA2* __this, const RuntimeMethod* method) ;
 IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void U3CSelectManyIteratorU3Ed__17_2_U3CU3Em__Finally1_mDD56A26381C1903838E7979064E0C853B51985E2_gshared (U3CSelectManyIteratorU3Ed__17_2_tB25EF93E4FE145DB1CE3B81C7854EAD9C5C38460* __this, const RuntimeMethod* method) ;
 IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void U3CSelectManyIteratorU3Ed__17_2_U3CU3Em__Finally2_m2684EF307EE94963840DE7E15C376CF4A78726DB_gshared (U3CSelectManyIteratorU3Ed__17_2_tB25EF93E4FE145DB1CE3B81C7854EAD9C5C38460* __this, const RuntimeMethod* method) ;
 IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void U3CSelectManyIteratorU3Ed__17_2_System_IDisposable_Dispose_m84833338745BD5FCCC685381F7B750A8B7761242_gshared (U3CSelectManyIteratorU3Ed__17_2_tB25EF93E4FE145DB1CE3B81C7854EAD9C5C38460* __this, const RuntimeMethod* method) ;
@@ -8627,13 +8643,13 @@ inline void KeyValuePair_2__ctor_mD82E516936D2BDE6D46C8C45270250647986231E (KeyV
 {
 	((  void (*) (KeyValuePair_2_t28EF90BF7804CE5D7F99A364266351E7DC652669*, Il2CppFullySharedGenericAny, Il2CppFullySharedGenericAny, const RuntimeMethod*))KeyValuePair_2__ctor_mD82E516936D2BDE6D46C8C45270250647986231E_gshared)((KeyValuePair_2_t28EF90BF7804CE5D7F99A364266351E7DC652669*)__this, ___0_key, ___1_value, method);
 }
-inline void U3CGetJsonRoutineU3Ed__12_1_U3CU3Em__Finally1_mBFD4030F8329D59CCA48965CC53D163703716FF5 (U3CGetJsonRoutineU3Ed__12_1_t61C16AE22B1F65A67EE4D0E7A82CD3FFBAAABEFF* __this, const RuntimeMethod* method)
+inline void U3CGetJsonRoutineU3Ed__13_1_U3CU3Em__Finally1_m13CA629E1775F1AEAE471B0121381B37297EF456 (U3CGetJsonRoutineU3Ed__13_1_tE47388DB1E0EB8E99581101570D5ED1D51AFE33A* __this, const RuntimeMethod* method)
 {
-	((  void (*) (U3CGetJsonRoutineU3Ed__12_1_t61C16AE22B1F65A67EE4D0E7A82CD3FFBAAABEFF*, const RuntimeMethod*))U3CGetJsonRoutineU3Ed__12_1_U3CU3Em__Finally1_mBFD4030F8329D59CCA48965CC53D163703716FF5_gshared)(__this, method);
+	((  void (*) (U3CGetJsonRoutineU3Ed__13_1_tE47388DB1E0EB8E99581101570D5ED1D51AFE33A*, const RuntimeMethod*))U3CGetJsonRoutineU3Ed__13_1_U3CU3Em__Finally1_m13CA629E1775F1AEAE471B0121381B37297EF456_gshared)(__this, method);
 }
-inline void U3CGetJsonRoutineU3Ed__12_1_System_IDisposable_Dispose_m50DF49C25DC004C9A72CA77FDF34C56C85F6A63D (U3CGetJsonRoutineU3Ed__12_1_t61C16AE22B1F65A67EE4D0E7A82CD3FFBAAABEFF* __this, const RuntimeMethod* method)
+inline void U3CGetJsonRoutineU3Ed__13_1_System_IDisposable_Dispose_m4F805CE44CC3E29F90B075617CF914837A2E1D8E (U3CGetJsonRoutineU3Ed__13_1_tE47388DB1E0EB8E99581101570D5ED1D51AFE33A* __this, const RuntimeMethod* method)
 {
-	((  void (*) (U3CGetJsonRoutineU3Ed__12_1_t61C16AE22B1F65A67EE4D0E7A82CD3FFBAAABEFF*, const RuntimeMethod*))U3CGetJsonRoutineU3Ed__12_1_System_IDisposable_Dispose_m50DF49C25DC004C9A72CA77FDF34C56C85F6A63D_gshared)(__this, method);
+	((  void (*) (U3CGetJsonRoutineU3Ed__13_1_tE47388DB1E0EB8E99581101570D5ED1D51AFE33A*, const RuntimeMethod*))U3CGetJsonRoutineU3Ed__13_1_System_IDisposable_Dispose_m4F805CE44CC3E29F90B075617CF914837A2E1D8E_gshared)(__this, method);
 }
 IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR bool String_IsNullOrWhiteSpace_m42E1F3B2C358068D645E46F01CF1834DC77A5A10 (String_t* ___0_value, const RuntimeMethod* method) ;
 inline void Action_3_Invoke_m6A5B8CEDC844DBE185383299A59F3A7D463DDEAE_inline (Action_3_tE00FD046DFC5EA74596EFBC1AD7159E6FB38BB20* __this, bool ___0_arg1, RuntimeObject* ___1_arg2, String_t* ___2_arg3, const RuntimeMethod* method)
@@ -8654,13 +8670,13 @@ inline RuntimeObject* JsonUtility_FromJson_TisRuntimeObject_m0CCF0FE109BF4C85AEC
 {
 	return ((  RuntimeObject* (*) (String_t*, const RuntimeMethod*))JsonUtility_FromJson_TisRuntimeObject_m0CCF0FE109BF4C85AECC9C5D0DBB43422A24FB40_gshared)(___0_json, method);
 }
-inline void U3CPostJsonRoutineU3Ed__13_1_U3CU3Em__Finally1_m19C1567A2B2AF93BBA4DEBE99D4A21DB99EC689E (U3CPostJsonRoutineU3Ed__13_1_tA99947B0337A3F9ACF5BA154A0DA46E834481F5A* __this, const RuntimeMethod* method)
+inline void U3CPostJsonRoutineU3Ed__14_1_U3CU3Em__Finally1_mB425DD66E675723FBEC59A80E211AA2A77BE938C (U3CPostJsonRoutineU3Ed__14_1_t9157F052E8F5637FDF9D09252D12BA7B0C41BBA2* __this, const RuntimeMethod* method)
 {
-	((  void (*) (U3CPostJsonRoutineU3Ed__13_1_tA99947B0337A3F9ACF5BA154A0DA46E834481F5A*, const RuntimeMethod*))U3CPostJsonRoutineU3Ed__13_1_U3CU3Em__Finally1_m19C1567A2B2AF93BBA4DEBE99D4A21DB99EC689E_gshared)(__this, method);
+	((  void (*) (U3CPostJsonRoutineU3Ed__14_1_t9157F052E8F5637FDF9D09252D12BA7B0C41BBA2*, const RuntimeMethod*))U3CPostJsonRoutineU3Ed__14_1_U3CU3Em__Finally1_mB425DD66E675723FBEC59A80E211AA2A77BE938C_gshared)(__this, method);
 }
-inline void U3CPostJsonRoutineU3Ed__13_1_System_IDisposable_Dispose_m12E236A38BCF9F3BA5FA721EE497096F1958ECE3 (U3CPostJsonRoutineU3Ed__13_1_tA99947B0337A3F9ACF5BA154A0DA46E834481F5A* __this, const RuntimeMethod* method)
+inline void U3CPostJsonRoutineU3Ed__14_1_System_IDisposable_Dispose_m0F5601CF4E7E9FE7759DCB4522D6C1FB558FE50A (U3CPostJsonRoutineU3Ed__14_1_t9157F052E8F5637FDF9D09252D12BA7B0C41BBA2* __this, const RuntimeMethod* method)
 {
-	((  void (*) (U3CPostJsonRoutineU3Ed__13_1_tA99947B0337A3F9ACF5BA154A0DA46E834481F5A*, const RuntimeMethod*))U3CPostJsonRoutineU3Ed__13_1_System_IDisposable_Dispose_m12E236A38BCF9F3BA5FA721EE497096F1958ECE3_gshared)(__this, method);
+	((  void (*) (U3CPostJsonRoutineU3Ed__14_1_t9157F052E8F5637FDF9D09252D12BA7B0C41BBA2*, const RuntimeMethod*))U3CPostJsonRoutineU3Ed__14_1_System_IDisposable_Dispose_m0F5601CF4E7E9FE7759DCB4522D6C1FB558FE50A_gshared)(__this, method);
 }
 IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR Encoding_t65CDEF28CF20A7B8C92E85A4E808920C2465F095* Encoding_get_UTF8_m9FA98A53CE96FD6D02982625C5246DD36C1235C9 (const RuntimeMethod* method) ;
 IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void UnityWebRequest__ctor_mD4739B0BF1C4937479A83B24B531C6B819712A3E (UnityWebRequest_t6233B8E22992FC2364A831C1ACB033EF3260C39F* __this, String_t* ___0_url, String_t* ___1_method, const RuntimeMethod* method) ;
@@ -21133,7 +21149,7 @@ IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR RuntimeObject* U3CGetEnumeratorU3Ed__35_Syste
 #pragma clang diagnostic ignored "-Winvalid-offsetof"
 #pragma clang diagnostic ignored "-Wunused-variable"
 #endif
-IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void U3CGetJsonRoutineU3Ed__12_1__ctor_m7F7FA42C4D43905B2B3EDDFAA448A2873429FA41_gshared (U3CGetJsonRoutineU3Ed__12_1_t61C16AE22B1F65A67EE4D0E7A82CD3FFBAAABEFF* __this, int32_t ___0_U3CU3E1__state, const RuntimeMethod* method) 
+IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void U3CGetJsonRoutineU3Ed__13_1__ctor_mD89B6C10E561C8973CFBFF6BBCCAFAC352F39D8D_gshared (U3CGetJsonRoutineU3Ed__13_1_tE47388DB1E0EB8E99581101570D5ED1D51AFE33A* __this, int32_t ___0_U3CU3E1__state, const RuntimeMethod* method) 
 {
 	{
 		Object__ctor_mE837C6B9FA8C6D5D109F4B2EC885D79919AC0EA2((RuntimeObject*)__this, NULL);
@@ -21142,7 +21158,7 @@ IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void U3CGetJsonRoutineU3Ed__12_1__ctor_m7F7FA
 		return;
 	}
 }
-IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void U3CGetJsonRoutineU3Ed__12_1_System_IDisposable_Dispose_m50DF49C25DC004C9A72CA77FDF34C56C85F6A63D_gshared (U3CGetJsonRoutineU3Ed__12_1_t61C16AE22B1F65A67EE4D0E7A82CD3FFBAAABEFF* __this, const RuntimeMethod* method) 
+IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void U3CGetJsonRoutineU3Ed__13_1_System_IDisposable_Dispose_m4F805CE44CC3E29F90B075617CF914837A2E1D8E_gshared (U3CGetJsonRoutineU3Ed__13_1_tE47388DB1E0EB8E99581101570D5ED1D51AFE33A* __this, const RuntimeMethod* method) 
 {
 	int32_t V_0 = 0;
 	{
@@ -21171,7 +21187,7 @@ IL_0010:
 
 FINALLY_0013:
 			{
-				U3CGetJsonRoutineU3Ed__12_1_U3CU3Em__Finally1_mBFD4030F8329D59CCA48965CC53D163703716FF5(__this, il2cpp_rgctx_method(method->klass->rgctx_data, 1));
+				U3CGetJsonRoutineU3Ed__13_1_U3CU3Em__Finally1_m13CA629E1775F1AEAE471B0121381B37297EF456(__this, il2cpp_rgctx_method(method->klass->rgctx_data, 1));
 				return;
 			}
 		});
@@ -21190,7 +21206,7 @@ IL_001a:
 		return;
 	}
 }
-IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR bool U3CGetJsonRoutineU3Ed__12_1_MoveNext_m1A2601E6D79BDCEA2215131949D771C0E66EC3D5_gshared (U3CGetJsonRoutineU3Ed__12_1_t61C16AE22B1F65A67EE4D0E7A82CD3FFBAAABEFF* __this, const RuntimeMethod* method) 
+IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR bool U3CGetJsonRoutineU3Ed__13_1_MoveNext_mBE4916D43C73F2AC62D96AD4CA0FB1C442CEA1FF_gshared (U3CGetJsonRoutineU3Ed__13_1_tE47388DB1E0EB8E99581101570D5ED1D51AFE33A* __this, const RuntimeMethod* method) 
 {
 	static bool s_Il2CppMethodInitialized;
 	if (!s_Il2CppMethodInitialized)
@@ -21232,7 +21248,7 @@ IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR bool U3CGetJsonRoutineU3Ed__12_1_MoveNext_m1A
 
 FAULT_0197:
 			{
-				U3CGetJsonRoutineU3Ed__12_1_System_IDisposable_Dispose_m50DF49C25DC004C9A72CA77FDF34C56C85F6A63D(__this, il2cpp_rgctx_method(method->klass->rgctx_data, 6));
+				U3CGetJsonRoutineU3Ed__13_1_System_IDisposable_Dispose_m4F805CE44CC3E29F90B075617CF914837A2E1D8E(__this, il2cpp_rgctx_method(method->klass->rgctx_data, 6));
 				return;
 			}
 		});
@@ -21501,13 +21517,13 @@ IL_017a_1:
 
 IL_017c_1:
 			{
-				U3CGetJsonRoutineU3Ed__12_1_U3CU3Em__Finally1_mBFD4030F8329D59CCA48965CC53D163703716FF5(__this, il2cpp_rgctx_method(method->klass->rgctx_data, 1));
+				U3CGetJsonRoutineU3Ed__13_1_U3CU3Em__Finally1_m13CA629E1775F1AEAE471B0121381B37297EF456(__this, il2cpp_rgctx_method(method->klass->rgctx_data, 1));
 				goto IL_018c_1;
 			}
 
 IL_0184_1:
 			{
-				U3CGetJsonRoutineU3Ed__12_1_U3CU3Em__Finally1_mBFD4030F8329D59CCA48965CC53D163703716FF5(__this, il2cpp_rgctx_method(method->klass->rgctx_data, 1));
+				U3CGetJsonRoutineU3Ed__13_1_U3CU3Em__Finally1_m13CA629E1775F1AEAE471B0121381B37297EF456(__this, il2cpp_rgctx_method(method->klass->rgctx_data, 1));
 				goto IL_019e;
 			}
 
@@ -21531,7 +21547,7 @@ IL_019e:
 		return L_44;
 	}
 }
-IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void U3CGetJsonRoutineU3Ed__12_1_U3CU3Em__Finally1_mBFD4030F8329D59CCA48965CC53D163703716FF5_gshared (U3CGetJsonRoutineU3Ed__12_1_t61C16AE22B1F65A67EE4D0E7A82CD3FFBAAABEFF* __this, const RuntimeMethod* method) 
+IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void U3CGetJsonRoutineU3Ed__13_1_U3CU3Em__Finally1_m13CA629E1775F1AEAE471B0121381B37297EF456_gshared (U3CGetJsonRoutineU3Ed__13_1_tE47388DB1E0EB8E99581101570D5ED1D51AFE33A* __this, const RuntimeMethod* method) 
 {
 	static bool s_Il2CppMethodInitialized;
 	if (!s_Il2CppMethodInitialized)
@@ -21558,14 +21574,14 @@ IL_001a:
 		return;
 	}
 }
-IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR RuntimeObject* U3CGetJsonRoutineU3Ed__12_1_System_Collections_Generic_IEnumeratorU3CSystem_ObjectU3E_get_Current_mD72D02B9E68BCFDE91C5BFE1F3905B34EE29C618_gshared (U3CGetJsonRoutineU3Ed__12_1_t61C16AE22B1F65A67EE4D0E7A82CD3FFBAAABEFF* __this, const RuntimeMethod* method) 
+IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR RuntimeObject* U3CGetJsonRoutineU3Ed__13_1_System_Collections_Generic_IEnumeratorU3CSystem_ObjectU3E_get_Current_mCA5282B26C249F850C4FB0E2EA29EE78ED133DE3_gshared (U3CGetJsonRoutineU3Ed__13_1_tE47388DB1E0EB8E99581101570D5ED1D51AFE33A* __this, const RuntimeMethod* method) 
 {
 	{
 		RuntimeObject* L_0 = __this->___U3CU3E2__current;
 		return L_0;
 	}
 }
-IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void U3CGetJsonRoutineU3Ed__12_1_System_Collections_IEnumerator_Reset_m6093B79E08B5B10286778276B449C416F0037208_gshared (U3CGetJsonRoutineU3Ed__12_1_t61C16AE22B1F65A67EE4D0E7A82CD3FFBAAABEFF* __this, const RuntimeMethod* method) 
+IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void U3CGetJsonRoutineU3Ed__13_1_System_Collections_IEnumerator_Reset_mD7FA3D693A94760C75D3C38C3EC691BEBA764DCB_gshared (U3CGetJsonRoutineU3Ed__13_1_tE47388DB1E0EB8E99581101570D5ED1D51AFE33A* __this, const RuntimeMethod* method) 
 {
 	{
 		NotSupportedException_t1429765983D409BD2986508963C98D214E4EBF4A* L_0 = (NotSupportedException_t1429765983D409BD2986508963C98D214E4EBF4A*)il2cpp_codegen_object_new(((RuntimeClass*)il2cpp_codegen_initialize_runtime_metadata_inline((uintptr_t*)&NotSupportedException_t1429765983D409BD2986508963C98D214E4EBF4A_il2cpp_TypeInfo_var)));
@@ -21573,7 +21589,7 @@ IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void U3CGetJsonRoutineU3Ed__12_1_System_Colle
 		IL2CPP_RAISE_MANAGED_EXCEPTION(L_0, method);
 	}
 }
-IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR RuntimeObject* U3CGetJsonRoutineU3Ed__12_1_System_Collections_IEnumerator_get_Current_m1B900896C25E15F6BF628FB192CF6F03B10CA3EB_gshared (U3CGetJsonRoutineU3Ed__12_1_t61C16AE22B1F65A67EE4D0E7A82CD3FFBAAABEFF* __this, const RuntimeMethod* method) 
+IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR RuntimeObject* U3CGetJsonRoutineU3Ed__13_1_System_Collections_IEnumerator_get_Current_mF74A3E838B2BD28B222EF7E1F6939A3966D76944_gshared (U3CGetJsonRoutineU3Ed__13_1_tE47388DB1E0EB8E99581101570D5ED1D51AFE33A* __this, const RuntimeMethod* method) 
 {
 	{
 		RuntimeObject* L_0 = __this->___U3CU3E2__current;
@@ -22077,7 +22093,7 @@ IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR RuntimeObject* U3CGetPropertiesEnumerableU3Ed
 #pragma clang diagnostic ignored "-Winvalid-offsetof"
 #pragma clang diagnostic ignored "-Wunused-variable"
 #endif
-IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void U3CPostJsonRoutineU3Ed__13_1__ctor_m5832FA40C09ADE4331412B8B737660CC43F1978A_gshared (U3CPostJsonRoutineU3Ed__13_1_tA99947B0337A3F9ACF5BA154A0DA46E834481F5A* __this, int32_t ___0_U3CU3E1__state, const RuntimeMethod* method) 
+IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void U3CPostJsonRoutineU3Ed__14_1__ctor_m9EC91DDD8360A78D3F9FE4EBAF81E16029188FC2_gshared (U3CPostJsonRoutineU3Ed__14_1_t9157F052E8F5637FDF9D09252D12BA7B0C41BBA2* __this, int32_t ___0_U3CU3E1__state, const RuntimeMethod* method) 
 {
 	{
 		Object__ctor_mE837C6B9FA8C6D5D109F4B2EC885D79919AC0EA2((RuntimeObject*)__this, NULL);
@@ -22086,7 +22102,7 @@ IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void U3CPostJsonRoutineU3Ed__13_1__ctor_m5832
 		return;
 	}
 }
-IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void U3CPostJsonRoutineU3Ed__13_1_System_IDisposable_Dispose_m12E236A38BCF9F3BA5FA721EE497096F1958ECE3_gshared (U3CPostJsonRoutineU3Ed__13_1_tA99947B0337A3F9ACF5BA154A0DA46E834481F5A* __this, const RuntimeMethod* method) 
+IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void U3CPostJsonRoutineU3Ed__14_1_System_IDisposable_Dispose_m0F5601CF4E7E9FE7759DCB4522D6C1FB558FE50A_gshared (U3CPostJsonRoutineU3Ed__14_1_t9157F052E8F5637FDF9D09252D12BA7B0C41BBA2* __this, const RuntimeMethod* method) 
 {
 	int32_t V_0 = 0;
 	{
@@ -22115,7 +22131,7 @@ IL_0010:
 
 FINALLY_0013:
 			{
-				U3CPostJsonRoutineU3Ed__13_1_U3CU3Em__Finally1_m19C1567A2B2AF93BBA4DEBE99D4A21DB99EC689E(__this, il2cpp_rgctx_method(method->klass->rgctx_data, 1));
+				U3CPostJsonRoutineU3Ed__14_1_U3CU3Em__Finally1_mB425DD66E675723FBEC59A80E211AA2A77BE938C(__this, il2cpp_rgctx_method(method->klass->rgctx_data, 1));
 				return;
 			}
 		});
@@ -22134,7 +22150,7 @@ IL_001a:
 		return;
 	}
 }
-IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR bool U3CPostJsonRoutineU3Ed__13_1_MoveNext_mCEDDC70E130E296DF4E11FD804B2C36732DB0872_gshared (U3CPostJsonRoutineU3Ed__13_1_tA99947B0337A3F9ACF5BA154A0DA46E834481F5A* __this, const RuntimeMethod* method) 
+IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR bool U3CPostJsonRoutineU3Ed__14_1_MoveNext_m5DB174BD0B3AFBB86BB90C6E6F4198E23A599795_gshared (U3CPostJsonRoutineU3Ed__14_1_t9157F052E8F5637FDF9D09252D12BA7B0C41BBA2* __this, const RuntimeMethod* method) 
 {
 	static bool s_Il2CppMethodInitialized;
 	if (!s_Il2CppMethodInitialized)
@@ -22183,7 +22199,7 @@ IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR bool U3CPostJsonRoutineU3Ed__13_1_MoveNext_mC
 
 FAULT_01e6:
 			{
-				U3CPostJsonRoutineU3Ed__13_1_System_IDisposable_Dispose_m12E236A38BCF9F3BA5FA721EE497096F1958ECE3(__this, il2cpp_rgctx_method(method->klass->rgctx_data, 6));
+				U3CPostJsonRoutineU3Ed__14_1_System_IDisposable_Dispose_m0F5601CF4E7E9FE7759DCB4522D6C1FB558FE50A(__this, il2cpp_rgctx_method(method->klass->rgctx_data, 6));
 				return;
 			}
 		});
@@ -22473,13 +22489,13 @@ IL_01c9_1:
 
 IL_01cb_1:
 			{
-				U3CPostJsonRoutineU3Ed__13_1_U3CU3Em__Finally1_m19C1567A2B2AF93BBA4DEBE99D4A21DB99EC689E(__this, il2cpp_rgctx_method(method->klass->rgctx_data, 1));
+				U3CPostJsonRoutineU3Ed__14_1_U3CU3Em__Finally1_mB425DD66E675723FBEC59A80E211AA2A77BE938C(__this, il2cpp_rgctx_method(method->klass->rgctx_data, 1));
 				goto IL_01db_1;
 			}
 
 IL_01d3_1:
 			{
-				U3CPostJsonRoutineU3Ed__13_1_U3CU3Em__Finally1_m19C1567A2B2AF93BBA4DEBE99D4A21DB99EC689E(__this, il2cpp_rgctx_method(method->klass->rgctx_data, 1));
+				U3CPostJsonRoutineU3Ed__14_1_U3CU3Em__Finally1_mB425DD66E675723FBEC59A80E211AA2A77BE938C(__this, il2cpp_rgctx_method(method->klass->rgctx_data, 1));
 				goto IL_01ed;
 			}
 
@@ -22503,7 +22519,7 @@ IL_01ed:
 		return L_53;
 	}
 }
-IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void U3CPostJsonRoutineU3Ed__13_1_U3CU3Em__Finally1_m19C1567A2B2AF93BBA4DEBE99D4A21DB99EC689E_gshared (U3CPostJsonRoutineU3Ed__13_1_tA99947B0337A3F9ACF5BA154A0DA46E834481F5A* __this, const RuntimeMethod* method) 
+IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void U3CPostJsonRoutineU3Ed__14_1_U3CU3Em__Finally1_mB425DD66E675723FBEC59A80E211AA2A77BE938C_gshared (U3CPostJsonRoutineU3Ed__14_1_t9157F052E8F5637FDF9D09252D12BA7B0C41BBA2* __this, const RuntimeMethod* method) 
 {
 	static bool s_Il2CppMethodInitialized;
 	if (!s_Il2CppMethodInitialized)
@@ -22530,14 +22546,14 @@ IL_001a:
 		return;
 	}
 }
-IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR RuntimeObject* U3CPostJsonRoutineU3Ed__13_1_System_Collections_Generic_IEnumeratorU3CSystem_ObjectU3E_get_Current_mDE840ABEBD77D4465BDF57C08CE07327E07C4FC9_gshared (U3CPostJsonRoutineU3Ed__13_1_tA99947B0337A3F9ACF5BA154A0DA46E834481F5A* __this, const RuntimeMethod* method) 
+IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR RuntimeObject* U3CPostJsonRoutineU3Ed__14_1_System_Collections_Generic_IEnumeratorU3CSystem_ObjectU3E_get_Current_mA7636207CE26F3A5A15E8F09FF7D652223275F8F_gshared (U3CPostJsonRoutineU3Ed__14_1_t9157F052E8F5637FDF9D09252D12BA7B0C41BBA2* __this, const RuntimeMethod* method) 
 {
 	{
 		RuntimeObject* L_0 = __this->___U3CU3E2__current;
 		return L_0;
 	}
 }
-IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void U3CPostJsonRoutineU3Ed__13_1_System_Collections_IEnumerator_Reset_m2AEA2DF55A349DF7CEB2A6820433739370E1AF07_gshared (U3CPostJsonRoutineU3Ed__13_1_tA99947B0337A3F9ACF5BA154A0DA46E834481F5A* __this, const RuntimeMethod* method) 
+IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void U3CPostJsonRoutineU3Ed__14_1_System_Collections_IEnumerator_Reset_mB85E2FD9B6F3A2E5A39E89F70DC565E5627D2B06_gshared (U3CPostJsonRoutineU3Ed__14_1_t9157F052E8F5637FDF9D09252D12BA7B0C41BBA2* __this, const RuntimeMethod* method) 
 {
 	{
 		NotSupportedException_t1429765983D409BD2986508963C98D214E4EBF4A* L_0 = (NotSupportedException_t1429765983D409BD2986508963C98D214E4EBF4A*)il2cpp_codegen_object_new(((RuntimeClass*)il2cpp_codegen_initialize_runtime_metadata_inline((uintptr_t*)&NotSupportedException_t1429765983D409BD2986508963C98D214E4EBF4A_il2cpp_TypeInfo_var)));
@@ -22545,7 +22561,7 @@ IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void U3CPostJsonRoutineU3Ed__13_1_System_Coll
 		IL2CPP_RAISE_MANAGED_EXCEPTION(L_0, method);
 	}
 }
-IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR RuntimeObject* U3CPostJsonRoutineU3Ed__13_1_System_Collections_IEnumerator_get_Current_m4A7A3E4191F29EB5620015328F8BB787EB45E86B_gshared (U3CPostJsonRoutineU3Ed__13_1_tA99947B0337A3F9ACF5BA154A0DA46E834481F5A* __this, const RuntimeMethod* method) 
+IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR RuntimeObject* U3CPostJsonRoutineU3Ed__14_1_System_Collections_IEnumerator_get_Current_m41A6CA604A1E89421DE780E80D05C25F90A7874D_gshared (U3CPostJsonRoutineU3Ed__14_1_t9157F052E8F5637FDF9D09252D12BA7B0C41BBA2* __this, const RuntimeMethod* method) 
 {
 	{
 		RuntimeObject* L_0 = __this->___U3CU3E2__current;
@@ -28461,6 +28477,68 @@ IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void Action_1_Invoke_m048E1AA7D9775F7754F77E7
 #pragma clang diagnostic ignored "-Winvalid-offsetof"
 #pragma clang diagnostic ignored "-Wunused-variable"
 #endif
+void Action_1_Invoke_m594B78739DCA97C5DE45D20815CE02B7565B0C67_Multicast(Action_1_t71092799124CF78EF43DB21E538B347A55D5680D* __this, SushiVocabItem_t0EDA49C76813111029D7939CF6313B3E46120D94 ___0_obj, const RuntimeMethod* method)
+{
+	il2cpp_array_size_t length = __this->___delegates->max_length;
+	Delegate_t** delegatesToInvoke = reinterpret_cast<Delegate_t**>(__this->___delegates->GetAddressAtUnchecked(0));
+	for (il2cpp_array_size_t i = 0; i < length; i++)
+	{
+		Action_1_t71092799124CF78EF43DB21E538B347A55D5680D* currentDelegate = reinterpret_cast<Action_1_t71092799124CF78EF43DB21E538B347A55D5680D*>(delegatesToInvoke[i]);
+		typedef void (*FunctionPointerType) (RuntimeObject*, SushiVocabItem_t0EDA49C76813111029D7939CF6313B3E46120D94, const RuntimeMethod*);
+		((FunctionPointerType)currentDelegate->___invoke_impl)((Il2CppObject*)currentDelegate->___method_code, ___0_obj, reinterpret_cast<RuntimeMethod*>(currentDelegate->___method));
+	}
+}
+void Action_1_Invoke_m594B78739DCA97C5DE45D20815CE02B7565B0C67_OpenInst(Action_1_t71092799124CF78EF43DB21E538B347A55D5680D* __this, SushiVocabItem_t0EDA49C76813111029D7939CF6313B3E46120D94 ___0_obj, const RuntimeMethod* method)
+{
+	typedef void (*FunctionPointerType) (SushiVocabItem_t0EDA49C76813111029D7939CF6313B3E46120D94, const RuntimeMethod*);
+	((FunctionPointerType)__this->___method_ptr)(___0_obj, method);
+}
+void Action_1_Invoke_m594B78739DCA97C5DE45D20815CE02B7565B0C67_OpenStatic(Action_1_t71092799124CF78EF43DB21E538B347A55D5680D* __this, SushiVocabItem_t0EDA49C76813111029D7939CF6313B3E46120D94 ___0_obj, const RuntimeMethod* method)
+{
+	typedef void (*FunctionPointerType) (SushiVocabItem_t0EDA49C76813111029D7939CF6313B3E46120D94, const RuntimeMethod*);
+	((FunctionPointerType)__this->___method_ptr)(___0_obj, method);
+}
+IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void Action_1__ctor_m2D9417A8EB00B3E5D231D781089F23E258D1CDC5_gshared (Action_1_t71092799124CF78EF43DB21E538B347A55D5680D* __this, RuntimeObject* ___0_object, intptr_t ___1_method, const RuntimeMethod* method) 
+{
+	__this->___method_ptr = (intptr_t)il2cpp_codegen_get_method_pointer((RuntimeMethod*)___1_method);
+	__this->___method = ___1_method;
+	__this->___m_target = ___0_object;
+	Il2CppCodeGenWriteBarrier((void**)(&__this->___m_target), (void*)___0_object);
+	int parameterCount = il2cpp_codegen_method_parameter_count((RuntimeMethod*)___1_method);
+	__this->___method_code = (intptr_t)__this;
+	if (MethodIsStatic((RuntimeMethod*)___1_method))
+	{
+		bool isOpen = parameterCount == 1;
+		if (isOpen)
+			__this->___invoke_impl = (intptr_t)&Action_1_Invoke_m594B78739DCA97C5DE45D20815CE02B7565B0C67_OpenStatic;
+		else
+			{
+				__this->___invoke_impl = __this->___method_ptr;
+				__this->___method_code = (intptr_t)__this->___m_target;
+			}
+	}
+	else
+	{
+		if (___0_object == NULL)
+			il2cpp_codegen_raise_exception(il2cpp_codegen_get_argument_exception(NULL, "Delegate to an instance method cannot have null 'this'."), NULL);
+		__this->___invoke_impl = __this->___method_ptr;
+		__this->___method_code = (intptr_t)__this->___m_target;
+	}
+	__this->___extra_arg = (intptr_t)&Action_1_Invoke_m594B78739DCA97C5DE45D20815CE02B7565B0C67_Multicast;
+}
+IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void Action_1_Invoke_m594B78739DCA97C5DE45D20815CE02B7565B0C67_gshared (Action_1_t71092799124CF78EF43DB21E538B347A55D5680D* __this, SushiVocabItem_t0EDA49C76813111029D7939CF6313B3E46120D94 ___0_obj, const RuntimeMethod* method) 
+{
+	typedef void (*FunctionPointerType) (RuntimeObject*, SushiVocabItem_t0EDA49C76813111029D7939CF6313B3E46120D94, const RuntimeMethod*);
+	((FunctionPointerType)__this->___invoke_impl)((Il2CppObject*)__this->___method_code, ___0_obj, reinterpret_cast<RuntimeMethod*>(__this->___method));
+}
+#ifdef __clang__
+#pragma clang diagnostic pop
+#endif
+#ifdef __clang__
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Winvalid-offsetof"
+#pragma clang diagnostic ignored "-Wunused-variable"
+#endif
 void Action_1_Invoke_m0FDCEBDDF5784A43BCC4633CD1C5DA8EF396DBD5_Multicast(Action_1_t42ADFE3801D27254F622BE4C06E4F1091DE42AFA* __this, TimeValue_t45AE43B219493F9459363F32C79E8986B5F82E0E ___0_obj, const RuntimeMethod* method)
 {
 	il2cpp_array_size_t length = __this->___delegates->max_length;
@@ -29862,68 +29940,6 @@ IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void Action_1__ctor_mAC9140D6BA0E4CEFBC3927B0
 IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void Action_1_Invoke_m004809C725C76F77742BAA055218F5AB11758EF9_gshared (Action_1_t23F178E7964B2C61AD65B85606E089518F02847E* __this, HashPair_t176F7624706A73500F3AB84D61111316D45ECCEC ___0_obj, const RuntimeMethod* method) 
 {
 	typedef void (*FunctionPointerType) (RuntimeObject*, HashPair_t176F7624706A73500F3AB84D61111316D45ECCEC, const RuntimeMethod*);
-	((FunctionPointerType)__this->___invoke_impl)((Il2CppObject*)__this->___method_code, ___0_obj, reinterpret_cast<RuntimeMethod*>(__this->___method));
-}
-#ifdef __clang__
-#pragma clang diagnostic pop
-#endif
-#ifdef __clang__
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Winvalid-offsetof"
-#pragma clang diagnostic ignored "-Wunused-variable"
-#endif
-void Action_1_Invoke_mC0FAF4141B6DA47A9D41EFD1785445B82E730639_Multicast(Action_1_t11A999D1E88B2CD1C76435A0A0BB019F170AA50B* __this, DoublePoint_t934804C749E5C1464C50671424B1A7BB8C598DD1 ___0_obj, const RuntimeMethod* method)
-{
-	il2cpp_array_size_t length = __this->___delegates->max_length;
-	Delegate_t** delegatesToInvoke = reinterpret_cast<Delegate_t**>(__this->___delegates->GetAddressAtUnchecked(0));
-	for (il2cpp_array_size_t i = 0; i < length; i++)
-	{
-		Action_1_t11A999D1E88B2CD1C76435A0A0BB019F170AA50B* currentDelegate = reinterpret_cast<Action_1_t11A999D1E88B2CD1C76435A0A0BB019F170AA50B*>(delegatesToInvoke[i]);
-		typedef void (*FunctionPointerType) (RuntimeObject*, DoublePoint_t934804C749E5C1464C50671424B1A7BB8C598DD1, const RuntimeMethod*);
-		((FunctionPointerType)currentDelegate->___invoke_impl)((Il2CppObject*)currentDelegate->___method_code, ___0_obj, reinterpret_cast<RuntimeMethod*>(currentDelegate->___method));
-	}
-}
-void Action_1_Invoke_mC0FAF4141B6DA47A9D41EFD1785445B82E730639_OpenInst(Action_1_t11A999D1E88B2CD1C76435A0A0BB019F170AA50B* __this, DoublePoint_t934804C749E5C1464C50671424B1A7BB8C598DD1 ___0_obj, const RuntimeMethod* method)
-{
-	typedef void (*FunctionPointerType) (DoublePoint_t934804C749E5C1464C50671424B1A7BB8C598DD1, const RuntimeMethod*);
-	((FunctionPointerType)__this->___method_ptr)(___0_obj, method);
-}
-void Action_1_Invoke_mC0FAF4141B6DA47A9D41EFD1785445B82E730639_OpenStatic(Action_1_t11A999D1E88B2CD1C76435A0A0BB019F170AA50B* __this, DoublePoint_t934804C749E5C1464C50671424B1A7BB8C598DD1 ___0_obj, const RuntimeMethod* method)
-{
-	typedef void (*FunctionPointerType) (DoublePoint_t934804C749E5C1464C50671424B1A7BB8C598DD1, const RuntimeMethod*);
-	((FunctionPointerType)__this->___method_ptr)(___0_obj, method);
-}
-IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void Action_1__ctor_m5B6A788E72575C1184A77668F5F06C23EA1831FB_gshared (Action_1_t11A999D1E88B2CD1C76435A0A0BB019F170AA50B* __this, RuntimeObject* ___0_object, intptr_t ___1_method, const RuntimeMethod* method) 
-{
-	__this->___method_ptr = (intptr_t)il2cpp_codegen_get_method_pointer((RuntimeMethod*)___1_method);
-	__this->___method = ___1_method;
-	__this->___m_target = ___0_object;
-	Il2CppCodeGenWriteBarrier((void**)(&__this->___m_target), (void*)___0_object);
-	int parameterCount = il2cpp_codegen_method_parameter_count((RuntimeMethod*)___1_method);
-	__this->___method_code = (intptr_t)__this;
-	if (MethodIsStatic((RuntimeMethod*)___1_method))
-	{
-		bool isOpen = parameterCount == 1;
-		if (isOpen)
-			__this->___invoke_impl = (intptr_t)&Action_1_Invoke_mC0FAF4141B6DA47A9D41EFD1785445B82E730639_OpenStatic;
-		else
-			{
-				__this->___invoke_impl = __this->___method_ptr;
-				__this->___method_code = (intptr_t)__this->___m_target;
-			}
-	}
-	else
-	{
-		if (___0_object == NULL)
-			il2cpp_codegen_raise_exception(il2cpp_codegen_get_argument_exception(NULL, "Delegate to an instance method cannot have null 'this'."), NULL);
-		__this->___invoke_impl = __this->___method_ptr;
-		__this->___method_code = (intptr_t)__this->___m_target;
-	}
-	__this->___extra_arg = (intptr_t)&Action_1_Invoke_mC0FAF4141B6DA47A9D41EFD1785445B82E730639_Multicast;
-}
-IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR void Action_1_Invoke_mC0FAF4141B6DA47A9D41EFD1785445B82E730639_gshared (Action_1_t11A999D1E88B2CD1C76435A0A0BB019F170AA50B* __this, DoublePoint_t934804C749E5C1464C50671424B1A7BB8C598DD1 ___0_obj, const RuntimeMethod* method) 
-{
-	typedef void (*FunctionPointerType) (RuntimeObject*, DoublePoint_t934804C749E5C1464C50671424B1A7BB8C598DD1, const RuntimeMethod*);
 	((FunctionPointerType)__this->___invoke_impl)((Il2CppObject*)__this->___method_code, ___0_obj, reinterpret_cast<RuntimeMethod*>(__this->___method));
 }
 #ifdef __clang__
