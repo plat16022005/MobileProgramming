@@ -27,6 +27,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.group02.mobile.data.model.alphabet.KanjiCompound
 import com.group02.mobile.data.model.alphabet.KanjiDetail
+import com.group02.mobile.data.model.content.KanjiStrokeData
+import com.group02.mobile.ui.components.JlptBadge
+import com.group02.mobile.ui.components.SentenceWithVocabCard
+import com.group02.mobile.ui.components.StrokeOrderPlayer
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.TtsManager
 import com.group02.mobile.viewmodel.KanjiViewModel
@@ -39,7 +43,8 @@ fun KanjiDetailScreen(
     onNavigateBack: () -> Unit,
     onNavigateToKanji: (String) -> Unit,
     onNavigateToWriting: (kanji: String, level: String?) -> Unit,
-    onNavigateToConfusableDrill: (focusKanji: String, level: String?) -> Unit
+    onNavigateToConfusableDrill: (focusKanji: String, level: String?) -> Unit,
+    onNavigateToWord: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val kanjiDetail by viewModel.kanjiDetail.collectAsState()
@@ -164,6 +169,28 @@ fun KanjiDetailScreen(
                                             )
                                         }
                                     }
+                                    detail.kanjiSet?.let { kSet ->
+                                        val setLabel = when (kSet) {
+                                            "joyo" -> "Jōyō"
+                                            "jinmeiyo" -> "Jinmeiyō"
+                                            else -> null
+                                        }
+                                        if (setLabel != null) {
+                                            Surface(
+                                                shape = RoundedCornerShape(8.dp),
+                                                color = GoldAccent.copy(alpha = 0.16f),
+                                                border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.5f))
+                                            ) {
+                                                Text(
+                                                    text = setLabel,
+                                                    color = GoldAccent,
+                                                    fontSize = 12.sp,
+                                                    fontWeight = FontWeight.Medium,
+                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
                                 IconButton(
                                     onClick = {
@@ -274,6 +301,59 @@ fun KanjiDetailScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
+                    if (detail.onReadings.isNotEmpty() || detail.kunReadings.isNotEmpty() || detail.nanori.isNotEmpty()) {
+                        Card(
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = InkDark),
+                            border = BorderStroke(1.dp, CardBorder),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Text(
+                                    text = "Âm đọc (On / Kun)",
+                                    color = GoldAccent,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = NotoSansJP
+                                )
+                                if (detail.onReadings.isNotEmpty()) {
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    KanjiReadingChipsRow(
+                                        title = "Âm On (Onyomi)",
+                                        readings = detail.onReadings,
+                                        accentColor = NihonRedLight,
+                                        onClickReading = { reading ->
+                                            TtsManager.speak(context, reading.replace(".", "").replace("-", ""), "")
+                                        }
+                                    )
+                                }
+                                if (detail.kunReadings.isNotEmpty()) {
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    KanjiReadingChipsRow(
+                                        title = "Âm Kun (Kunyomi)",
+                                        readings = detail.kunReadings,
+                                        accentColor = SakuraPink,
+                                        onClickReading = { reading ->
+                                            TtsManager.speak(context, reading.replace(".", "").replace("-", ""), "")
+                                        }
+                                    )
+                                }
+                                if (detail.nanori.isNotEmpty()) {
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    KanjiReadingChipsRow(
+                                        title = "Âm tên riêng (Nanori)",
+                                        readings = detail.nanori.take(8),
+                                        accentColor = null,
+                                        onClickReading = { reading ->
+                                            TtsManager.speak(context, reading.replace(".", "").replace("-", ""), "")
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(14.dp))
+                    }
+
                     if (detail.radicals.isNotEmpty() || detail.mnemonic.isNotBlank()) {
                         Card(
                             shape = RoundedCornerShape(16.dp),
@@ -345,40 +425,74 @@ fun KanjiDetailScreen(
                         Spacer(modifier = Modifier.height(14.dp))
                     }
 
-                    Card(
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = InkDark),
-                        border = BorderStroke(1.dp, CardBorder),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Text(
-                                text = "Từ ghép thực tế (chạm để nghe)",
-                                color = GoldAccent,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = NotoSansJP
+                    if (detail.strokePaths.isNotEmpty()) {
+                        StrokeOrderPlayer(
+                            strokeData = KanjiStrokeData(
+                                character = detail.kanji,
+                                strokeCount = detail.strokePaths.size,
+                                paths = detail.strokePaths
                             )
-                            Spacer(modifier = Modifier.height(10.dp))
+                        )
+                        Spacer(modifier = Modifier.height(14.dp))
+                    }
 
-                            if (detail.compounds.isNotEmpty()) {
+                    if (detail.compounds.isNotEmpty()) {
+                        Card(
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = InkDark),
+                            border = BorderStroke(1.dp, CardBorder),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Text(
+                                    text = "Từ ghép thực tế (chạm để nghe)",
+                                    color = GoldAccent,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = NotoSansJP
+                                )
+                                Spacer(modifier = Modifier.height(10.dp))
+
                                 detail.compounds.forEachIndexed { idx, comp ->
                                     CompoundWordRow(
                                         compound = comp,
-                                        onPlay = { TtsManager.speak(context, comp.word, comp.reading) }
+                                        onPlay = { TtsManager.speak(context, comp.word, comp.reading) },
+                                        onOpenWord = if (comp.wordId.isNotBlank()) {
+                                            { onNavigateToWord(comp.wordId) }
+                                        } else null
                                     )
                                     if (idx < detail.compounds.lastIndex) {
                                         Spacer(modifier = Modifier.height(8.dp))
                                     }
                                 }
-                                Spacer(modifier = Modifier.height(12.dp))
                             }
+                        }
+                    }
 
-                            KanjiReadingChipsRow(title = "Âm Kun", readings = detail.kunReadings)
-                            if (detail.kunReadings.isNotEmpty() && detail.onReadings.isNotEmpty()) {
-                                Spacer(modifier = Modifier.height(8.dp))
+                    if (detail.sentences.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Card(
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = InkDark),
+                            border = BorderStroke(1.dp, CardBorder),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(
+                                    text = "Câu ví dụ chứa ${detail.kanji} (${detail.sentences.size})",
+                                    color = SakuraPink,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = NotoSansJP
+                                )
+                                detail.sentences.forEach { s ->
+                                    SentenceWithVocabCard(
+                                        sentence = s,
+                                        onSpeak = { TtsManager.speak(context, s.japanese, "") },
+                                        onWordClick = onNavigateToWord
+                                    )
+                                }
                             }
-                            KanjiReadingChipsRow(title = "Âm On", readings = detail.onReadings)
                         }
                     }
 
@@ -502,7 +616,8 @@ fun KanjiDetailScreen(
 @Composable
 private fun CompoundWordRow(
     compound: KanjiCompound,
-    onPlay: () -> Unit
+    onPlay: () -> Unit,
+    onOpenWord: (() -> Unit)? = null
 ) {
     Surface(
         shape = RoundedCornerShape(12.dp),
@@ -510,7 +625,7 @@ private fun CompoundWordRow(
         border = BorderStroke(1.dp, CardBorder),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onPlay() }
+            .clickable { onOpenWord?.invoke() ?: onPlay() }
     ) {
         Row(
             modifier = Modifier
@@ -520,7 +635,10 @@ private fun CompoundWordRow(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Text(
                         text = compound.word,
                         color = TextPrimary,
@@ -528,13 +646,13 @@ private fun CompoundWordRow(
                         fontWeight = FontWeight.Bold,
                         fontFamily = NotoSansJP
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = compound.reading,
                         color = SakuraPink,
                         fontSize = 14.sp,
                         fontFamily = NotoSansJP
                     )
+                    compound.jlpt?.let { JlptBadge(it) }
                 }
                 Text(
                     text = compound.meaning,
@@ -543,24 +661,31 @@ private fun CompoundWordRow(
                     fontFamily = NotoSansJP
                 )
             }
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                contentDescription = "Nghe từ ghép",
-                tint = GoldAccent,
-                modifier = Modifier.size(20.dp)
-            )
+            IconButton(onClick = onPlay) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                    contentDescription = "Nghe từ ghép",
+                    tint = GoldAccent,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
         }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun KanjiReadingChipsRow(title: String, readings: List<String>) {
+private fun KanjiReadingChipsRow(
+    title: String,
+    readings: List<String>,
+    accentColor: androidx.compose.ui.graphics.Color? = null,
+    onClickReading: ((String) -> Unit)? = null
+) {
     if (readings.isEmpty()) return
     Column {
         Text(
             text = title,
-            color = TextSecondary,
+            color = accentColor ?: TextSecondary,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = NotoSansJP
@@ -573,7 +698,11 @@ private fun KanjiReadingChipsRow(title: String, readings: List<String>) {
             readings.forEach { reading ->
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = InkLight
+                    color = accentColor?.copy(alpha = 0.14f) ?: InkLight,
+                    border = accentColor?.let { BorderStroke(1.dp, it.copy(alpha = 0.45f)) },
+                    modifier = if (onClickReading != null) {
+                        Modifier.clickable { onClickReading(reading) }
+                    } else Modifier
                 ) {
                     Text(
                         text = reading,

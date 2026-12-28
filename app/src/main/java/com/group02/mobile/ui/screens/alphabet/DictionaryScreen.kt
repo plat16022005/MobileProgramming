@@ -1,10 +1,13 @@
 package com.group02.mobile.ui.screens.alphabet
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -29,9 +32,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.group02.mobile.ui.components.JlptBadge
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.viewmodel.DictionaryViewModel
 import com.group02.mobile.viewmodel.FilterType
+import com.group02.mobile.viewmodel.WordCategoryFilter
 import com.group02.mobile.utils.TtsManager
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -39,7 +44,8 @@ import com.group02.mobile.utils.TtsManager
 fun DictionaryScreen(
     viewModel: DictionaryViewModel,
     onNavigateBack: () -> Unit,
-    onNavigateToMyVocabulary: () -> Unit
+    onNavigateToMyVocabulary: () -> Unit,
+    onWordClick: (String) -> Unit = {}
 ) {
     val words by viewModel.words.collectAsState()
     val currentLevel by viewModel.currentLevel.collectAsState()
@@ -49,6 +55,7 @@ fun DictionaryScreen(
     val searchQuery by viewModel.searchQuery.collectAsState()
     val isSearching by viewModel.isSearching.collectAsState()
     val filterType by viewModel.filterType.collectAsState()
+    val categoryFilter by viewModel.categoryFilter.collectAsState()
     val context = LocalContext.current
     val listState = rememberLazyListState()
 
@@ -67,13 +74,16 @@ fun DictionaryScreen(
         ) {
             CenterAlignedTopAppBar(
                 title = {
-                    Text(
-                        text = if (searchQuery.isEmpty()) "Từ Điển ($currentLevel)" else "Tìm kiếm",
-                        fontFamily = NotoSansJP,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
-                        fontSize = 20.sp
-                    )
+                        Text(
+                            text = if (searchQuery.isEmpty()) {
+                                val lvlLabel = if (currentLevel == "ALL") "Tất cả" else currentLevel
+                                "Từ Điển ($lvlLabel)"
+                            } else "Tìm kiếm",
+                            fontFamily = NotoSansJP,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary,
+                            fontSize = 20.sp
+                        )
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
@@ -107,7 +117,7 @@ fun DictionaryScreen(
                             ) {
                                 viewModel.levels.forEach { level ->
                                     DropdownMenuItem(
-                                        text = { Text(level, color = TextPrimary) },
+                                        text = { Text(if (level == "ALL") "Tất cả (23k)" else level, color = TextPrimary) },
                                         onClick = {
                                             viewModel.setLevel(level)
                                             expanded = false
@@ -233,6 +243,38 @@ fun DictionaryScreen(
                 )
             }
 
+            // Category Filters (from word POS / common / ateji)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                WordCategoryFilter.entries.forEach { cat ->
+                    val selected = categoryFilter == cat
+                    FilterChip(
+                        selected = selected,
+                        onClick = { viewModel.setCategoryFilter(cat) },
+                        label = { Text(cat.label, fontSize = 11.sp) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = GoldAccent,
+                            selectedLabelColor = InkDark,
+                            containerColor = InkDark,
+                            labelColor = TextSecondary
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            borderColor = CardBorder,
+                            selectedBorderColor = GoldAccent,
+                            borderWidth = 1.dp,
+                            selectedBorderWidth = 1.dp,
+                            enabled = true,
+                            selected = selected
+                        )
+                    )
+                }
+            }
+
             if (error != null && words.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(text = "Lỗi: $error", color = NihonRedLight)
@@ -270,7 +312,11 @@ fun DictionaryScreen(
                         Card(
                             shape = RoundedCornerShape(12.dp),
                             colors = CardDefaults.cardColors(containerColor = InkDark),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    if (wordItem.vocabId.isNotEmpty()) onWordClick(wordItem.vocabId)
+                                }
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
                                 Row(
@@ -278,15 +324,49 @@ fun DictionaryScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Column {
-                                        val displayWord = if (wordItem.word.isNotEmpty()) wordItem.word else wordItem.hiragana
-                                        Text(
-                                            text = displayWord,
-                                            fontSize = 28.sp,
-                                            color = TextPrimary,
-                                            fontFamily = NotoSansJP,
-                                            fontWeight = FontWeight.Bold
-                                        )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            val displayWord = if (wordItem.word.isNotEmpty()) wordItem.word else wordItem.hiragana
+                                            Text(
+                                                text = displayWord,
+                                                fontSize = 26.sp,
+                                                color = TextPrimary,
+                                                fontFamily = NotoSansJP,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            wordItem.jlpt?.let { JlptBadge(it) }
+                                            if (wordItem.isAteji) {
+                                                Surface(
+                                                    shape = RoundedCornerShape(6.dp),
+                                                    color = NihonRedLight.copy(alpha = 0.18f)
+                                                ) {
+                                                    Text(
+                                                        text = "Ateji",
+                                                        color = NihonRedLight,
+                                                        fontSize = 10.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                                                    )
+                                                }
+                                            }
+                                            wordItem.pitch?.badgeText()?.takeIf { it.isNotEmpty() }?.let { badge ->
+                                                Surface(
+                                                    shape = RoundedCornerShape(6.dp),
+                                                    color = GoldAccent.copy(alpha = 0.16f)
+                                                ) {
+                                                    Text(
+                                                        text = badge,
+                                                        color = GoldAccent,
+                                                        fontSize = 11.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
                                         if (wordItem.hiragana.isNotEmpty() && wordItem.hiragana != wordItem.word) {
                                             Text(
                                                 text = wordItem.hiragana,
@@ -344,9 +424,10 @@ fun DictionaryScreen(
                                 
                                 Text(
                                     text = wordItem.meanings,
-                                    fontSize = 16.sp,
+                                    fontSize = 15.sp,
                                     color = TextSecondary,
-                                    fontFamily = NotoSansJP
+                                    fontFamily = NotoSansJP,
+                                    maxLines = 3
                                 )
                             }
                         }

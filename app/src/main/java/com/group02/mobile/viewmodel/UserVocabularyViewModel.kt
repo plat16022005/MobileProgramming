@@ -128,13 +128,13 @@ class UserVocabularyViewModel(
                     if (result.isSuccess) {
                         _uiState.value = UiState.Success
                     } else {
-                        _uiState.value = UiState.Error(result.exceptionOrNull()?.message ?: "Error importing CSV")
+                        _uiState.value = UiState.Error(result.exceptionOrNull()?.message ?: "Không thể nhập tệp từ vựng")
                     }
                 } else {
                     _uiState.value = UiState.Error("Could not open file")
                 }
             } catch (e: Exception) {
-                _uiState.value = UiState.Error(e.message ?: "Error importing CSV")
+                _uiState.value = UiState.Error(e.message ?: "Không thể nhập tệp từ vựng")
             }
         }
     }
@@ -164,7 +164,7 @@ class UserVocabularyViewModel(
                 // Since we might not have FileProvider configured, let's just use Intent.ACTION_SEND with text.
                 // Alternatively, we can use ACTION_CREATE_DOCUMENT to let the user save it anywhere.
             } catch (e: Exception) {
-                _uiState.value = UiState.Error(e.message ?: "Error exporting CSV")
+                _uiState.value = UiState.Error(e.message ?: "Không thể xuất danh sách từ vựng")
             }
         }
     }

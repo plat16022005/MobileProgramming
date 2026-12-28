@@ -29,6 +29,20 @@ sealed class AuthScreen(val route: String) {
     object Dictionary : AuthScreen("dictionary?level={level}") {
         fun createRoute(level: String? = null) = "dictionary?level=${level ?: ""}"
     }
+    object WordDetail : AuthScreen("word_detail/{wordId}") {
+        fun createRoute(wordId: String) = "word_detail/${java.net.URLEncoder.encode(wordId, "UTF-8")}"
+    }
+    object Curriculum : AuthScreen("curriculum")
+    object LessonDetail : AuthScreen("lesson_detail/{lessonId}") {
+        fun createRoute(lessonId: String) = "lesson_detail/$lessonId"
+    }
+    object UnitTest : AuthScreen("unit_test/{unitId}") {
+        fun createRoute(unitId: String) = "unit_test/$unitId"
+    }
+    object RadicalExplorer : AuthScreen("radical_explorer")
+    object CounterWords : AuthScreen("counter_words")
+    object Expressions : AuthScreen("expressions")
+    object Ateji : AuthScreen("ateji")
     object Review : AuthScreen("review")
     object DailyLesson : AuthScreen("daily_lesson")
     object GrammarList : AuthScreen("grammar_list")
@@ -44,6 +58,9 @@ sealed class AuthScreen(val route: String) {
         fun createRoute(vocabularyId: String?) = "add_edit_vocabulary?vocabularyId=${vocabularyId ?: ""}"
     }
     object CustomPracticeSetup : AuthScreen("custom_practice_setup")
+    object SmartPractice : AuthScreen("smart_practice/{mode}/{level}/{count}") {
+        fun createRoute(mode: String, level: String, count: Int) = "smart_practice/$mode/$level/$count"
+    }
     object ReadingPractice : AuthScreen("reading_practice")
     object Dashboard : AuthScreen("dashboard")
     object Translation : AuthScreen("translation")

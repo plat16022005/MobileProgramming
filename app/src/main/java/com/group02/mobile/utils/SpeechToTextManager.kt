@@ -81,7 +81,7 @@ class SpeechToTextManager(private val context: Context) {
         SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Thiếu quyền ghi âm"
         SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Hết thời gian mạng"
         SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "Mic đang bận"
-        SpeechRecognizer.ERROR_SERVER -> "Lỗi server"
+        SpeechRecognizer.ERROR_SERVER -> "Lỗi kết nối hệ thống"
         else -> "Lỗi không xác định ($code)"
     }
 }

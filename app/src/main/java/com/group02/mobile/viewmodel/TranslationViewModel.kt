@@ -99,7 +99,7 @@ class TranslationViewModel : ViewModel() {
             if (status == 200) {
                 json.getJSONObject("responseData").getString("translatedText")
             } else {
-                throw Exception("API trả về lỗi: $status")
+                throw Exception("Không thể dịch lúc này (mã $status)")
             }
         }
     

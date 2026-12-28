@@ -12,15 +12,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.group02.mobile.data.model.alphabet.KanaRow
 import com.group02.mobile.data.model.alphabet.KanaType
+import com.group02.mobile.data.model.content.KanaDbInfo
+import com.group02.mobile.data.repository.ContentRepository
 import com.group02.mobile.data.repository.KanaRepository
 import com.group02.mobile.ui.theme.*
 
@@ -37,6 +40,11 @@ fun KanaRowDetailScreen(
     onNavigateToChallenge: () -> Unit
 ) {
     val row = KanaRepository.getRowById(rowId) ?: return
+    val context = LocalContext.current
+    var kanaDbMap by remember { mutableStateOf<Map<String, KanaDbInfo>>(emptyMap()) }
+    LaunchedEffect(Unit) {
+        kanaDbMap = runCatching { ContentRepository(context).getKanaInfoMap() }.getOrDefault(emptyMap())
+    }
 
     Box(
         modifier = Modifier
@@ -87,6 +95,8 @@ fun KanaRowDetailScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     items(row.characters) { char ->
+                        val displayChar = KanaRepository.getCharacterDisplay(char, kanaType)
+                        val dbInfo = kanaDbMap[displayChar]
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier
@@ -95,7 +105,7 @@ fun KanaRowDetailScreen(
                                 .padding(8.dp)
                         ) {
                             Text(
-                                text = KanaRepository.getCharacterDisplay(char, kanaType),
+                                text = displayChar,
                                 fontSize = 24.sp,
                                 color = SakuraPink,
                                 fontFamily = NotoSansJP,
@@ -107,6 +117,22 @@ fun KanaRowDetailScreen(
                                     fontSize = 12.sp,
                                     color = TextSecondary,
                                     fontFamily = NotoSansJP
+                                )
+                            }
+                            if (dbInfo != null && dbInfo.strokeCount != null && dbInfo.strokeCount > 0) {
+                                Text(
+                                    text = "${dbInfo.strokeCount} nét",
+                                    fontSize = 10.sp,
+                                    color = GoldAccent,
+                                    fontFamily = NotoSansJP
+                                )
+                            }
+                            if (dbInfo != null && dbInfo.romajiAlt.isNotEmpty()) {
+                                Text(
+                                    text = dbInfo.romajiAlt.joinToString("/"),
+                                    fontSize = 9.sp,
+                                    color = TextHint,
+                                    maxLines = 1
                                 )
                             }
                         }

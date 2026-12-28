@@ -42,7 +42,17 @@ import com.group02.mobile.viewmodel.UserVocabularyViewModelFactory
 import com.group02.mobile.viewmodel.CustomPracticeViewModel
 import com.group02.mobile.viewmodel.CustomPracticeViewModelFactory
 import com.group02.mobile.viewmodel.SharedPracticeViewModel
+import com.group02.mobile.ui.screens.curriculum.CurriculumScreen
+import com.group02.mobile.ui.screens.curriculum.LessonDetailScreen
+import com.group02.mobile.ui.screens.curriculum.UnitTestScreen
+import com.group02.mobile.ui.screens.reference.AtejiScreen
+import com.group02.mobile.ui.screens.reference.CounterWordsScreen
+import com.group02.mobile.ui.screens.reference.ExpressionsScreen
+import com.group02.mobile.ui.screens.reference.RadicalExplorerScreen
+import com.group02.mobile.ui.screens.practice.SmartPracticeScreen
+import com.group02.mobile.viewmodel.CurriculumViewModel
 import com.group02.mobile.viewmodel.DashboardViewModel
+import com.group02.mobile.viewmodel.ReferenceViewModel
 import android.app.Application
 import androidx.compose.ui.platform.LocalContext
 
@@ -79,6 +89,8 @@ fun AuthNavGraph() {
     val notificationViewModel : NotificationViewModel = viewModel()
     val grammarViewModel: GrammarViewModel = viewModel()
     val aiChatViewModel: AiChatViewModel = viewModel()
+    val curriculumViewModel: CurriculumViewModel = viewModel()
+    val referenceViewModel: ReferenceViewModel = viewModel()
     
     // Shared Practice ViewModel at NavGraph scope
     val sharedPracticeViewModel: SharedPracticeViewModel = viewModel()
@@ -97,11 +109,13 @@ fun AuthNavGraph() {
         if (authUiState.isLoggedIn && uid != null) {
             dictionaryViewModel.bindToUser(uid)
             kanjiViewModel.bindToUser(uid)
+            curriculumViewModel.bindToUser(uid)
             reviewViewModel.startLearnedWordsSync()
             userVocabularyRepository.syncFromFirestore()
         } else {
             dictionaryViewModel.clearUserSession()
             kanjiViewModel.clearUserSession()
+            curriculumViewModel.clearUserSession()
             reviewViewModel.clearUserSession()
         }
     }
@@ -258,6 +272,10 @@ fun AuthNavGraph() {
             enterTransition = { fadeIn(animationSpec = tween(500)) },
             exitTransition = { fadeOut(animationSpec = tween(300)) }
         ) {
+            val completedLessonIds by curriculumViewModel.completedLessonIds.collectAsState()
+            val curriculumUnits by curriculumViewModel.units.collectAsState()
+            val totalLessonsCount = curriculumUnits.sumOf { it.lessons.size }.takeIf { it > 0 } ?: 64
+
             MainScreen(
                 authViewModel = authViewModel,
                 reviewViewModel = reviewViewModel,
@@ -311,6 +329,8 @@ fun AuthNavGraph() {
                 },
                 onSignOut = {
                     dictionaryViewModel.clearUserSession()
+                    kanjiViewModel.clearUserSession()
+                    curriculumViewModel.clearUserSession()
                     reviewViewModel.clearUserSession()
                     scope.launch {
                         userVocabularyRepository.clearLocalData()
@@ -319,6 +339,29 @@ fun AuthNavGraph() {
                             popUpTo(0) { inclusive = true }
                         }
                     }
+                },
+                completedLessonsCount = completedLessonIds.size,
+                totalLessonsCount = totalLessonsCount,
+                onNavigateToCurriculum = {
+                    navController.navigate(AuthScreen.Curriculum.route)
+                },
+                onNavigateToRadicals = {
+                    navController.navigate(AuthScreen.RadicalExplorer.route)
+                },
+                onNavigateToCounters = {
+                    navController.navigate(AuthScreen.CounterWords.route)
+                },
+                onNavigateToExpressions = {
+                    navController.navigate(AuthScreen.Expressions.route)
+                },
+                onNavigateToAteji = {
+                    navController.navigate(AuthScreen.Ateji.route)
+                },
+                onNavigateToSmartPractice = { mode, level, count ->
+                    navController.navigate(AuthScreen.SmartPractice.createRoute(mode, level, count))
+                },
+                onNavigateToKanjiPractice = {
+                    navController.navigate(AuthScreen.KanjiPractice.createRoute(null, KanjiPracticeMode.SRS_FLASHCARD.name))
                 }
             )
         }
@@ -366,7 +409,7 @@ fun AuthNavGraph() {
                 viewModel = grammarViewModel,
                 onNavigateBack = { navController.popBackStack() },
                 onGrammarClick = { grammar ->
-                    navController.navigate(AuthScreen.GrammarDetail.createRoute(grammar.title))
+                    navController.navigate(AuthScreen.GrammarDetail.createRoute(grammar.id.ifBlank { grammar.title }))
                 }
             )
         }
@@ -380,14 +423,28 @@ fun AuthNavGraph() {
             popEnterTransition = { slideInHorizontally(initialOffsetX = { -it }) + fadeIn() },
             popExitTransition = { slideOutHorizontally(targetOffsetX = { it }) + fadeOut() }
         ) { backStackEntry ->
-            val title = java.net.URLDecoder.decode(backStackEntry.arguments?.getString("title") ?: "", "UTF-8")
-            val grammarList by grammarViewModel.grammarList.collectAsState()
-            val grammar = grammarList.find { it.title == title }
+            val key = java.net.URLDecoder.decode(backStackEntry.arguments?.getString("title") ?: "", "UTF-8")
+            LaunchedEffect(key) {
+                grammarViewModel.loadGrammarDetail(key)
+            }
+            val grammar by grammarViewModel.selectedGrammar.collectAsState()
+            val relatedGrammar by grammarViewModel.relatedGrammar.collectAsState()
+            val relatedWords by grammarViewModel.relatedWords.collectAsState()
+            val corpusSentences by grammarViewModel.corpusSentences.collectAsState()
 
             if (grammar != null) {
                 GrammarDetailScreen(
-                    grammar = grammar,
-                    onNavigateBack = { navController.popBackStack() }
+                    grammar = grammar!!,
+                    relatedGrammar = relatedGrammar,
+                    relatedWords = relatedWords,
+                    corpusSentences = corpusSentences,
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToGrammar = { rel ->
+                        navController.navigate(AuthScreen.GrammarDetail.createRoute(rel.id.ifBlank { rel.title }))
+                    },
+                    onNavigateToWord = { wordId ->
+                        navController.navigate(AuthScreen.WordDetail.createRoute(wordId))
+                    }
                 )
             }
         }
@@ -741,6 +798,9 @@ fun AuthNavGraph() {
                     navController.navigate(
                         AuthScreen.KanjiPractice.createRoute(lvl, KanjiPracticeMode.CONFUSABLE_DRILL.name, focus)
                     )
+                },
+                onNavigateToWord = { wordId ->
+                    navController.navigate(AuthScreen.WordDetail.createRoute(wordId))
                 }
             )
         }
@@ -835,6 +895,151 @@ fun AuthNavGraph() {
                 },
                 onNavigateToMyVocabulary = {
                     navController.navigate(AuthScreen.MyVocabulary.route)
+                },
+                onWordClick = { wordId ->
+                    navController.navigate(AuthScreen.WordDetail.createRoute(wordId))
+                }
+            )
+        }
+
+        // ── Word Detail (Rich Offline) ────────────────────────────
+        composable(
+            route = AuthScreen.WordDetail.route,
+            arguments = listOf(navArgument("wordId") { type = NavType.StringType }),
+            enterTransition = { slideInHorizontally(initialOffsetX = { it }) + fadeIn() },
+            exitTransition = { slideOutHorizontally(targetOffsetX = { it }) + fadeOut() }
+        ) { backStackEntry ->
+            val wordId = java.net.URLDecoder.decode(backStackEntry.arguments?.getString("wordId") ?: "", "UTF-8")
+            WordDetailScreen(
+                wordId = wordId,
+                viewModel = dictionaryViewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToKanji = { k ->
+                    navController.navigate(AuthScreen.KanjiDetail.createRoute(k))
+                },
+                onNavigateToWord = { nextWordId ->
+                    navController.navigate(AuthScreen.WordDetail.createRoute(nextWordId))
+                },
+                onNavigateToGrammar = { gid ->
+                    navController.navigate(AuthScreen.GrammarDetail.createRoute(gid))
+                }
+            )
+        }
+
+        // ── N5 Curriculum ─────────────────────────────────────────
+        composable(
+            route = AuthScreen.Curriculum.route,
+            enterTransition = { slideInHorizontally(initialOffsetX = { it }) + fadeIn() },
+            exitTransition = { slideOutHorizontally(targetOffsetX = { -it }) + fadeOut() },
+            popEnterTransition = { slideInHorizontally(initialOffsetX = { -it }) + fadeIn() },
+            popExitTransition = { slideOutHorizontally(targetOffsetX = { it }) + fadeOut() }
+        ) {
+            CurriculumScreen(
+                viewModel = curriculumViewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onLessonClick = { lessonId ->
+                    navController.navigate(AuthScreen.LessonDetail.createRoute(lessonId))
+                },
+                onUnitTestClick = { unitId ->
+                    navController.navigate(AuthScreen.UnitTest.createRoute(unitId))
+                }
+            )
+        }
+
+        // ── Unit Mastery Test ─────────────────────────────────────
+        composable(
+            route = AuthScreen.UnitTest.route,
+            arguments = listOf(navArgument("unitId") { type = NavType.StringType }),
+            enterTransition = { slideInHorizontally(initialOffsetX = { it }) + fadeIn() },
+            exitTransition = { slideOutHorizontally(targetOffsetX = { it }) + fadeOut() }
+        ) { backStackEntry ->
+            val unitId = backStackEntry.arguments?.getString("unitId") ?: ""
+            UnitTestScreen(
+                unitId = unitId,
+                viewModel = curriculumViewModel,
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        // ── Lesson Detail ─────────────────────────────────────────
+        composable(
+            route = AuthScreen.LessonDetail.route,
+            arguments = listOf(navArgument("lessonId") { type = NavType.StringType }),
+            enterTransition = { slideInHorizontally(initialOffsetX = { it }) + fadeIn() },
+            exitTransition = { slideOutHorizontally(targetOffsetX = { -it }) + fadeOut() },
+            popEnterTransition = { slideInHorizontally(initialOffsetX = { -it }) + fadeIn() },
+            popExitTransition = { slideOutHorizontally(targetOffsetX = { it }) + fadeOut() }
+        ) { backStackEntry ->
+            val lessonId = backStackEntry.arguments?.getString("lessonId") ?: ""
+            LessonDetailScreen(
+                lessonId = lessonId,
+                viewModel = curriculumViewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToWord = { wordId ->
+                    navController.navigate(AuthScreen.WordDetail.createRoute(wordId))
+                },
+                onNavigateToKanji = { k ->
+                    navController.navigate(AuthScreen.KanjiDetail.createRoute(k))
+                },
+                onNavigateToGrammar = { gid ->
+                    navController.navigate(AuthScreen.GrammarDetail.createRoute(gid))
+                },
+                onNavigateToKanaHub = { type ->
+                    navController.navigate("kana_row_list/${type.name}")
+                }
+            )
+        }
+
+        // ── Reference Hub Screens ─────────────────────────────────
+        composable(
+            route = AuthScreen.RadicalExplorer.route,
+            enterTransition = { slideInHorizontally(initialOffsetX = { it }) + fadeIn() },
+            exitTransition = { slideOutHorizontally(targetOffsetX = { it }) + fadeOut() }
+        ) {
+            RadicalExplorerScreen(
+                viewModel = referenceViewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onKanjiClick = { k ->
+                    navController.navigate(AuthScreen.KanjiDetail.createRoute(k))
+                }
+            )
+        }
+
+        composable(
+            route = AuthScreen.CounterWords.route,
+            enterTransition = { slideInHorizontally(initialOffsetX = { it }) + fadeIn() },
+            exitTransition = { slideOutHorizontally(targetOffsetX = { it }) + fadeOut() }
+        ) {
+            CounterWordsScreen(
+                viewModel = referenceViewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onWordClick = { wordId ->
+                    navController.navigate(AuthScreen.WordDetail.createRoute(wordId))
+                }
+            )
+        }
+
+        composable(
+            route = AuthScreen.Expressions.route,
+            enterTransition = { slideInHorizontally(initialOffsetX = { it }) + fadeIn() },
+            exitTransition = { slideOutHorizontally(targetOffsetX = { it }) + fadeOut() }
+        ) {
+            ExpressionsScreen(
+                viewModel = referenceViewModel,
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = AuthScreen.Ateji.route,
+            enterTransition = { slideInHorizontally(initialOffsetX = { it }) + fadeIn() },
+            exitTransition = { slideOutHorizontally(targetOffsetX = { it }) + fadeOut() }
+        ) {
+            AtejiScreen(
+                viewModel = referenceViewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onWordClick = { wordId ->
+                    navController.navigate(AuthScreen.WordDetail.createRoute(wordId))
                 }
             )
         }
@@ -884,6 +1089,28 @@ fun AuthNavGraph() {
                 onNavigateBack = {
                     navController.popBackStack()
                 }
+            )
+        }
+
+        // ── Smart Active-Recall Practice ─────────────────────────
+        composable(
+            route = AuthScreen.SmartPractice.route,
+            arguments = listOf(
+                navArgument("mode") { type = NavType.StringType },
+                navArgument("level") { type = NavType.StringType },
+                navArgument("count") { type = NavType.IntType }
+            ),
+            enterTransition = { slideInHorizontally(initialOffsetX = { it }) + fadeIn() },
+            exitTransition = { slideOutHorizontally(targetOffsetX = { it }) + fadeOut() }
+        ) { backStackEntry ->
+            val mode = backStackEntry.arguments?.getString("mode") ?: "MIXED"
+            val level = backStackEntry.arguments?.getString("level") ?: "N5"
+            val count = backStackEntry.arguments?.getInt("count") ?: 10
+            SmartPracticeScreen(
+                modeName = mode,
+                level = level,
+                count = count,
+                onNavigateBack = { navController.popBackStack() }
             )
         }
 

@@ -82,13 +82,13 @@ class CustomPracticeViewModel(
                         _selectedVocabularies.value = currentList
                         _importError.value = null
                     } else {
-                        _importError.value = "No valid vocabulary found in CSV"
+                        _importError.value = "Không tìm thấy từ vựng hợp lệ trong tệp"
                     }
                 } else {
                     _importError.value = "Could not open file"
                 }
             } catch (e: Exception) {
-                _importError.value = e.message ?: "Error importing CSV"
+                _importError.value = e.message ?: "Không thể nhập tệp từ vựng"
             }
         }
     }

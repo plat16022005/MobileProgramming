@@ -1,8 +1,11 @@
 package com.group02.mobile.viewmodel
 
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.group02.mobile.data.model.content.SentenceItem
+import com.group02.mobile.data.model.content.WordSummary
 import com.group02.mobile.data.model.grammar.Grammar
 import com.group02.mobile.data.repository.GrammarRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,7 +16,6 @@ import kotlinx.coroutines.launch
 class GrammarViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = GrammarRepository(application)
 
-    // List of grammar for the currently loaded level (used by GrammarLevelScreen)
     private val _grammarList = MutableStateFlow<List<Grammar>>(emptyList())
     val grammarList: StateFlow<List<Grammar>> = _grammarList.asStateFlow()
 
@@ -23,12 +25,26 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
     private val _selectedLevel = MutableStateFlow("N5")
     val selectedLevel: StateFlow<String> = _selectedLevel.asStateFlow()
 
-    // Count of grammar items per level — shown on the level-picker screen
     private val _grammarCountByLevel = MutableStateFlow<Map<String, Int>>(emptyMap())
     val grammarCountByLevel: StateFlow<Map<String, Int>> = _grammarCountByLevel.asStateFlow()
 
     private val _isCountLoading = MutableStateFlow(true)
     val isCountLoading: StateFlow<Boolean> = _isCountLoading.asStateFlow()
+
+    private val _selectedGrammar = MutableStateFlow<Grammar?>(null)
+    val selectedGrammar: StateFlow<Grammar?> = _selectedGrammar.asStateFlow()
+
+    private val _relatedGrammar = MutableStateFlow<List<Grammar>>(emptyList())
+    val relatedGrammar: StateFlow<List<Grammar>> = _relatedGrammar.asStateFlow()
+
+    private val _relatedWords = MutableStateFlow<List<WordSummary>>(emptyList())
+    val relatedWords: StateFlow<List<WordSummary>> = _relatedWords.asStateFlow()
+
+    private val _corpusSentences = MutableStateFlow<List<SentenceItem>>(emptyList())
+    val corpusSentences: StateFlow<List<SentenceItem>> = _corpusSentences.asStateFlow()
+
+    private val _isDetailLoading = MutableStateFlow(false)
+    val isDetailLoading: StateFlow<Boolean> = _isDetailLoading.asStateFlow()
 
     val levels = listOf("N5", "N4", "N3", "N2", "N1")
 
@@ -36,28 +52,59 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
         loadAllCounts()
     }
 
-    /** Load grammar count for every level in background (used on the home/level picker screen). */
     private fun loadAllCounts() {
         viewModelScope.launch {
             _isCountLoading.value = true
-            val counts = mutableMapOf<String, Int>()
-            for (level in levels) {
-                val list = repository.getGrammarList(level)
-                counts[level] = list.size
+            try {
+                _grammarCountByLevel.value = repository.getGrammarCountsByLevel()
+            } catch (e: Exception) {
+                Log.e("GrammarViewModel", "Failed to load grammar counts", e)
+                _grammarCountByLevel.value = emptyMap()
+            } finally {
+                _isCountLoading.value = false
             }
-            _grammarCountByLevel.value = counts
-            _isCountLoading.value = false
         }
     }
 
-    /** Load the full grammar list for a specific level. */
     fun selectLevel(level: String) {
         if (_selectedLevel.value == level && _grammarList.value.isNotEmpty()) return
         _selectedLevel.value = level
         viewModelScope.launch {
             _isLoading.value = true
-            _grammarList.value = repository.getGrammarList(level)
-            _isLoading.value = false
+            try {
+                _grammarList.value = repository.getGrammarList(level)
+            } catch (e: Exception) {
+                Log.e("GrammarViewModel", "Failed to load grammar list for $level", e)
+                _grammarList.value = emptyList()
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+
+    fun loadGrammarDetail(idOrTitle: String) {
+        viewModelScope.launch {
+            _isDetailLoading.value = true
+            _relatedGrammar.value = emptyList()
+            _relatedWords.value = emptyList()
+            _corpusSentences.value = emptyList()
+            try {
+                val found = _grammarList.value.firstOrNull { it.id == idOrTitle || it.title == idOrTitle }
+                    ?: repository.getGrammarById(idOrTitle)
+                _selectedGrammar.value = found
+                if (found != null) {
+                    if (found.relatedIds.isNotEmpty()) {
+                        _relatedGrammar.value = repository.getGrammarByIds(found.relatedIds)
+                    }
+                    _relatedWords.value = repository.getWordsForGrammar(found.id, limit = 20)
+                    _corpusSentences.value = repository.getSentencesForGrammar(found.id, limit = 8)
+                }
+            } catch (e: Exception) {
+                Log.e("GrammarViewModel", "Failed to load grammar detail for $idOrTitle", e)
+                _selectedGrammar.value = null
+            } finally {
+                _isDetailLoading.value = false
+            }
         }
     }
 }

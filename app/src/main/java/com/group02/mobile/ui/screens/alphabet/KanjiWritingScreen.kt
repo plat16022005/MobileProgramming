@@ -19,7 +19,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import android.graphics.Matrix
+import android.graphics.Path as AndroidPath
+import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.core.graphics.PathParser
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -133,7 +137,13 @@ fun KanjiWritingScreen(
             return@Scaffold
         }
 
-        val current = deck.getOrNull(currentIndex)
+    val current = deck.getOrNull(currentIndex)
+    var guidePaths by remember(current?.kanji) { mutableStateOf<List<AndroidPath>>(emptyList()) }
+    LaunchedEffect(current?.kanji) {
+        val ch = current?.kanji ?: return@LaunchedEffect
+        val rawPaths = viewModel.getStrokePaths(ch)
+        guidePaths = rawPaths.mapNotNull { d -> runCatching { PathParser.createPathFromPathData(d) }.getOrNull() }
+    }
         if (current == null) {
             Box(
                 modifier = Modifier.fillMaxSize().padding(innerPadding),
@@ -210,7 +220,7 @@ fun KanjiWritingScreen(
                     },
                 contentAlignment = Alignment.Center
             ) {
-                if (showGuide) {
+                if (showGuide && guidePaths.isEmpty()) {
                     Text(
                         text = current.kanji,
                         fontSize = 180.sp,
@@ -235,6 +245,18 @@ fun KanjiWritingScreen(
                             end = Offset(size.width, grid * i),
                             strokeWidth = 1.5f
                         )
+                    }
+                    if (showGuide && guidePaths.isNotEmpty()) {
+                        val scale = minOf(size.width, size.height) / 109f
+                        val matrix = Matrix().apply { setScale(scale, scale) }
+                        guidePaths.forEach { src ->
+                            val scaled = AndroidPath(src).also { it.transform(matrix) }
+                            drawPath(
+                                path = scaled.asComposePath(),
+                                color = SakuraPink.copy(alpha = 0.28f),
+                                style = Stroke(width = 10f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                            )
+                        }
                     }
                     val strokeStyle = Stroke(width = 14f, cap = StrokeCap.Round, join = StrokeJoin.Round)
                     paths.forEach { drawPath(it, color = SakuraPink, style = strokeStyle) }

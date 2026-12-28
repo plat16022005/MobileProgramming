@@ -51,7 +51,7 @@ android {
     }
 
     androidResources {
-        noCompress += "tflite"
+        noCompress += listOf("tflite", "bin")
     }
 
     packaging {

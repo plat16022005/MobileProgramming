@@ -105,7 +105,7 @@ fun CustomPracticeSetupScreen(
                             colors = ButtonDefaults.buttonColors(containerColor = CardBorder, contentColor = TextPrimary),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Text("Import CSV", fontWeight = FontWeight.Bold, fontFamily = NotoSansJP)
+                            Text("Nhập tệp từ", fontWeight = FontWeight.Bold, fontFamily = NotoSansJP)
                         }
                     }
 

@@ -55,10 +55,10 @@ fun MyVocabularyScreen(
                             putExtra(android.content.Intent.EXTRA_TEXT, csvText)
                             type = "text/csv"
                         }
-                        val shareIntent = android.content.Intent.createChooser(sendIntent, "Lưu file CSV")
+                        val shareIntent = android.content.Intent.createChooser(sendIntent, "Lưu danh sách từ")
                         context.startActivity(shareIntent)
                     }) {
-                        Icon(Icons.Default.Share, contentDescription = "Xuất CSV")
+                        Icon(Icons.Default.Share, contentDescription = "Xuất danh sách")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(

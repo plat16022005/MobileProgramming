@@ -223,7 +223,7 @@ fun DashboardScreen(
                                 fontFamily = NotoSansJP
                             )
                             Text(
-                                text = "Đánh giá mức độ lưu trữ từ vựng dựa trên SRS",
+                                text = "Đánh giá mức độ ghi nhớ từ vựng theo lịch ôn tập",
                                 fontSize = 12.sp,
                                 color = TextSecondary,
                                 fontFamily = NotoSansJP

@@ -1,14 +1,13 @@
 package com.group02.mobile.ui.screens.vocabulary
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -24,7 +23,11 @@ fun DictionarySelectionScreen(
     onNavigateBack: () -> Unit,
     onNavigateToAlphabet: () -> Unit,
     onNavigateToDictionary: () -> Unit,
-    onNavigateToKanji: () -> Unit
+    onNavigateToKanji: () -> Unit,
+    onNavigateToRadicals: () -> Unit = {},
+    onNavigateToCounters: () -> Unit = {},
+    onNavigateToExpressions: () -> Unit = {},
+    onNavigateToAteji: () -> Unit = {}
 ) {
     Scaffold(
         topBar = {
@@ -41,15 +44,13 @@ fun DictionarySelectionScreen(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
-                            imageVector = Icons.Default.ArrowBack,
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Quay lại",
                             tint = TextPrimary
                         )
                     }
                 },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = InkDark
-                )
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = InkDark)
             )
         },
         containerColor = InkBlack
@@ -58,50 +59,77 @@ fun DictionarySelectionScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = 20.dp)
                 .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Spacer(modifier = Modifier.height(16.dp)) 
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "Tra cứu & Học tập",
-                fontSize = 28.sp,
+                text = "Kho Tra cứu & Học tập",
+                fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary,
                 fontFamily = NotoSansJP
             )
             Text(
-                text = "Chọn công cụ bạn cần",
-                fontSize = 16.sp,
-                color = TextSecondary,
+                text = "Tra cứu nhanh mọi lúc, không cần kết nối mạng",
+                fontSize = 13.sp,
+                color = GoldAccent,
                 fontFamily = NotoSansJP
             )
-            Spacer(modifier = Modifier.height(40.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             SelectionCard(
                 title = "Bảng chữ cái",
-                subtitle = "Hiragana & Katakana",
+                subtitle = "Hiragana & Katakana (215 ký tự)",
                 jpText = "文字",
                 onClick = onNavigateToAlphabet
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
-
             SelectionCard(
-                title = "Từ điển",
-                subtitle = "Tìm kiếm từ vựng",
+                title = "Từ điển Nhật–Việt",
+                subtitle = "23.119 từ · Furigana · Trọng âm · Chia thể",
                 jpText = "辞書",
                 onClick = onNavigateToDictionary
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
-
             SelectionCard(
                 title = "Hán tự (Kanji)",
-                subtitle = "Toàn bộ Hán tự",
+                subtitle = "13.108 Kanji · 6.416 nét viết động · Từ ghép",
                 jpText = "漢字",
                 onClick = onNavigateToKanji
             )
+
+            SelectionCard(
+                title = "Bộ thủ Kanji",
+                subtitle = "Tra 253 bộ thủ theo số nét & chữ liên quan",
+                jpText = "部首",
+                onClick = onNavigateToRadicals
+            )
+
+            SelectionCard(
+                title = "Lượng từ tiếng Nhật",
+                subtitle = "125 cách đếm thông dụng kèm phát âm",
+                jpText = "助数",
+                onClick = onNavigateToCounters
+            )
+
+            SelectionCard(
+                title = "Thành ngữ & Cụm từ",
+                subtitle = "13.220 biểu đạt tự nhiên N5–N1",
+                jpText = "慣用",
+                onClick = onNavigateToExpressions
+            )
+
+            SelectionCard(
+                title = "Từ Ateji (Mượn âm)",
+                subtitle = "239 từ ghép Kanji theo âm đọc (寿司, 珈琲...)",
+                jpText = "当て",
+                onClick = onNavigateToAteji
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
@@ -124,29 +152,30 @@ fun SelectionCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
+                .padding(18.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = jpText,
-                fontSize = 32.sp,
+                fontSize = 28.sp,
                 color = SakuraPink,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                fontFamily = NotoSansJP
             )
             Spacer(modifier = Modifier.width(16.dp))
             Column {
                 Text(
                     text = title,
                     color = TextPrimary,
-                    fontSize = 18.sp,
+                    fontSize = 17.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = NotoSansJP
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = subtitle,
                     color = TextSecondary,
-                    fontSize = 14.sp,
+                    fontSize = 13.sp,
                     fontFamily = NotoSansJP
                 )
             }

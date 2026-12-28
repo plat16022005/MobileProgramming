@@ -13,7 +13,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Brush
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Search
@@ -31,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import com.group02.mobile.data.model.alphabet.KanjiDetail
 import com.group02.mobile.data.model.alphabet.KanjiFilterType
 import com.group02.mobile.data.model.alphabet.KanjiPracticeMode
+import com.group02.mobile.data.model.alphabet.KanjiSortMode
 import com.group02.mobile.data.model.alphabet.KanjiSrsState
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.viewmodel.KanjiViewModel
@@ -54,6 +57,8 @@ fun KanjiListScreen(
     val kanjiDetails by viewModel.kanjiDetails.collectAsState()
     val learnedMap by viewModel.learnedKanjiMap.collectAsState()
     val filterType by viewModel.filterType.collectAsState()
+    val sortMode by viewModel.sortMode.collectAsState()
+    val searchResults by viewModel.searchResults.collectAsState()
     val selectedLevel by viewModel.selectedLevel.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val error by viewModel.error.collectAsState()
@@ -63,6 +68,9 @@ fun KanjiListScreen(
         mutableStateOf(
             if (jlptLevel.isNullOrBlank()) "ALL" else jlptLevel.uppercase().let {
                 when {
+                    it == "JOYO" -> "JOYO"
+                    it == "JINMEIYO" -> "JINMEIYO"
+                    it == "ALL" -> "ALL"
                     it.contains("1") -> "N1"
                     it.contains("2") -> "N2"
                     it.contains("3") -> "N3"
@@ -91,26 +99,50 @@ fun KanjiListScreen(
         }
     }
 
-    val filteredList = remember(kanjiDetails, learnedMap, filterType, searchQuery) {
+    val filteredList = remember(kanjiDetails, searchResults, learnedMap, filterType, sortMode, searchQuery) {
         val q = searchQuery.trim()
         val qFold = stripAccents(q).lowercase()
-        kanjiDetails.filter { detail ->
+
+        val baseList = if (q.isNotEmpty()) {
+            val localMatches = kanjiDetails.filter { detail ->
+                detail.kanji.contains(q, ignoreCase = true) ||
+                    stripAccents(detail.hanViet).lowercase().contains(qFold) ||
+                    detail.meanings.any { stripAccents(it).lowercase().contains(qFold) } ||
+                    detail.kunReadings.any { it.contains(q, ignoreCase = true) } ||
+                    detail.onReadings.any { it.contains(q, ignoreCase = true) }
+            }
+            val merged = LinkedHashMap<String, KanjiDetail>()
+            localMatches.forEach { merged[it.kanji] = it }
+            searchResults?.forEach { merged.putIfAbsent(it.kanji, it) }
+            merged.values.toList()
+        } else {
+            kanjiDetails
+        }
+
+        val filtered = baseList.filter { detail ->
             val state = learnedMap[detail.kanji]
-            val passFilter = when (filterType) {
+            when (filterType) {
                 KanjiFilterType.ALL -> true
                 KanjiFilterType.NOT_LEARNED -> state == null
                 KanjiFilterType.DUE_REVIEW -> state != null && !state.isMastered && state.nextReviewTime <= now
                 KanjiFilterType.LEARNED -> state != null
                 KanjiFilterType.MASTERED -> state?.isMastered == true
             }
-            if (!passFilter) return@filter false
-            if (q.isEmpty()) return@filter true
+        }
 
-            detail.kanji.contains(q, ignoreCase = true) ||
-                stripAccents(detail.hanViet).lowercase().contains(qFold) ||
-                detail.meanings.any { stripAccents(it).lowercase().contains(qFold) } ||
-                detail.kunReadings.any { it.contains(q, ignoreCase = true) } ||
-                detail.onReadings.any { it.contains(q, ignoreCase = true) }
+        when (sortMode) {
+            KanjiSortMode.FREQUENCY -> filtered.sortedWith(
+                compareBy({ it.frequency ?: Int.MAX_VALUE }, { it.strokeCount ?: 99 }, { it.kanji })
+            )
+            KanjiSortMode.GRADE -> filtered.sortedWith(
+                compareBy({ it.grade ?: 99 }, { it.strokeCount ?: 99 }, { it.kanji })
+            )
+            KanjiSortMode.STROKE_COUNT -> filtered.sortedWith(
+                compareBy({ it.strokeCount ?: 99 }, { it.frequency ?: Int.MAX_VALUE }, { it.kanji })
+            )
+            KanjiSortMode.RADICAL -> filtered.sortedWith(
+                compareBy({ it.radicalChar.ifEmpty { "\uFFFF" } }, { it.strokeCount ?: 99 }, { it.kanji })
+            )
         }
     }
 
@@ -119,7 +151,12 @@ fun KanjiListScreen(
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        text = if (activeLevel == "ALL") "Học Kanji (N5–N1)" else "Học Kanji $activeLevel",
+                        text = when (activeLevel) {
+                            "ALL" -> "Học Kanji (N5–N1)"
+                            "JOYO" -> "Kanji Thường dùng (Jōyō)"
+                            "JINMEIYO" -> "Kanji Tên riêng (Jinmeiyō)"
+                            else -> "Học Kanji $activeLevel"
+                        },
                         fontFamily = NotoSansJP,
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary,
@@ -147,7 +184,7 @@ fun KanjiListScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            val levels = listOf("N5", "N4", "N3", "N2", "N1", "ALL")
+            val levels = listOf("N5", "N4", "N3", "N2", "N1", "JOYO", "JINMEIYO", "ALL")
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -162,7 +199,12 @@ fun KanjiListScreen(
                         onClick = { activeLevel = lvl },
                         label = {
                             Text(
-                                text = if (lvl == "ALL") "Tất cả" else lvl,
+                                text = when (lvl) {
+                                    "ALL" -> "Tất cả"
+                                    "JOYO" -> "Jōyō"
+                                    "JINMEIYO" -> "Jinmeiyō"
+                                    else -> lvl
+                                },
                                 fontFamily = NotoSansJP,
                                 fontWeight = FontWeight.Bold
                             )
@@ -245,7 +287,7 @@ fun KanjiListScreen(
                             fontWeight = FontWeight.Medium
                         )
                         Text(
-                            text = "Hán–Việt • Chiết tự • SRS",
+                            text = "Hán–Việt • Chiết tự • Ôn tập thông minh",
                             color = TextHint,
                             fontSize = 11.sp,
                             fontFamily = NotoSansJP
@@ -275,7 +317,7 @@ fun KanjiListScreen(
                             Icon(Icons.Default.School, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = if (dueCount > 0) "Ôn SRS ($dueCount)" else "Ôn SRS",
+                                text = if (dueCount > 0) "Ôn tập ($dueCount)" else "Ôn tập",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1
@@ -322,12 +364,15 @@ fun KanjiListScreen(
 
             OutlinedTextField(
                 value = searchQuery,
-                onValueChange = { searchQuery = it },
+                onValueChange = {
+                    searchQuery = it
+                    viewModel.searchAllKanji(it)
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 placeholder = {
-                    Text("Tìm Kanji, âm Hán–Việt, nghĩa, âm đọc...", color = TextHint, fontSize = 14.sp)
+                    Text("Tìm trong toàn bộ 13.108 Kanji...", color = TextHint, fontSize = 14.sp)
                 },
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = TextPrimary,
@@ -344,6 +389,20 @@ fun KanjiListScreen(
                         contentDescription = "Tìm kiếm",
                         tint = TextSecondary
                     )
+                },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = {
+                            searchQuery = ""
+                            viewModel.searchAllKanji("")
+                        }) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Xóa",
+                                tint = TextSecondary
+                            )
+                        }
+                    }
                 }
             )
 
@@ -371,6 +430,42 @@ fun KanjiListScreen(
                             selected = selected,
                             borderColor = CardBorder,
                             selectedBorderColor = SakuraPink
+                        )
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.Sort,
+                    contentDescription = "Sắp xếp",
+                    tint = GoldAccent,
+                    modifier = Modifier.size(18.dp)
+                )
+                KanjiSortMode.entries.forEach { sm ->
+                    val selected = sortMode == sm
+                    FilterChip(
+                        selected = selected,
+                        onClick = { viewModel.setSortMode(sm) },
+                        label = { Text(sm.label, fontSize = 12.sp, fontFamily = NotoSansJP, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = GoldAccent.copy(alpha = 0.2f),
+                            selectedLabelColor = GoldAccent,
+                            containerColor = InkDark,
+                            labelColor = TextSecondary
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = selected,
+                            borderColor = CardBorder,
+                            selectedBorderColor = GoldAccent
                         )
                     )
                 }
@@ -421,6 +516,7 @@ fun KanjiListScreen(
                             KanjiStudyTile(
                                 detail = detail,
                                 srs = learnedMap[detail.kanji],
+                                sortMode = sortMode,
                                 nowMillis = now,
                                 onClick = { onKanjiClick(detail.kanji) }
                             )
@@ -436,6 +532,7 @@ fun KanjiListScreen(
 private fun KanjiStudyTile(
     detail: KanjiDetail,
     srs: KanjiSrsState?,
+    sortMode: KanjiSortMode,
     nowMillis: Long,
     onClick: () -> Unit
 ) {
@@ -505,6 +602,21 @@ private fun KanjiStudyTile(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center
+                    )
+                }
+                val sortTag = when (sortMode) {
+                    KanjiSortMode.FREQUENCY -> detail.frequency?.let { "#$it" }
+                    KanjiSortMode.GRADE -> detail.grade?.let { if (it <= 6) "Lớp $it" else "Jōyō" }
+                    KanjiSortMode.STROKE_COUNT -> detail.strokeCount?.let { "$it nét" }
+                    KanjiSortMode.RADICAL -> detail.radicalChar.takeIf { it.isNotBlank() }?.let { "Bộ $it" }
+                }
+                if (!sortTag.isNullOrBlank()) {
+                    Text(
+                        text = sortTag,
+                        fontSize = 10.sp,
+                        color = TextHint,
+                        fontFamily = NotoSansJP,
+                        maxLines = 1
                     )
                 }
             }

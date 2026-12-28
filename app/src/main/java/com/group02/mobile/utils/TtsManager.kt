@@ -34,8 +34,8 @@ object TtsManager {
         }, "com.google.android.tts")
     }
 
-    fun speak(context: Context, japanese: String, romaji: String) {
-        Log.d("TTS", "speak() called | ready=$ready | isJp=$isJapaneseSupported")
+    fun speak(context: Context, japanese: String, romaji: String, speechRate: Float = 1.0f) {
+        Log.d("TTS", "speak() called | ready=$ready | isJp=$isJapaneseSupported | rate=$speechRate")
         val engine = tts
         if (engine == null || !ready) {
             Toast.makeText(
@@ -45,7 +45,8 @@ object TtsManager {
             return
         }
         engine.stop()
-        
+        engine.setSpeechRate(speechRate.coerceIn(0.4f, 1.5f))
+
         if (isJapaneseSupported) {
             // Đọc chuẩn tiếng Nhật
             engine.speak(japanese, TextToSpeech.QUEUE_FLUSH, null, "utt_${System.currentTimeMillis()}")

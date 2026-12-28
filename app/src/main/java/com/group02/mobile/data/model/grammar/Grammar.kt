@@ -7,7 +7,12 @@ data class Grammar(
     val formation: String,
     val examples: List<GrammarExample>,
     val pTag: String,
-    val sTag: String
+    val sTag: String,
+    val id: String = "",
+    val level: String = "",
+    val formationNotes: String = "",
+    val formality: String = "",
+    val relatedIds: List<String> = emptyList()
 )
 
 data class GrammarExample(

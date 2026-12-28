@@ -61,7 +61,16 @@ fun MainScreen(
     onNavigateToCustomPractice: () -> Unit,
     onNavigateToTranslation: () -> Unit,
     onNavigateToObjectScan: () -> Unit,
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    completedLessonsCount: Int = 0,
+    totalLessonsCount: Int = 64,
+    onNavigateToCurriculum: () -> Unit = {},
+    onNavigateToRadicals: () -> Unit = {},
+    onNavigateToCounters: () -> Unit = {},
+    onNavigateToExpressions: () -> Unit = {},
+    onNavigateToAteji: () -> Unit = {},
+    onNavigateToSmartPractice: (String, String, Int) -> Unit = { _, _, _ -> },
+    onNavigateToKanjiPractice: () -> Unit = {}
 ) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -229,7 +238,10 @@ fun MainScreen(
                             launchSingleTop = true
                         }
                     },
-                    onSignOut = onSignOut
+                    onSignOut = onSignOut,
+                    completedLessonsCount = completedLessonsCount,
+                    totalLessonsCount = totalLessonsCount,
+                    onNavigateToCurriculum = onNavigateToCurriculum
                 )
             }
             composable(AuthScreen.DictionarySelection.route) {
@@ -242,7 +254,11 @@ fun MainScreen(
                     },
                     onNavigateToAlphabet = onNavigateToAlphabet,
                     onNavigateToDictionary = { onNavigateToDictionary(null) },
-                    onNavigateToKanji = { onNavigateToKanjiList(null) }
+                    onNavigateToKanji = { onNavigateToKanjiList(null) },
+                    onNavigateToRadicals = onNavigateToRadicals,
+                    onNavigateToCounters = onNavigateToCounters,
+                    onNavigateToExpressions = onNavigateToExpressions,
+                    onNavigateToAteji = onNavigateToAteji
                 )
             }
             composable(AuthScreen.GrammarList.route) {
@@ -258,15 +274,20 @@ fun MainScreen(
                 )
             }
             composable(AuthScreen.PracticeSelection.route) {
+                val authState by authViewModel.uiState.collectAsState()
+                val userLevel = authState.userProfile?.studyLevel ?: "N5"
                 PracticeSelectionScreen(
+                    initialLevel = userLevel,
                     onNavigateBack = {
                         navController.navigate(AuthScreen.Home.route) {
                             popUpTo(navController.graph.findStartDestination().id)
                             launchSingleTop = true
                         }
                     },
+                    onNavigateToSmartPractice = onNavigateToSmartPractice,
                     onNavigateToCustomPractice = onNavigateToCustomPractice,
-                    onNavigateToReadingPractice = onNavigateToReadingPractice
+                    onNavigateToReadingPractice = onNavigateToReadingPractice,
+                    onNavigateToKanjiPractice = onNavigateToKanjiPractice
                 )
             }
             composable(AuthScreen.Translation.route) {

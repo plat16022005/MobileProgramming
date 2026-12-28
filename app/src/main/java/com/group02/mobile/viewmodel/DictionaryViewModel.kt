@@ -1,62 +1,78 @@
 package com.group02.mobile.viewmodel
 
-import com.google.firebase.auth.FirebaseAuth
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
-import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
-import com.google.firebase.firestore.Query
-import com.group02.mobile.data.remote.JishoService
+import com.group02.mobile.data.model.content.FuriganaSegment
+import com.group02.mobile.data.model.content.PitchAccent
+import com.group02.mobile.data.model.content.RichWordDetail
+import com.group02.mobile.data.repository.ContentRepository
 import com.group02.mobile.data.repository.DashboardRepository
 import com.group02.mobile.utils.LearnedWordMapper
-import com.group02.mobile.utils.TranslationUtils
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.stateIn
+import java.util.Calendar
 
 enum class FilterType {
     ALL, LEARNED, NOT_LEARNED
 }
 
+enum class WordCategoryFilter(val label: String) {
+    ALL("Tất cả"),
+    COMMON("Phổ biến"),
+    VERB("Động từ"),
+    ADJECTIVE("Tính từ"),
+    NOUN("Danh từ"),
+    ATEJI("Ateji")
+}
+
 data class DictionaryWord(
-    /** Document id in TuVung_{level} */
+    /** JMdict word ID (matches `words.id` in SQLite and Firestore `learned_words` doc ID) */
     val vocabId: String = "",
     val word: String = "",
     val hiragana: String = "",
     val romaji: String = "",
     val meanings: String = "",
-    val isLearned: Boolean = false
+    val isLearned: Boolean = false,
+    val jlpt: String? = null,
+    val pitch: PitchAccent? = null,
+    val furigana: List<FuriganaSegment> = emptyList(),
+    val pos: String = "",
+    val isCommon: Boolean = false,
+    val isAteji: Boolean = false
 )
 
-class DictionaryViewModel : ViewModel() {
+class DictionaryViewModel(application: Application) : AndroidViewModel(application) {
+    private val contentRepository = ContentRepository(application.applicationContext)
     private val db = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
-    private val jishoService = JishoService()
     private val dashboardRepository = DashboardRepository()
 
-    val levels = listOf("N5", "N4", "N3", "N2", "N1")
+    val levels = listOf("N5", "N4", "N3", "N2", "N1", "ALL")
 
-    private val _currentLevel = MutableStateFlow(levels[0])
-    val currentLevel: StateFlow<String> = _currentLevel
+    private val _currentLevel = MutableStateFlow("N5")
+    val currentLevel: StateFlow<String> = _currentLevel.asStateFlow()
 
     private val _words = MutableStateFlow<List<DictionaryWord>>(emptyList())
-    
-    // Real-time learned word IDs
     private val _learnedWordIds = MutableStateFlow<Set<String>>(emptySet())
 
     private val _filterType = MutableStateFlow(FilterType.ALL)
-    val filterType: StateFlow<FilterType> = _filterType
+    val filterType: StateFlow<FilterType> = _filterType.asStateFlow()
+
+    private val _categoryFilter = MutableStateFlow(WordCategoryFilter.ALL)
+    val categoryFilter: StateFlow<WordCategoryFilter> = _categoryFilter.asStateFlow()
 
     private var learnedWordDocuments: List<DocumentSnapshot> = emptyList()
 
@@ -71,30 +87,30 @@ class DictionaryViewModel : ViewModel() {
         }
     }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
-    private fun isItemLearned(item: DictionaryWord): Boolean {
-        if (learnedWordDocuments.isEmpty()) return false
-        return learnedWordDocuments.any { doc ->
-            LearnedWordMapper.isLearnedMatch(item.vocabId, item.word, item.hiragana, doc)
-        }
-    }
+    private val _selectedWordDetail = MutableStateFlow<RichWordDetail?>(null)
+    val selectedWordDetail: StateFlow<RichWordDetail?> = _selectedWordDetail.asStateFlow()
 
-    private val _isLoading = MutableStateFlow(value = false)
-    val isLoading: StateFlow<Boolean> = _isLoading
+    private val _isDetailLoading = MutableStateFlow(false)
+    val isDetailLoading: StateFlow<Boolean> = _isDetailLoading.asStateFlow()
+
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
     private val _error = MutableStateFlow<String?>(null)
-    val error: StateFlow<String?> = _error
+    val error: StateFlow<String?> = _error.asStateFlow()
 
     private val _isEndReached = MutableStateFlow(false)
-    val isEndReached: StateFlow<Boolean> = _isEndReached
+    val isEndReached: StateFlow<Boolean> = _isEndReached.asStateFlow()
 
     private val _searchQuery = MutableStateFlow("")
-    val searchQuery: StateFlow<String> = _searchQuery
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
     private val _isSearching = MutableStateFlow(false)
-    val isSearching: StateFlow<Boolean> = _isSearching
+    val isSearching: StateFlow<Boolean> = _isSearching.asStateFlow()
 
-    private var lastVisibleDocument: DocumentSnapshot? = null
-    private val pageSize = 10L
+    private var currentOffset = 0
+    private val pageSize = 40
+    private var searchJob: Job? = null
 
     private var learnedWordsListener: ListenerRegistration? = null
     private var boundUserId: String? = null
@@ -102,6 +118,20 @@ class DictionaryViewModel : ViewModel() {
     init {
         auth.currentUser?.uid?.let { bindToUser(it) }
         loadWords(isFirstPage = true)
+    }
+
+    private fun isItemLearned(item: DictionaryWord): Boolean {
+        if (learnedWordDocuments.isEmpty()) return false
+        return learnedWordDocuments.any { doc ->
+            LearnedWordMapper.isLearnedMatch(item.vocabId, item.word, item.hiragana, doc)
+        }
+    }
+
+    fun isWordLearnedById(wordId: String, kanji: String = "", kana: String = ""): Boolean {
+        if (learnedWordDocuments.isEmpty()) return false
+        return learnedWordDocuments.any { doc ->
+            LearnedWordMapper.isLearnedMatch(wordId, kanji, kana, doc)
+        }
     }
 
     fun bindToUser(userId: String) {
@@ -115,14 +145,15 @@ class DictionaryViewModel : ViewModel() {
                 learnedWordDocuments = snapshot?.documents ?: emptyList()
                 refreshLearnedIdsForCurrentLevel()
                 if (_filterType.value == FilterType.LEARNED) {
-                    refreshLearnedWordsListFromCache()
+                    loadLearnedWords()
                 }
             }
     }
 
     private fun refreshLearnedIdsForCurrentLevel() {
+        val lvl = _currentLevel.value
         _learnedWordIds.value = learnedWordDocuments
-            .filter { LearnedWordMapper.matchesLevel(it, _currentLevel.value) }
+            .filter { lvl == "ALL" || LearnedWordMapper.matchesLevel(it, lvl) }
             .map { it.id }
             .toSet()
     }
@@ -140,31 +171,89 @@ class DictionaryViewModel : ViewModel() {
         _filterType.value = filterType
         when (filterType) {
             FilterType.LEARNED -> loadLearnedWords()
-            FilterType.ALL, FilterType.NOT_LEARNED -> loadWords(isFirstPage = true)
+            FilterType.ALL, FilterType.NOT_LEARNED -> {
+                if (_searchQuery.value.isBlank()) loadWords(isFirstPage = true)
+            }
+        }
+    }
+
+    fun setCategoryFilter(filter: WordCategoryFilter) {
+        if (_categoryFilter.value == filter) return
+        _categoryFilter.value = filter
+        if (_searchQuery.value.isNotBlank()) {
+            searchWords(_searchQuery.value)
+        } else if (_filterType.value != FilterType.LEARNED) {
+            loadWords(isFirstPage = true)
         }
     }
 
     fun onSearchQueryChange(query: String) {
         _searchQuery.value = query
+        searchJob?.cancel()
         if (query.isBlank()) {
-            loadWords(isFirstPage = true)
+            if (_filterType.value == FilterType.LEARNED) loadLearnedWords()
+            else loadWords(isFirstPage = true)
+            return
+        }
+        // Fast offline debounce search (150ms)
+        searchJob = viewModelScope.launch {
+            delay(150)
+            searchWords(query)
         }
     }
 
     fun performSearch() {
         val query = _searchQuery.value
-        if (query.isNotEmpty()) {
+        if (query.isNotBlank()) {
+            searchJob?.cancel()
             searchWords(query)
         }
     }
 
+    fun setLevel(level: String) {
+        val normalized = if (level in levels) level else "N5"
+        if (_currentLevel.value != normalized) {
+            _currentLevel.value = normalized
+            refreshLearnedIdsForCurrentLevel()
+            if (_searchQuery.value.isNotBlank()) {
+                searchWords(_searchQuery.value)
+            } else {
+                when (_filterType.value) {
+                    FilterType.LEARNED -> loadLearnedWords()
+                    else -> loadWords(isFirstPage = true)
+                }
+            }
+        }
+    }
+
+    fun loadMoreWords() {
+        if (_filterType.value == FilterType.LEARNED || _searchQuery.value.isNotBlank()) return
+        if (!_isLoading.value && !_isEndReached.value) {
+            loadWords(isFirstPage = false)
+        }
+    }
+
+    fun loadWordDetail(wordId: String) {
+        viewModelScope.launch {
+            _isDetailLoading.value = true
+            _selectedWordDetail.value = null
+            try {
+                _selectedWordDetail.value = contentRepository.getWordDetail(wordId)
+            } catch (e: Exception) {
+                _error.value = e.message ?: "Không thể tải chi tiết từ vựng"
+            } finally {
+                _isDetailLoading.value = false
+            }
+        }
+    }
+
     private fun nextReviewTimeAt6AM(days: Int): Long {
-        val cal = java.util.Calendar.getInstance()
-        cal.add(java.util.Calendar.DAY_OF_YEAR, days)
-        cal.set(java.util.Calendar.HOUR_OF_DAY, 6)
-        cal.set(java.util.Calendar.MINUTE, 0)
-        cal.set(java.util.Calendar.SECOND, 0)
-        cal.set(java.util.Calendar.MILLISECOND, 0)
+        val cal = Calendar.getInstance()
+        cal.add(Calendar.DAY_OF_YEAR, days)
+        cal.set(Calendar.HOUR_OF_DAY, 6)
+        cal.set(Calendar.MINUTE, 0)
+        cal.set(Calendar.SECOND, 0)
+        cal.set(Calendar.MILLISECOND, 0)
         return cal.timeInMillis
     }
 
@@ -172,7 +261,6 @@ class DictionaryViewModel : ViewModel() {
         val userId = auth.currentUser?.uid ?: return
         viewModelScope.launch {
             try {
-                val level = _currentLevel.value
                 val existingDoc = learnedWordDocuments.firstOrNull { doc ->
                     LearnedWordMapper.isLearnedMatch(
                         dictionaryWord.vocabId,
@@ -195,39 +283,25 @@ class DictionaryViewModel : ViewModel() {
                         else -> return@launch
                     }
                 } else {
-                    var vocabId = dictionaryWord.vocabId
-                    if (vocabId.isEmpty()) {
-                        vocabId = resolveVocabIdInTuVung(
-                            level,
-                            dictionaryWord.word,
-                            dictionaryWord.hiragana
-                        )
-                    }
-                    if (vocabId.isEmpty()) {
-                        _error.value = "Không tìm thấy từ này trong bộ JLPT $level."
-                        return@launch
-                    }
-                    
+                    val vocabId = dictionaryWord.vocabId.ifEmpty { return@launch }
+                    val storedLevel = dictionaryWord.jlpt ?: "OTHER"
                     val learnedRef = db.collection("users").document(userId)
                         .collection("learned_words").document(vocabId)
-                    
-                    // Check if already learned to avoid resetting timestamp
+
                     val existing = learnedRef.get().await()
                     if (!existing.exists()) {
-                        val nextReview = nextReviewTimeAt6AM(1)
                         learnedRef.set(
                             LearnedWordMapper.newLearnedWordPayload(
                                 vocabId = vocabId,
-                                level = level,
+                                level = storedLevel,
                                 word = dictionaryWord.word,
                                 hiragana = dictionaryWord.hiragana,
                                 romaji = dictionaryWord.romaji,
                                 meanings = dictionaryWord.meanings,
-                                nextReviewTime = nextReview
+                                nextReviewTime = nextReviewTimeAt6AM(1)
                             )
                         ).await()
 
-                        // Record activity in dashboard
                         dashboardRepository.recordActivity(
                             uid = userId,
                             isReview = false,
@@ -242,76 +316,27 @@ class DictionaryViewModel : ViewModel() {
         }
     }
 
-    private suspend fun resolveVocabIdInTuVung(
-        level: String,
-        word: String,
-        hiragana: String
-    ): String {
-        val keys = LearnedWordMapper.textKeys(word, hiragana)
-        if (keys.isEmpty()) return ""
-        val snapshot = db.collection("TuVung_$level").get().await()
-        for (doc in snapshot.documents) {
-            val docKeys = LearnedWordMapper.textKeys(
-                doc.getString("word"),
-                doc.getString("hiragana")
-            )
-            if (keys.intersect(docKeys).isNotEmpty()) return doc.id
-        }
-        return ""
-    }
-
-    private suspend fun enrichSearchResultsWithTuVung(
-        results: List<DictionaryWord>,
-        level: String
-    ): List<DictionaryWord> {
-        if (results.isEmpty()) return results
-        val snapshot = db.collection("TuVung_$level").get().await()
-        val idByText = mutableMapOf<String, String>()
-        snapshot.documents.forEach { doc ->
-            LearnedWordMapper.textKeys(doc.getString("word"), doc.getString("hiragana"))
-                .forEach { key -> idByText[key] = doc.id }
-        }
-        return results.map { item ->
-            if (item.vocabId.isNotEmpty()) return@map item
-            val keys = LearnedWordMapper.textKeys(item.word, item.hiragana)
-            val vocabId = keys.firstNotNullOfOrNull { idByText[it] }.orEmpty()
-            if (vocabId.isEmpty()) item else item.copy(vocabId = vocabId)
-        }
+    fun toggleLearnedRich(detail: RichWordDetail) {
+        val learned = isWordLearnedById(detail.id, detail.kanji, detail.kana)
+        toggleLearned(detail.toDictionaryWord(isLearned = learned))
     }
 
     private fun searchWords(query: String) {
         viewModelScope.launch {
             _isSearching.value = true
             _isLoading.value = true
-            _words.value = emptyList()
-            _isEndReached.value = true // Disable pagination during search
-
+            _error.value = null
+            _isEndReached.value = true
             try {
-                // Determine if query is Vietnamese and translate it to English for Jisho
-                val searchTerms = TranslationUtils.translateToEnglish(query).lowercase().trim()
-                
-                // Call Jisho API
-                val jishoResults = jishoService.searchWords(searchTerms)
-                
-                if (jishoResults.isEmpty()) {
-                    _words.value = emptyList()
-                    return@launch
-                }
-
-                // Translate results back to Vietnamese
-                val translatedResults = coroutineScope {
-                    jishoResults.take(15).map { word ->
-                        async {
-                            word.copy(
-                                meanings = TranslationUtils.translateMeaningsString(word.meanings)
-                            )
-                        }
-                    }.awaitAll()
-                }
-
-                _words.value = enrichSearchResultsWithTuVung(translatedResults, _currentLevel.value)
+                val results = contentRepository.searchWords(
+                    query = query,
+                    level = _currentLevel.value,
+                    limit = 60,
+                    categoryFilter = _categoryFilter.value.name
+                )
+                _words.value = results.map { it.toDictionaryWord(isLearned = false) }
             } catch (e: Exception) {
-                _error.value = e.message ?: "An error occurred during search"
+                _error.value = e.message ?: "Lỗi khi tìm kiếm từ vựng"
             } finally {
                 _isLoading.value = false
                 _isSearching.value = false
@@ -319,32 +344,39 @@ class DictionaryViewModel : ViewModel() {
         }
     }
 
-    fun setLevel(level: String) {
-        if (_currentLevel.value != level) {
-            _currentLevel.value = level
-            refreshLearnedIdsForCurrentLevel()
-            when (_filterType.value) {
-                FilterType.LEARNED -> loadLearnedWords()
-                else -> loadWords(isFirstPage = true)
-            }
-        }
-    }
-
-    fun loadMoreWords() {
-        if (_filterType.value == FilterType.LEARNED) return
-        if (!_isLoading.value && !_isEndReached.value) {
-            loadWords(isFirstPage = false)
-        }
-    }
-
-    /** Load all learned words for current JLPT level — no TuVung pagination. */
     private fun loadLearnedWords() {
         viewModelScope.launch {
             _isLoading.value = true
             _error.value = null
             _isEndReached.value = true
             try {
-                _words.value = buildLearnedWordList(fetchMissingFromTuVung = true)
+                val lvl = _currentLevel.value
+                val docs = learnedWordDocuments.filter { lvl == "ALL" || LearnedWordMapper.matchesLevel(it, lvl) }
+                if (docs.isEmpty()) {
+                    _words.value = emptyList()
+                    return@launch
+                }
+                val docIds = docs.map { it.id }
+                val fromDb = contentRepository.getWordsByIds(docIds).associateBy { it.id }
+                _words.value = docs.mapNotNull { doc ->
+                    val dbWord = fromDb[doc.id]
+                    if (dbWord != null) {
+                        dbWord.toDictionaryWord(isLearned = true)
+                    } else {
+                        val word = doc.getString("word").orEmpty()
+                        val hira = doc.getString("hiragana").orEmpty()
+                        if (word.isBlank() && hira.isBlank()) null
+                        else DictionaryWord(
+                            vocabId = doc.id,
+                            word = word,
+                            hiragana = hira,
+                            romaji = doc.getString("romaji").orEmpty(),
+                            meanings = doc.getString("meanings").orEmpty(),
+                            isLearned = true,
+                            jlpt = doc.getString("level")?.takeIf { it != "OTHER" }
+                        )
+                    }
+                }.sortedBy { it.word.ifEmpty { it.hiragana } }
             } catch (e: Exception) {
                 _error.value = e.message ?: "Không thể tải từ đã thuộc"
                 _words.value = emptyList()
@@ -354,151 +386,46 @@ class DictionaryViewModel : ViewModel() {
         }
     }
 
-    private fun refreshLearnedWordsListFromCache() {
-        viewModelScope.launch {
-            _words.value = buildLearnedWordList(fetchMissingFromTuVung = false)
-        }
-    }
-
-    private suspend fun buildLearnedWordList(fetchMissingFromTuVung: Boolean): List<DictionaryWord> {
-        val level = _currentLevel.value
-        val docs = learnedWordDocuments.filter { LearnedWordMapper.matchesLevel(it, level) }
-        if (docs.isEmpty()) return emptyList()
-
-        val fromFirestore = docs.mapNotNull { dictionaryWordFromLearnedDoc(it) }.toMutableList()
-        if (fetchMissingFromTuVung) {
-            enrichFromTuVungIfNeeded(fromFirestore, level)
-        } else {
-            val translated = coroutineScope {
-                fromFirestore.map { item ->
-                    async {
-                        item.copy(meanings = TranslationUtils.translateMeaningsString(item.meanings))
-                    }
-                }.awaitAll()
-            }
-            fromFirestore.clear()
-            fromFirestore.addAll(translated)
-        }
-        return fromFirestore
-            .map { it.copy(isLearned = true) }
-            .sortedBy { it.word.ifEmpty { it.hiragana } }
-    }
-
-    private fun dictionaryWordFromLearnedDoc(doc: DocumentSnapshot): DictionaryWord? {
-        val word = doc.getString("word").orEmpty()
-        val hiragana = doc.getString("hiragana").orEmpty()
-        if (word.isBlank() && hiragana.isBlank()) return null
-        return DictionaryWord(
-            vocabId = doc.id,
-            word = word,
-            hiragana = hiragana,
-            romaji = doc.getString("romaji").orEmpty(),
-            meanings = doc.getString("meanings").orEmpty(),
-            isLearned = true
-        )
-    }
-
-    private suspend fun enrichFromTuVungIfNeeded(words: MutableList<DictionaryWord>, level: String) {
-        val missingIds = words
-            .filter { it.meanings.isBlank() || (it.word.isBlank() && it.hiragana.isBlank()) }
-            .map { it.vocabId }
-            .filter { it.isNotEmpty() }
-        if (missingIds.isEmpty()) return
-
-        val tuVungById = mutableMapOf<String, DictionaryWord>()
-        missingIds.chunked(10).forEach { chunk ->
-            val snapshot = db.collection("TuVung_$level")
-                .whereIn(FieldPath.documentId(), chunk)
-                .get()
-                .await()
-            snapshot.documents.forEach { doc ->
-                doc.toObject(DictionaryWord::class.java)?.copy(vocabId = doc.id)?.let {
-                    tuVungById[doc.id] = it
-                }
-            }
-        }
-
-        val enrichedWords = coroutineScope {
-            words.mapIndexed { index, item ->
-                async {
-                    val fromTuVung = tuVungById[item.vocabId] ?: return@async item
-                    val word = item.word.ifEmpty { fromTuVung.word }
-                    val hiragana = item.hiragana.ifEmpty { fromTuVung.hiragana }
-                    val romaji = item.romaji.ifEmpty { fromTuVung.romaji }
-                    val rawMeanings = item.meanings.ifEmpty { fromTuVung.meanings }
-                    val translatedMeanings = TranslationUtils.translateMeaningsString(rawMeanings)
-                    item.copy(
-                        word = word,
-                        hiragana = hiragana,
-                        romaji = romaji,
-                        meanings = translatedMeanings
-                    )
-                }
-            }.awaitAll()
-        }
-
-        for (i in words.indices) {
-            words[i] = enrichedWords[i]
-        }
-    }
-
     private fun loadWords(isFirstPage: Boolean) {
         viewModelScope.launch {
             if (isFirstPage) {
                 _words.value = emptyList()
-                lastVisibleDocument = null
+                currentOffset = 0
                 _isEndReached.value = false
-                // Small delay to ensure network/environment stability on app startup
-                delay(300)
             }
-
             _isLoading.value = true
             _error.value = null
-
             try {
-                val collectionName = "TuVung_${_currentLevel.value}"
-                var query: Query = db.collection(collectionName)
-                    .orderBy(com.google.firebase.firestore.FieldPath.documentId())
-                    .limit(pageSize)
-
-                if (!isFirstPage && (lastVisibleDocument != null)) {
-                    query = query.startAfter(lastVisibleDocument!!)
-                }
-
-                val snapshot = query.get().await()
-
-                if (!snapshot.isEmpty) {
-                    lastVisibleDocument = snapshot.documents[snapshot.size() - 1]
-                    val rawWords = snapshot.documents.mapNotNull { doc ->
-                        doc.toObject(DictionaryWord::class.java)?.copy(vocabId = doc.id)
-                    }
-
-                    val newWords = coroutineScope {
-                        rawWords.map { word ->
-                            async {
-                                val meanings = word.meanings
-                                if (meanings.isBlank()) word
-                                else word.copy(meanings = TranslationUtils.translateMeaningsString(meanings))
-                            }
-                        }.awaitAll()
-                    }
-
-                    val currentList = _words.value.toMutableList()
-                    currentList.addAll(newWords)
-                    _words.value = currentList
-                    
-                    if (snapshot.size() < pageSize) {
-                        _isEndReached.value = true
-                    }
-                } else {
-                    _isEndReached.value = true
-                }
+                val raw = contentRepository.getWordsByLevel(
+                    level = _currentLevel.value,
+                    limit = pageSize,
+                    offset = currentOffset,
+                    categoryFilter = _categoryFilter.value.name
+                )
+                val mapped = raw.map { it.toDictionaryWord(isLearned = false) }
+                _words.value = if (isFirstPage) mapped else (_words.value + mapped)
+                currentOffset += raw.size
+                if (raw.size < pageSize) _isEndReached.value = true
             } catch (e: Exception) {
-                _error.value = e.message ?: "An error occurred while loading words"
+                _error.value = e.message ?: "Không thể tải danh sách từ vựng"
             } finally {
                 _isLoading.value = false
             }
         }
     }
-}
 
+    private fun RichWordDetail.toDictionaryWord(isLearned: Boolean): DictionaryWord = DictionaryWord(
+        vocabId = id,
+        word = kanji,
+        hiragana = kana,
+        romaji = "",
+        meanings = meaningsVi,
+        isLearned = isLearned,
+        jlpt = jlpt,
+        pitch = pitch,
+        furigana = furigana,
+        pos = posList.firstOrNull().orEmpty(),
+        isCommon = isCommon,
+        isAteji = isAteji
+    )
+}

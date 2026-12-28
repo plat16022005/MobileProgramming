@@ -182,7 +182,7 @@ fun AddEditVocabularyScreen(
                 HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp), color = CardBorder)
                 
                 Text(
-                    text = "Hoặc import từ file CSV",
+                    text = "Hoặc nhập từ tệp danh sách",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = TextPrimary,
@@ -199,7 +199,7 @@ fun AddEditVocabularyScreen(
                     shape = RoundedCornerShape(12.dp),
                     border = androidx.compose.foundation.BorderStroke(1.dp, SakuraPink)
                 ) {
-                    Text("Chọn file CSV", fontSize = 16.sp, fontWeight = FontWeight.Medium, fontFamily = NotoSansJP)
+                    Text("Chọn tệp danh sách", fontSize = 16.sp, fontWeight = FontWeight.Medium, fontFamily = NotoSansJP)
                 }
             }
 

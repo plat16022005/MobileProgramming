@@ -55,7 +55,10 @@ fun HomeScreen(
     onNavigateToTranslation: () -> Unit,
     onNavigateToObjectScan: () -> Unit,
     onNavigateToPractice: () -> Unit,
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    completedLessonsCount: Int = 0,
+    totalLessonsCount: Int = 64,
+    onNavigateToCurriculum: () -> Unit = {}
 ) {
     val reviewViewModel: com.group02.mobile.viewmodel.ReviewViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
     val dashboardViewModel: com.group02.mobile.viewmodel.DashboardViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
@@ -488,7 +491,78 @@ fun HomeScreen(
                             }
                         }
                         
-                        Spacer(modifier = Modifier.height(32.dp))
+                        Spacer(modifier = Modifier.height(24.dp))
+
+                        // --- N5 STRUCTURED CURRICULUM HERO CARD ---
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onNavigateToCurriculum() },
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = InkDark),
+                            border = BorderStroke(1.5.dp, GoldAccent.copy(alpha = 0.7f))
+                        ) {
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(48.dp)
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(GoldAccent.copy(alpha = 0.16f)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = "道",
+                                                fontSize = 24.sp,
+                                                color = GoldAccent,
+                                                fontWeight = FontWeight.Bold,
+                                                fontFamily = NotoSansJP
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Column {
+                                            Text(
+                                                text = "Lộ trình học N5",
+                                                color = GoldAccent,
+                                                fontSize = 18.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                fontFamily = NotoSansJP
+                                            )
+                                            Text(
+                                                text = "22 chủ đề · $totalLessonsCount bài học từ cơ bản đến N5",
+                                                color = TextSecondary,
+                                                fontSize = 12.sp,
+                                                fontFamily = NotoSansJP
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        text = "$completedLessonsCount/$totalLessonsCount",
+                                        color = TextPrimary,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(10.dp))
+                                val currProgress = if (totalLessonsCount <= 0) 0f else (completedLessonsCount.toFloat() / totalLessonsCount).coerceIn(0f, 1f)
+                                LinearProgressIndicator(
+                                    progress = { currProgress },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(6.dp)
+                                        .clip(RoundedCornerShape(3.dp)),
+                                    color = GoldAccent,
+                                    trackColor = InkLight
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(24.dp))
 
                         // --- MY LESSONS SECTION ---
                         Column(

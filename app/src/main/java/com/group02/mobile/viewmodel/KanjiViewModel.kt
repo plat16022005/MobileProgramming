@@ -1,27 +1,37 @@
 package com.group02.mobile.viewmodel
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Source
-import com.group02.mobile.data.model.alphabet.KanjiCompound
 import com.group02.mobile.data.model.alphabet.KanjiDetail
 import com.group02.mobile.data.model.alphabet.KanjiFilterType
+import com.group02.mobile.data.model.alphabet.KanjiSortMode
 import com.group02.mobile.data.model.alphabet.KanjiSrsState
+import com.group02.mobile.data.repository.ContentRepository
 import com.group02.mobile.data.repository.DashboardRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import java.util.Calendar
 
-class KanjiViewModel : ViewModel() {
+/**
+ * Offline-first Kanji ViewModel backed by `nihonlish_content.db` (13,108 Kanji + 6,416 KanjiVG strokes + jukugo + sentences).
+ * Optionally overlays cached `hanViet` / `mnemonic` / `confusables` from Firestore `Source.CACHE` (0 server reads).
+ * Keeps all `users/{uid}/learned_kanji` SRS sync with Firestore intact.
+ */
+class KanjiViewModel(application: Application) : AndroidViewModel(application) {
+    private val contentRepository = ContentRepository(application.applicationContext)
     private val db = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
     private val dashboardRepository = DashboardRepository()
@@ -45,6 +55,9 @@ class KanjiViewModel : ViewModel() {
     private val _filterType = MutableStateFlow(KanjiFilterType.ALL)
     val filterType: StateFlow<KanjiFilterType> = _filterType
 
+    private val _sortMode = MutableStateFlow(KanjiSortMode.FREQUENCY)
+    val sortMode: StateFlow<KanjiSortMode> = _sortMode
+
     private val _learnedKanjiMap = MutableStateFlow<Map<String, KanjiSrsState>>(emptyMap())
     val learnedKanjiMap: StateFlow<Map<String, KanjiSrsState>> = _learnedKanjiMap
 
@@ -53,6 +66,9 @@ class KanjiViewModel : ViewModel() {
 
     private val _confusableDetails = MutableStateFlow<List<KanjiDetail>>(emptyList())
     val confusableDetails: StateFlow<List<KanjiDetail>> = _confusableDetails
+
+    private val _searchResults = MutableStateFlow<List<KanjiDetail>?>(null)
+    val searchResults: StateFlow<List<KanjiDetail>?> = _searchResults
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading
@@ -71,6 +87,7 @@ class KanjiViewModel : ViewModel() {
 
     private var learnedListener: ListenerRegistration? = null
     private var boundUserId: String? = null
+    private var searchJob: Job? = null
 
     init {
         auth.currentUser?.uid?.let { bindToUser(it) }
@@ -119,13 +136,16 @@ class KanjiViewModel : ViewModel() {
         _filterType.value = filter
     }
 
+    fun setSortMode(mode: KanjiSortMode) {
+        _sortMode.value = mode
+    }
+
     private fun refreshDueReviewList() {
         val now = System.currentTimeMillis()
         val dueIds = _learnedKanjiMap.value.values
             .filter { !it.isMastered && it.nextReviewTime <= now }
             .sortedBy { it.nextReviewTime }
             .map { it.kanji }
-
         _dueReviewKanji.value = dueIds.mapNotNull { id -> detailCache[id] }
     }
 
@@ -157,92 +177,46 @@ class KanjiViewModel : ViewModel() {
             .filter { it.isNotEmpty() }
     }
 
-    private fun readCompounds(doc: DocumentSnapshot): List<KanjiCompound> {
-        val raw = doc.get("compounds") as? List<*> ?: return emptyList()
-        val out = ArrayList<KanjiCompound>(raw.size)
-        for (entry in raw) {
-            when (entry) {
-                is Map<*, *> -> {
-                    val word = (entry["word"] as? String)?.trim().orEmpty()
-                    val reading = (entry["reading"] as? String)?.trim().orEmpty()
-                    val meaning = (entry["meaning"] as? String)?.trim().orEmpty()
-                    if (word.isNotEmpty() && meaning.isNotEmpty()) {
-                        out.add(KanjiCompound(word = word, reading = reading, meaning = meaning))
-                    }
-                }
-                is String -> {
-                    val parts = entry.split("|")
-                    if (parts.size >= 3) {
-                        val word = parts[0].trim()
-                        val reading = parts[1].trim()
-                        val meaning = parts[2].trim()
-                        if (word.isNotEmpty() && meaning.isNotEmpty()) {
-                            out.add(KanjiCompound(word = word, reading = reading, meaning = meaning))
-                        }
-                    }
+    /**
+     * Reads cached-only enrichment (`hanViet`, `mnemonic`, `confusables`) from Firestore `Source.CACHE`.
+     * Never triggers a server read.
+     */
+    private suspend fun overlayCachedEnrichment(base: KanjiDetail): KanjiDetail {
+        if (base.hanViet.isNotBlank() && base.mnemonic.isNotBlank() && base.confusables.isNotEmpty()) {
+            return base
+        }
+        val lvl = base.jlpt?.let { "N$it" }
+        val candidates = if (lvl != null) listOf(lvl) else levelsOrder
+        for (l in candidates) {
+            val cached = try {
+                db.collection("Kanji_$l").document(base.kanji).get(Source.CACHE).await()
+            } catch (_: Exception) {
+                null
+            }
+            if (cached != null && cached.exists()) {
+                val hv = cached.getString("hanViet")?.trim().orEmpty()
+                val mn = cached.getString("mnemonic")?.trim().orEmpty()
+                val cf = readStringList(cached, "confusables")
+                if (hv.isNotEmpty() || mn.isNotEmpty() || cf.isNotEmpty()) {
+                    return base.copy(
+                        hanViet = hv.ifEmpty { base.hanViet },
+                        mnemonic = mn.ifEmpty { base.mnemonic },
+                        confusables = if (cf.isNotEmpty()) cf else base.confusables
+                    )
                 }
             }
         }
-        return out
-    }
-
-    private fun docToKanjiDetail(doc: DocumentSnapshot): KanjiDetail? {
-        if (!doc.exists()) return null
-        val kanji = doc.getString("kanji")?.trim().takeUnless { it.isNullOrEmpty() } ?: doc.id
-        if (kanji.isEmpty()) return null
-
-        return KanjiDetail(
-            kanji = kanji,
-            grade = doc.getLong("grade")?.toInt(),
-            strokeCount = doc.getLong("strokeCount")?.toInt(),
-            meanings = readStringList(doc, "meanings"),
-            kunReadings = readStringList(doc, "kunReadings"),
-            onReadings = readStringList(doc, "onReadings"),
-            jlpt = doc.getLong("jlpt")?.toInt(),
-            unicode = doc.getString("unicode")?.takeIf { it.isNotBlank() },
-            heisigEn = doc.getString("heisigEn")?.takeIf { it.isNotBlank() },
-            hanViet = doc.getString("hanViet")?.trim().orEmpty(),
-            radicals = readStringList(doc, "radicals"),
-            mnemonic = doc.getString("mnemonic")?.trim().orEmpty(),
-            compounds = readCompounds(doc),
-            confusables = readStringList(doc, "confusables")
-        )
-    }
-
-    private suspend fun fetchLevelDetailsFromFirestore(level: String): List<KanjiDetail> {
-        levelDetailsCache[level]?.let { cached ->
-            if (cached.isNotEmpty()) return cached
-        }
-
-        val colRef = db.collection("Kanji_$level")
-        // Source.CACHE-first: 0 server reads after first download;
-        // automatically upgrades from SERVER if cache is empty or lacks enriched hanViet fields.
-        val cachedSnap = try {
-            colRef.get(Source.CACHE).await()
-        } catch (_: Exception) {
-            null
-        }
-        val cacheHasEnrichedData = cachedSnap != null &&
-            !cachedSnap.isEmpty &&
-            cachedSnap.documents.any { !it.getString("hanViet").isNullOrBlank() }
-
-        val snapshot = if (cacheHasEnrichedData) {
-            cachedSnap!!
-        } else {
-            colRef.get(Source.SERVER).await()
-        }
-
-        val items = snapshot.documents
-            .mapNotNull { docToKanjiDetail(it) }
-            .sortedWith(compareBy({ it.strokeCount ?: Int.MAX_VALUE }, { it.kanji }))
-
-        items.forEach { detailCache[it.kanji] = it }
-        levelDetailsCache[level] = items
-        return items
+        return base
     }
 
     fun fetchAllKanji(jlptLevel: String? = null) {
-        val label = if (jlptLevel.isNullOrBlank()) "ALL" else normalizeLevel(jlptLevel)
+        val label = when {
+            jlptLevel.isNullOrBlank() -> "ALL"
+            jlptLevel.equals("JOYO", ignoreCase = true) -> "JOYO"
+            jlptLevel.equals("JINMEIYO", ignoreCase = true) -> "JINMEIYO"
+            jlptLevel.equals("ALL", ignoreCase = true) -> "ALL"
+            else -> normalizeLevel(jlptLevel)
+        }
         _selectedLevel.value = label
         if (_kanjiDetails.value.isNotEmpty() && _currentJlptLevel.value == label) return
         _currentJlptLevel.value = label
@@ -251,66 +225,47 @@ class KanjiViewModel : ViewModel() {
             _isLoading.value = true
             _error.value = null
             try {
-                val details = if (label != "ALL") {
-                    fetchLevelDetailsFromFirestore(label)
-                } else {
-                    coroutineScope {
-                        levelsOrder.map { lvl ->
-                            async { fetchLevelDetailsFromFirestore(lvl) }
-                        }.awaitAll().flatten().distinctBy { it.kanji }
+                val details = levelDetailsCache[label] ?: run {
+                    val fetched = contentRepository.getKanjiByLevel(
+                        level = if (label == "ALL") null else label,
+                        limit = 2500
+                    )
+                    // Try lightweight cached overlay for hanViet on already-cached docs
+                    val withCache = fetched.map { detail ->
+                        detailCache[detail.kanji]?.let { if (it.hanViet.isNotBlank()) it else detail } ?: detail
                     }
+                    levelDetailsCache[label] = withCache
+                    withCache
                 }
+                details.forEach { detailCache[it.kanji] = it }
                 _kanjiDetails.value = details
                 _kanjiList.value = details.map { it.kanji }
                 refreshDueReviewList()
             } catch (e: Exception) {
-                _error.value = e.message ?: "Không thể tải danh sách Kanji từ Firestore"
+                _error.value = e.message ?: "Không thể tải danh sách Kanji"
             } finally {
                 _isLoading.value = false
             }
         }
     }
 
-    private suspend fun resolveDetailByKanji(kanji: String): KanjiDetail? {
-        detailCache[kanji]?.let { return it }
-
-        val cachedFound = coroutineScope {
-            levelsOrder.map { lvl ->
-                async {
-                    try {
-                        val doc = db.collection("Kanji_$lvl").document(kanji).get(Source.CACHE).await()
-                        if (doc.exists() && !doc.getString("hanViet").isNullOrBlank()) {
-                            docToKanjiDetail(doc)
-                        } else {
-                            null
-                        }
-                    } catch (_: Exception) {
-                        null
-                    }
-                }
-            }.awaitAll().firstOrNull { it != null }
+    fun searchAllKanji(query: String) {
+        searchJob?.cancel()
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) {
+            _searchResults.value = null
+            return
         }
-        if (cachedFound != null) {
-            detailCache[cachedFound.kanji] = cachedFound
-            return cachedFound
+        searchJob = viewModelScope.launch {
+            delay(150)
+            try {
+                val res = contentRepository.searchKanji(trimmed, limit = 80)
+                res.forEach { detailCache.putIfAbsent(it.kanji, it) }
+                _searchResults.value = res
+            } catch (_: Exception) {
+                _searchResults.value = emptyList()
+            }
         }
-
-        val found = coroutineScope {
-            levelsOrder.map { lvl ->
-                async {
-                    try {
-                        val doc = db.collection("Kanji_$lvl").document(kanji).get(Source.SERVER).await()
-                        docToKanjiDetail(doc)
-                    } catch (_: Exception) {
-                        null
-                    }
-                }
-            }.awaitAll().firstOrNull { it != null }
-        }
-        if (found != null) {
-            detailCache[found.kanji] = found
-        }
-        return found
     }
 
     fun fetchKanjiDetail(kanji: String) {
@@ -320,10 +275,12 @@ class KanjiViewModel : ViewModel() {
             _kanjiDetail.value = null
             _confusableDetails.value = emptyList()
             try {
-                val found = resolveDetailByKanji(kanji)
-                if (found != null) {
-                    _kanjiDetail.value = found
-                    loadConfusableDetails(found)
+                val offline = contentRepository.getKanjiDetail(kanji)
+                if (offline != null) {
+                    val enriched = overlayCachedEnrichment(offline)
+                    detailCache[enriched.kanji] = enriched
+                    _kanjiDetail.value = enriched
+                    loadConfusableDetails(enriched)
                 } else {
                     _detailError.value = "Không tìm thấy thông tin Kanji $kanji"
                 }
@@ -343,11 +300,18 @@ class KanjiViewModel : ViewModel() {
         viewModelScope.launch {
             val resolved = coroutineScope {
                 detail.confusables.distinct().filter { it != detail.kanji }.map { ch ->
-                    async { resolveDetailByKanji(ch) }
+                    async {
+                        detailCache[ch] ?: contentRepository.getKanjiDetail(ch)?.also { detailCache[ch] = it }
+                    }
                 }.awaitAll().filterNotNull()
             }
             _confusableDetails.value = resolved
         }
+    }
+
+    suspend fun getStrokePaths(kanji: String): List<String> {
+        detailCache[kanji]?.strokePaths?.takeIf { it.isNotEmpty() }?.let { return it }
+        return contentRepository.getKanjiStrokes(kanji)?.paths ?: emptyList()
     }
 
     fun markKanjiLearned(detail: KanjiDetail) {

@@ -1,9 +1,13 @@
 package com.group02.mobile.data.model.alphabet
 
+import com.group02.mobile.data.model.content.SentenceItem
+
 data class KanjiCompound(
     val word: String,
     val reading: String,
-    val meaning: String
+    val meaning: String,
+    val wordId: String = "",
+    val jlpt: String? = null
 )
 
 data class KanjiSrsState(
@@ -27,10 +31,17 @@ enum class KanjiFilterType(val label: String) {
 }
 
 enum class KanjiPracticeMode(val label: String) {
-    SRS_FLASHCARD("Ôn SRS"),
+    SRS_FLASHCARD("Ôn thẻ nhớ"),
     MEANING_QUIZ("Hán-Việt"),
     COMPOUND_QUIZ("Từ ghép"),
     CONFUSABLE_DRILL("Dễ nhầm")
+}
+
+enum class KanjiSortMode(val label: String) {
+    FREQUENCY("Phổ biến"),
+    GRADE("Lớp học"),
+    STROKE_COUNT("Số nét"),
+    RADICAL("Bộ thủ")
 }
 
 data class KanjiDetail(
@@ -47,5 +58,11 @@ data class KanjiDetail(
     val radicals: List<String> = emptyList(),
     val mnemonic: String = "",
     val compounds: List<KanjiCompound> = emptyList(),
-    val confusables: List<String> = emptyList()
+    val confusables: List<String> = emptyList(),
+    val strokePaths: List<String> = emptyList(),
+    val frequency: Int? = null,
+    val radicalChar: String = "",
+    val sentences: List<SentenceItem> = emptyList(),
+    val nanori: List<String> = emptyList(),
+    val kanjiSet: String? = null
 )

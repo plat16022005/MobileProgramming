@@ -201,7 +201,7 @@ private fun SrsFlashcardTab(
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "Hoàn thành phiên ôn SRS! ($doneCount thẻ)",
+                    text = "Hoàn thành phiên ôn tập! ($doneCount thẻ)",
                     color = GoldAccent,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
