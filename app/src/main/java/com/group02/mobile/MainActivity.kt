@@ -25,6 +25,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         com.group02.mobile.utils.TtsManager.init(this)
+        com.group02.mobile.utils.SoundEffectManager.init(this)
         enableEdgeToEdge()
         val sharedPrefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
         sharedPrefs.edit().putLong("last_time_open_app", System.currentTimeMillis()).apply()
@@ -74,5 +75,6 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         super.onDestroy()
         com.group02.mobile.utils.TtsManager.shutdown()
+        com.group02.mobile.utils.SoundEffectManager.release()
     }
 }

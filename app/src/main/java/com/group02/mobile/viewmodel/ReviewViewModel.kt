@@ -4,32 +4,28 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.DocumentSnapshot
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.ListenerRegistration
 import com.group02.mobile.data.model.srs.SrsData
+import com.group02.mobile.data.remote.NihonlishBackendClient
+import com.group02.mobile.data.remote.StudySyncBus
+import com.group02.mobile.data.remote.StudySyncEvent
 import com.group02.mobile.data.repository.ContentRepository
-import com.group02.mobile.data.repository.DashboardRepository
-import com.group02.mobile.utils.LearnedWordMapper
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
+import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
 /**
- * Offline-first daily lesson & SRS review ViewModel.
- * New words come from `nihonlish_content.db` (zero `TuVung_*` Firestore reads!).
- * User progress (`learned_words`, `daily_plans`) stays synced with Firestore.
+ * Daily lesson & review ViewModel backed by local `nihonlish_content.db` for new words
+ * and NihonlishBackend for all user progress (`learned_words`, `daily_plans`).
  */
 class ReviewViewModel(application: Application) : AndroidViewModel(application) {
     private val contentRepository = ContentRepository(application.applicationContext)
-    private val db = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
-    private val dashboardRepository = DashboardRepository()
 
     private val _wordsToReview = MutableStateFlow<List<SrsData>>(emptyList())
     val wordsToReview: StateFlow<List<SrsData>> = _wordsToReview
@@ -52,23 +48,37 @@ class ReviewViewModel(application: Application) : AndroidViewModel(application) 
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error
 
-    private var learnedWordsListener: ListenerRegistration? = null
+    private var syncJob: Job? = null
 
     fun startLearnedWordsSync() {
-        val userId = auth.currentUser?.uid ?: return
-        if (learnedWordsListener != null) return
-        learnedWordsListener = db.collection("users").document(userId)
-            .collection("learned_words")
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) return@addSnapshotListener
-                val documents = snapshot?.documents ?: emptyList()
-                syncDailyProgressFromLearnedDocuments(documents)
+        if (auth.currentUser == null) return
+        if (syncJob == null) {
+            refreshLearnedSummary()
+            syncJob = viewModelScope.launch {
+                StudySyncBus.events.collect { event ->
+                    if (event == StudySyncEvent.LEARNED_WORDS) {
+                        refreshLearnedSummary()
+                    }
+                }
             }
+        }
+    }
+
+    private fun refreshLearnedSummary() {
+        if (auth.currentUser == null) return
+        viewModelScope.launch {
+            try {
+                val allWords = NihonlishBackendClient.getLearnedWords()
+                syncDailyProgressFromLearned(allWords)
+            } catch (_: Exception) {
+                // Keep existing state on transient error
+            }
+        }
     }
 
     fun stopLearnedWordsSync() {
-        learnedWordsListener?.remove()
-        learnedWordsListener = null
+        syncJob?.cancel()
+        syncJob = null
     }
 
     fun clearUserSession() {
@@ -80,17 +90,13 @@ class ReviewViewModel(application: Application) : AndroidViewModel(application) 
         _masteredCount.value = 0
     }
 
-    private fun syncDailyProgressFromLearnedDocuments(documents: List<DocumentSnapshot>) {
-        val learnedIds = documents.map { it.id }.toSet()
+    private fun syncDailyProgressFromLearned(items: List<SrsData>) {
+        val learnedIds = items.map { it.wordId }.toSet()
         val dailyWordIds = _dailyNewWords.value.map { it.wordId }.toSet()
         _learnedDailyWordIds.value = dailyWordIds.intersect(learnedIds)
 
         val todayStart = startOfDayMillis()
-        _newWordsToday.value = documents.count { doc ->
-            val repetition = doc.getLong("repetition")?.toInt() ?: 0
-            val timestamp = doc.getLong("timestamp") ?: 0L
-            repetition == 0 && timestamp >= todayStart
-        }
+        _newWordsToday.value = items.count { it.repetition == 0 && it.timestamp >= todayStart }
     }
 
     private fun todayKey(): String =
@@ -116,24 +122,18 @@ class ReviewViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun fetchDailyPlan() {
-        val userId = auth.currentUser?.uid ?: return
+        if (auth.currentUser == null) return
         startLearnedWordsSync()
         viewModelScope.launch {
             _isLoading.value = true
             _error.value = null
             try {
-                val snapshot = db.collection("users").document(userId)
-                    .collection("learned_words")
-                    .get()
-                    .await()
-
-                val allWords = snapshot.documents.mapNotNull { LearnedWordMapper.srsFromDocument(it) }
+                val allWords = NihonlishBackendClient.getLearnedWords()
                 val currentTime = System.currentTimeMillis()
                 val toReview = allWords
                     .filter { !it.isMastered && it.nextReviewTime <= currentTime }
                     .shuffled()
 
-                // Enrich missing meanings from local SQLite if needed
                 val missingMeaningsIds = toReview.filter { it.meanings.isBlank() }.map { it.wordId }
                 val dbMeanings = if (missingMeaningsIds.isNotEmpty()) {
                     contentRepository.getWordsByIds(missingMeaningsIds).associateBy { it.id }
@@ -157,7 +157,7 @@ class ReviewViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun fetchDailyNewWords() {
-        val userId = auth.currentUser?.uid ?: return
+        if (auth.currentUser == null) return
         val today = todayKey()
         startLearnedWordsSync()
 
@@ -165,44 +165,33 @@ class ReviewViewModel(application: Application) : AndroidViewModel(application) 
             _isLoading.value = true
             _error.value = null
             try {
-                val planRef = db.collection("users").document(userId)
-                    .collection("daily_plans").document(today)
-                val planDoc = planRef.get().await()
-                val profileLevel = fetchProfileLevel(userId)
+                val plansPair = NihonlishBackendClient.getLatestDailyPlans(today)
+                val profileLevel = fetchProfileLevel()
+                val todayPlan = plansPair.todayPlan
 
-                if (planDoc.exists()) {
-                    @Suppress("UNCHECKED_CAST")
-                    val savedIds = planDoc.get("wordIds") as? List<String> ?: emptyList()
-                    val planLevel = normalizeLevel(planDoc.getString("level") ?: profileLevel)
+                if (todayPlan != null) {
+                    val savedIds = todayPlan.wordIds
+                    val planLevel = normalizeLevel(todayPlan.level.ifBlank { profileLevel })
                     val wordsForPlanLevel = fetchWordsByIds(planLevel, savedIds)
                     val levelMismatch = planLevel != profileLevel
                     val incomplete = savedIds.isNotEmpty() && wordsForPlanLevel.size < savedIds.size
 
                     if (!levelMismatch && !incomplete) {
-                        applyDailyPlanToUi(userId, wordsForPlanLevel)
+                        applyDailyPlanToUi(wordsForPlanLevel)
                         return@launch
                     }
-                    planRef.delete().await()
+                    NihonlishBackendClient.deleteDailyPlan(today)
                 }
 
-                val learnedSnapshot = db.collection("users").document(userId)
-                    .collection("learned_words").get().await()
-                val learnedWordsSet = learnedSnapshot.documents.map { it.id }.toSet()
-
-                val previousPlansSnapshot = db.collection("users").document(userId)
-                    .collection("daily_plans")
-                    .orderBy("date", com.google.firebase.firestore.Query.Direction.DESCENDING)
-                    .limit(1)
-                    .get().await()
+                val learnedList = NihonlishBackendClient.getLearnedWords()
+                val learnedWordsSet = learnedList.map { it.wordId }.toSet()
 
                 val unfinishedIds = mutableListOf<String>()
-                if (!previousPlansSnapshot.isEmpty) {
-                    val prevPlan = previousPlansSnapshot.documents.first()
-                    @Suppress("UNCHECKED_CAST")
-                    val prevWordIds = prevPlan.get("wordIds") as? List<String> ?: emptyList()
-                    val prevLevel = normalizeLevel(prevPlan.getString("level") ?: profileLevel)
+                val prevPlan = plansPair.latestPlan
+                if (prevPlan != null && prevPlan.date != today) {
+                    val prevLevel = normalizeLevel(prevPlan.level.ifBlank { profileLevel })
                     if (prevLevel == profileLevel) {
-                        val prevWords = fetchWordsByIds(prevLevel, prevWordIds)
+                        val prevWords = fetchWordsByIds(prevLevel, prevPlan.wordIds)
                         unfinishedIds.addAll(
                             prevWords.filter { it.wordId !in learnedWordsSet }.map { it.wordId }
                         )
@@ -232,16 +221,14 @@ class ReviewViewModel(application: Application) : AndroidViewModel(application) 
                 } else emptyList()
 
                 val todayWords = (unfinishedWords + newWords).take(20)
-                planRef.set(
-                    mapOf(
-                        "date" to today,
-                        "level" to profileLevel,
-                        "wordIds" to todayWords.map { it.wordId }
-                    )
-                ).await()
+                NihonlishBackendClient.saveDailyPlan(
+                    dateKey = today,
+                    level = profileLevel,
+                    wordIds = todayWords.map { it.wordId }
+                )
 
                 _dailyNewWords.value = todayWords
-                syncDailyProgressFromLearnedDocuments(learnedSnapshot.documents)
+                syncDailyProgressFromLearned(learnedList)
             } catch (e: Exception) {
                 _error.value = "Không thể tải từ mới hôm nay: ${e.message}"
             } finally {
@@ -250,16 +237,15 @@ class ReviewViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    private suspend fun fetchProfileLevel(userId: String): String {
-        val profileDoc = db.collection("profiles").document(userId).get().await()
-        return normalizeLevel(profileDoc.getString("studyLevel") ?: "N5")
+    private suspend fun fetchProfileLevel(): String {
+        val profile = runCatching { NihonlishBackendClient.getProfileDetails() }.getOrNull()
+        return normalizeLevel(profile?.studyLevel ?: "N5")
     }
 
-    private suspend fun applyDailyPlanToUi(userId: String, words: List<SrsData>) {
+    private suspend fun applyDailyPlanToUi(words: List<SrsData>) {
         _dailyNewWords.value = words
-        val learnedSnap = db.collection("users").document(userId)
-            .collection("learned_words").get().await()
-        syncDailyProgressFromLearnedDocuments(learnedSnap.documents)
+        val learnedList = NihonlishBackendClient.getLearnedWords()
+        syncDailyProgressFromLearned(learnedList)
     }
 
     private suspend fun fetchWordsByIds(level: String, ids: List<String>): List<SrsData> {
@@ -290,7 +276,7 @@ class ReviewViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun processReview(word: SrsData, quality: Int) {
-        val userId = auth.currentUser?.uid ?: return
+        if (auth.currentUser == null) return
         viewModelScope.launch {
             try {
                 var newRepetition = word.repetition
@@ -327,27 +313,19 @@ class ReviewViewModel(application: Application) : AndroidViewModel(application) 
                     }
                 }
 
-                val nextReviewTime = nextReviewTimeAt6AM(newInterval)
-                db.collection("users").document(userId)
-                    .collection("learned_words")
-                    .document(word.wordId)
-                    .update(
-                        mapOf(
-                            "repetition" to newRepetition,
-                            "interval" to newInterval,
-                            "easeFactor" to newEaseFactor,
-                            "nextReviewTime" to nextReviewTime
-                        )
-                    )
-                    .await()
-
-                dashboardRepository.recordActivity(
-                    uid = userId,
-                    isReview = true,
-                    isCorrect = quality >= 3,
-                    activityCount = 1
-                )
+                val payload = JSONObject().apply {
+                    put("repetition", newRepetition)
+                    put("interval", newInterval)
+                    put("easeFactor", newEaseFactor.toDouble())
+                    put("nextReviewTime", nextReviewTimeAt6AM(newInterval))
+                    put("recordActivity", true)
+                    put("isReview", true)
+                    put("isCorrect", quality >= 3)
+                }
+                NihonlishBackendClient.upsertLearnedWord(word.wordId, payload)
                 _wordsToReview.value = _wordsToReview.value.filter { it.wordId != word.wordId }
+                StudySyncBus.emit(StudySyncEvent.LEARNED_WORDS)
+                StudySyncBus.emit(StudySyncEvent.PROGRESS)
             } catch (_: Exception) {
                 _error.value = "Có lỗi xảy ra khi lưu kết quả ôn tập."
             }
@@ -355,28 +333,21 @@ class ReviewViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun markAsMastered(word: SrsData) {
-        val userId = auth.currentUser?.uid ?: return
+        if (auth.currentUser == null) return
         viewModelScope.launch {
             try {
-                db.collection("users").document(userId)
-                    .collection("learned_words")
-                    .document(word.wordId)
-                    .update(
-                        mapOf(
-                            "isMastered" to true,
-                            "nextReviewTime" to Long.MAX_VALUE
-                        )
-                    )
-                    .await()
-
-                dashboardRepository.recordActivity(
-                    uid = userId,
-                    isReview = true,
-                    isCorrect = true,
-                    activityCount = 1
-                )
+                val payload = JSONObject().apply {
+                    put("isMastered", true)
+                    put("nextReviewTime", NihonlishBackendClient.MASTERED_NEXT_REVIEW_TIME)
+                    put("recordActivity", true)
+                    put("isReview", true)
+                    put("isCorrect", true)
+                }
+                NihonlishBackendClient.upsertLearnedWord(word.wordId, payload)
                 _wordsToReview.value = _wordsToReview.value.filter { it.wordId != word.wordId }
                 _masteredCount.value = _masteredCount.value + 1
+                StudySyncBus.emit(StudySyncEvent.LEARNED_WORDS)
+                StudySyncBus.emit(StudySyncEvent.PROGRESS)
             } catch (_: Exception) {
                 _error.value = "Không thể đánh dấu từ này."
             }
@@ -384,41 +355,37 @@ class ReviewViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun markWordAsLearned(word: SrsData) {
-        val userId = auth.currentUser?.uid ?: return
+        if (auth.currentUser == null) return
         val vocabId = word.wordId
         if (vocabId.isEmpty()) return
 
         viewModelScope.launch {
             try {
-                val level = word.level.ifEmpty { fetchProfileLevel(userId) }
-                val nextReview = nextReviewTimeAt6AM(1)
-                db.collection("users").document(userId)
-                    .collection("learned_words")
-                    .document(vocabId)
-                    .set(
-                        LearnedWordMapper.newLearnedWordPayload(
-                            vocabId = vocabId,
-                            level = level,
-                            word = word.word,
-                            hiragana = word.hiragana,
-                            romaji = word.romaji,
-                            meanings = word.meanings,
-                            nextReviewTime = nextReview
-                        )
-                    )
-                    .await()
+                val level = word.level.ifEmpty { fetchProfileLevel() }
+                val payload = JSONObject().apply {
+                    put("level", level)
+                    put("word", word.word)
+                    put("hiragana", word.hiragana)
+                    put("romaji", word.romaji)
+                    put("meanings", word.meanings)
+                    put("timestamp", System.currentTimeMillis())
+                    put("repetition", 0)
+                    put("interval", 1)
+                    put("easeFactor", 2.5)
+                    put("nextReviewTime", nextReviewTimeAt6AM(1))
+                    put("isMastered", false)
+                    put("recordActivity", true)
+                    put("isReview", false)
+                    put("isCorrect", false)
+                }
+                NihonlishBackendClient.upsertLearnedWord(vocabId, payload)
 
                 if (vocabId !in _learnedDailyWordIds.value) {
                     _learnedDailyWordIds.value = _learnedDailyWordIds.value + vocabId
                     _newWordsToday.value = _newWordsToday.value + 1
                 }
-
-                dashboardRepository.recordActivity(
-                    uid = userId,
-                    isReview = false,
-                    isCorrect = false,
-                    activityCount = 1
-                )
+                StudySyncBus.emit(StudySyncEvent.LEARNED_WORDS)
+                StudySyncBus.emit(StudySyncEvent.PROGRESS)
             } catch (e: Exception) {
                 _error.value = "Không thể lưu từ đã học: ${e.message}"
             }

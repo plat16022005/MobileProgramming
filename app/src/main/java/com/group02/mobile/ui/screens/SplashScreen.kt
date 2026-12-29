@@ -23,8 +23,12 @@ import kotlinx.coroutines.delay
 fun SplashScreen(
     isLoggedIn: Boolean,
     isAuthReady: Boolean,
+    isProfileLoaded: Boolean,
+    isProfileCompleted: Boolean,
+    onEnsureProfileLoaded: () -> Unit,
     onNavigateToLogin: () -> Unit,
-    onNavigateToHome: () -> Unit
+    onNavigateToHome: () -> Unit,
+    onNavigateToSetupProfile: () -> Unit
 ) {
     // Animations
     val logoScale by rememberInfiniteTransition(label = "logo").animateFloat(
@@ -51,11 +55,23 @@ fun SplashScreen(
         minAnimDone = true
     }
 
-    // Navigate chỉ khi CẢ HAI: animation xong VÀ Firebase đã xác định auth state
-    LaunchedEffect(minAnimDone, isAuthReady, isLoggedIn) {
+    // Đảm bảo hồ sơ được tải trước khi rời màn hình chờ
+    LaunchedEffect(isAuthReady, isLoggedIn, isProfileLoaded) {
+        if (isAuthReady && isLoggedIn && !isProfileLoaded) {
+            onEnsureProfileLoaded()
+        }
+    }
+
+    // Navigate chỉ khi CẢ HAI: animation xong VÀ Firebase đã xác định auth state (+ tải xong hồ sơ nếu đã đăng nhập)
+    LaunchedEffect(minAnimDone, isAuthReady, isLoggedIn, isProfileLoaded, isProfileCompleted) {
         if (minAnimDone && isAuthReady) {
-            android.util.Log.d("AUTH_DEBUG", "SplashScreen navigate: isLoggedIn=$isLoggedIn")
-            if (isLoggedIn) onNavigateToHome() else onNavigateToLogin()
+            android.util.Log.d("AUTH_DEBUG", "SplashScreen navigate: isLoggedIn=$isLoggedIn, isProfileLoaded=$isProfileLoaded, isProfileCompleted=$isProfileCompleted")
+            when {
+                !isLoggedIn -> onNavigateToLogin()
+                isProfileLoaded -> {
+                    if (isProfileCompleted) onNavigateToHome() else onNavigateToSetupProfile()
+                }
+            }
         }
     }
 

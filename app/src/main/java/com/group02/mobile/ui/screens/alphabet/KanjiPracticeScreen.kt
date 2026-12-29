@@ -26,7 +26,9 @@ import androidx.compose.ui.unit.sp
 import com.group02.mobile.data.model.alphabet.KanjiCompound
 import com.group02.mobile.data.model.alphabet.KanjiDetail
 import com.group02.mobile.data.model.alphabet.KanjiPracticeMode
+import com.google.firebase.auth.FirebaseAuth
 import com.group02.mobile.data.model.alphabet.KanjiSrsState
+import com.group02.mobile.data.repository.DashboardRepository
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.SoundEffectManager
 import com.group02.mobile.utils.TtsManager
@@ -268,7 +270,10 @@ private fun SrsFlashcardTab(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .clickable { isFlipped = !isFlipped }
+                .clickable {
+                    isFlipped = !isFlipped
+                    SoundEffectManager.playCardFlipSound()
+                }
                 .graphicsLayer {
                     rotationY = rotY
                     cameraDistance = 12f * density
@@ -1010,6 +1015,20 @@ private fun ConfusableChoiceCard(
 
 @Composable
 private fun QuizDoneCard(score: Int, total: Int, onRestart: () -> Unit) {
+    LaunchedEffect(score, total) {
+        if (total > 0) {
+            val uid = FirebaseAuth.getInstance().currentUser?.uid
+            if (uid != null) {
+                DashboardRepository().recordActivity(
+                    uid = uid,
+                    isReview = true,
+                    isCorrect = score * 2 >= total,
+                    activityCount = total,
+                    countsForStreak = true
+                )
+            }
+        }
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()

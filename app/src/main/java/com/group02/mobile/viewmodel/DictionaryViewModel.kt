@@ -4,14 +4,14 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.DocumentSnapshot
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.ListenerRegistration
 import com.group02.mobile.data.model.content.FuriganaSegment
 import com.group02.mobile.data.model.content.PitchAccent
 import com.group02.mobile.data.model.content.RichWordDetail
+import com.group02.mobile.data.model.srs.SrsData
+import com.group02.mobile.data.remote.NihonlishBackendClient
+import com.group02.mobile.data.remote.StudySyncBus
+import com.group02.mobile.data.remote.StudySyncEvent
 import com.group02.mobile.data.repository.ContentRepository
-import com.group02.mobile.data.repository.DashboardRepository
 import com.group02.mobile.utils.LearnedWordMapper
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
+import org.json.JSONObject
 import java.util.Calendar
 
 enum class FilterType {
@@ -39,7 +39,7 @@ enum class WordCategoryFilter(val label: String) {
 }
 
 data class DictionaryWord(
-    /** JMdict word ID (matches `words.id` in SQLite and Firestore `learned_words` doc ID) */
+    /** JMdict word ID (matches `words.id` in local DB and backend learned word ID) */
     val vocabId: String = "",
     val word: String = "",
     val hiragana: String = "",
@@ -56,9 +56,7 @@ data class DictionaryWord(
 
 class DictionaryViewModel(application: Application) : AndroidViewModel(application) {
     private val contentRepository = ContentRepository(application.applicationContext)
-    private val db = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
-    private val dashboardRepository = DashboardRepository()
 
     val levels = listOf("N5", "N4", "N3", "N2", "N1", "ALL")
 
@@ -74,7 +72,7 @@ class DictionaryViewModel(application: Application) : AndroidViewModel(applicati
     private val _categoryFilter = MutableStateFlow(WordCategoryFilter.ALL)
     val categoryFilter: StateFlow<WordCategoryFilter> = _categoryFilter.asStateFlow()
 
-    private var learnedWordDocuments: List<DocumentSnapshot> = emptyList()
+    private var learnedWords: List<SrsData> = emptyList()
 
     val words: StateFlow<List<DictionaryWord>> = combine(_words, _learnedWordIds, _filterType) { words, _, filter ->
         val updatedWords = words.map { item ->
@@ -112,7 +110,7 @@ class DictionaryViewModel(application: Application) : AndroidViewModel(applicati
     private val pageSize = 40
     private var searchJob: Job? = null
 
-    private var learnedWordsListener: ListenerRegistration? = null
+    private var syncJob: Job? = null
     private var boundUserId: String? = null
 
     init {
@@ -121,16 +119,16 @@ class DictionaryViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     private fun isItemLearned(item: DictionaryWord): Boolean {
-        if (learnedWordDocuments.isEmpty()) return false
-        return learnedWordDocuments.any { doc ->
-            LearnedWordMapper.isLearnedMatch(item.vocabId, item.word, item.hiragana, doc)
+        if (learnedWords.isEmpty()) return false
+        return learnedWords.any { learned ->
+            LearnedWordMapper.isLearnedMatch(item.vocabId, item.word, item.hiragana, learned)
         }
     }
 
     fun isWordLearnedById(wordId: String, kanji: String = "", kana: String = ""): Boolean {
-        if (learnedWordDocuments.isEmpty()) return false
-        return learnedWordDocuments.any { doc ->
-            LearnedWordMapper.isLearnedMatch(wordId, kanji, kana, doc)
+        if (learnedWords.isEmpty()) return false
+        return learnedWords.any { learned ->
+            LearnedWordMapper.isLearnedMatch(wordId, kanji, kana, learned)
         }
     }
 
@@ -138,31 +136,44 @@ class DictionaryViewModel(application: Application) : AndroidViewModel(applicati
         if (boundUserId == userId) return
         clearUserSession()
         boundUserId = userId
-        learnedWordsListener = db.collection("users").document(userId)
-            .collection("learned_words")
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) return@addSnapshotListener
-                learnedWordDocuments = snapshot?.documents ?: emptyList()
+        refreshLearnedWords()
+        syncJob = viewModelScope.launch {
+            StudySyncBus.events.collect { event ->
+                if (event == StudySyncEvent.LEARNED_WORDS) {
+                    refreshLearnedWords()
+                }
+            }
+        }
+    }
+
+    private fun refreshLearnedWords() {
+        if (auth.currentUser == null) return
+        viewModelScope.launch {
+            try {
+                learnedWords = NihonlishBackendClient.getLearnedWords()
                 refreshLearnedIdsForCurrentLevel()
                 if (_filterType.value == FilterType.LEARNED) {
                     loadLearnedWords()
                 }
+            } catch (_: Exception) {
+                // Retain last known list on transient error
             }
+        }
     }
 
     private fun refreshLearnedIdsForCurrentLevel() {
         val lvl = _currentLevel.value
-        _learnedWordIds.value = learnedWordDocuments
+        _learnedWordIds.value = learnedWords
             .filter { lvl == "ALL" || LearnedWordMapper.matchesLevel(it, lvl) }
-            .map { it.id }
+            .map { it.wordId }
             .toSet()
     }
 
     fun clearUserSession() {
-        learnedWordsListener?.remove()
-        learnedWordsListener = null
+        syncJob?.cancel()
+        syncJob = null
         boundUserId = null
-        learnedWordDocuments = emptyList()
+        learnedWords = emptyList()
         _learnedWordIds.value = emptySet()
     }
 
@@ -195,7 +206,6 @@ class DictionaryViewModel(application: Application) : AndroidViewModel(applicati
             else loadWords(isFirstPage = true)
             return
         }
-        // Fast offline debounce search (150ms)
         searchJob = viewModelScope.launch {
             delay(150)
             searchWords(query)
@@ -258,57 +268,52 @@ class DictionaryViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun toggleLearned(dictionaryWord: DictionaryWord) {
-        val userId = auth.currentUser?.uid ?: return
+        if (auth.currentUser == null) return
         viewModelScope.launch {
             try {
-                val existingDoc = learnedWordDocuments.firstOrNull { doc ->
+                val existing = learnedWords.firstOrNull { learned ->
                     LearnedWordMapper.isLearnedMatch(
                         dictionaryWord.vocabId,
                         dictionaryWord.word,
                         dictionaryWord.hiragana,
-                        doc
+                        learned
                     )
                 }
 
-                if (dictionaryWord.isLearned || existingDoc != null) {
-                    when {
-                        existingDoc != null -> existingDoc.reference.delete().await()
-                        dictionaryWord.vocabId.isNotEmpty() -> {
-                            db.collection("users").document(userId)
-                                .collection("learned_words")
-                                .document(dictionaryWord.vocabId)
-                                .delete()
-                                .await()
-                        }
-                        else -> return@launch
+                if (dictionaryWord.isLearned || existing != null) {
+                    val targetId = existing?.wordId ?: dictionaryWord.vocabId.ifEmpty { return@launch }
+                    NihonlishBackendClient.deleteLearnedWord(targetId)
+                    learnedWords = learnedWords.filterNot { it.wordId == targetId }
+                    refreshLearnedIdsForCurrentLevel()
+                    if (_filterType.value == FilterType.LEARNED) {
+                        loadLearnedWords()
                     }
+                    StudySyncBus.emit(StudySyncEvent.LEARNED_WORDS)
                 } else {
                     val vocabId = dictionaryWord.vocabId.ifEmpty { return@launch }
                     val storedLevel = dictionaryWord.jlpt ?: "OTHER"
-                    val learnedRef = db.collection("users").document(userId)
-                        .collection("learned_words").document(vocabId)
-
-                    val existing = learnedRef.get().await()
-                    if (!existing.exists()) {
-                        learnedRef.set(
-                            LearnedWordMapper.newLearnedWordPayload(
-                                vocabId = vocabId,
-                                level = storedLevel,
-                                word = dictionaryWord.word,
-                                hiragana = dictionaryWord.hiragana,
-                                romaji = dictionaryWord.romaji,
-                                meanings = dictionaryWord.meanings,
-                                nextReviewTime = nextReviewTimeAt6AM(1)
-                            )
-                        ).await()
-
-                        dashboardRepository.recordActivity(
-                            uid = userId,
-                            isReview = false,
-                            isCorrect = false,
-                            activityCount = 1
-                        )
+                    val payload = JSONObject().apply {
+                        put("level", storedLevel)
+                        put("word", dictionaryWord.word)
+                        put("hiragana", dictionaryWord.hiragana)
+                        put("romaji", dictionaryWord.romaji)
+                        put("meanings", dictionaryWord.meanings)
+                        put("timestamp", System.currentTimeMillis())
+                        put("repetition", 0)
+                        put("interval", 1)
+                        put("easeFactor", 2.5)
+                        put("nextReviewTime", nextReviewTimeAt6AM(1))
+                        put("isMastered", false)
+                        put("onlyIfAbsent", true)
+                        put("recordActivity", true)
+                        put("isReview", false)
+                        put("isCorrect", false)
                     }
+                    val saved = NihonlishBackendClient.upsertLearnedWord(vocabId, payload)
+                    learnedWords = learnedWords.filterNot { it.wordId == saved.wordId } + saved
+                    refreshLearnedIdsForCurrentLevel()
+                    StudySyncBus.emit(StudySyncEvent.LEARNED_WORDS)
+                    StudySyncBus.emit(StudySyncEvent.PROGRESS)
                 }
             } catch (e: Exception) {
                 _error.value = "Không thể cập nhật trạng thái: ${e.message}"
@@ -351,29 +356,27 @@ class DictionaryViewModel(application: Application) : AndroidViewModel(applicati
             _isEndReached.value = true
             try {
                 val lvl = _currentLevel.value
-                val docs = learnedWordDocuments.filter { lvl == "ALL" || LearnedWordMapper.matchesLevel(it, lvl) }
-                if (docs.isEmpty()) {
+                val filtered = learnedWords.filter { lvl == "ALL" || LearnedWordMapper.matchesLevel(it, lvl) }
+                if (filtered.isEmpty()) {
                     _words.value = emptyList()
                     return@launch
                 }
-                val docIds = docs.map { it.id }
+                val docIds = filtered.map { it.wordId }
                 val fromDb = contentRepository.getWordsByIds(docIds).associateBy { it.id }
-                _words.value = docs.mapNotNull { doc ->
-                    val dbWord = fromDb[doc.id]
+                _words.value = filtered.mapNotNull { item ->
+                    val dbWord = fromDb[item.wordId]
                     if (dbWord != null) {
                         dbWord.toDictionaryWord(isLearned = true)
                     } else {
-                        val word = doc.getString("word").orEmpty()
-                        val hira = doc.getString("hiragana").orEmpty()
-                        if (word.isBlank() && hira.isBlank()) null
+                        if (item.word.isBlank() && item.hiragana.isBlank()) null
                         else DictionaryWord(
-                            vocabId = doc.id,
-                            word = word,
-                            hiragana = hira,
-                            romaji = doc.getString("romaji").orEmpty(),
-                            meanings = doc.getString("meanings").orEmpty(),
+                            vocabId = item.wordId,
+                            word = item.word,
+                            hiragana = item.hiragana,
+                            romaji = item.romaji,
+                            meanings = item.meanings,
                             isLearned = true,
-                            jlpt = doc.getString("level")?.takeIf { it != "OTHER" }
+                            jlpt = item.level.takeIf { it.isNotBlank() && it != "OTHER" }
                         )
                     }
                 }.sortedBy { it.word.ifEmpty { it.hiragana } }
@@ -428,4 +431,10 @@ class DictionaryViewModel(application: Application) : AndroidViewModel(applicati
         isCommon = isCommon,
         isAteji = isAteji
     )
+
+    override fun onCleared() {
+        super.onCleared()
+        syncJob?.cancel()
+        syncJob = null
+    }
 }

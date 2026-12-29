@@ -10,8 +10,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -20,10 +21,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.group02.mobile.data.model.content.CurriculumExercise
 import com.group02.mobile.data.model.content.SentenceItem
 import com.group02.mobile.data.model.content.WordSummary
 import com.group02.mobile.data.model.grammar.Grammar
 import com.group02.mobile.data.model.grammar.GrammarExample
+import com.group02.mobile.data.repository.ExerciseSampler
+import com.group02.mobile.ui.components.CurriculumExerciseDialog
 import com.group02.mobile.ui.components.JlptBadge
 import com.group02.mobile.ui.components.SentenceWithVocabCard
 import com.group02.mobile.ui.theme.*
@@ -36,11 +40,18 @@ fun GrammarDetailScreen(
     relatedGrammar: List<Grammar> = emptyList(),
     relatedWords: List<WordSummary> = emptyList(),
     corpusSentences: List<SentenceItem> = emptyList(),
+    exercises: List<CurriculumExercise> = emptyList(),
+    onExerciseCompleted: (score: Int, total: Int) -> Unit = { _, _ -> },
     onNavigateBack: () -> Unit,
     onNavigateToGrammar: (Grammar) -> Unit = {},
     onNavigateToWord: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
+    var showExerciseDialog by remember(grammar.id) { mutableStateOf(false) }
+    var activeSession by remember(grammar.id) { mutableStateOf<List<CurriculumExercise>>(emptyList()) }
+    var bestScore by remember(grammar.id) { mutableStateOf<Int?>(null) }
+    val sessionSize = minOf(ExerciseSampler.GRAMMAR_POINT_SESSION_SIZE, exercises.size)
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -76,7 +87,8 @@ fun GrammarDetailScreen(
 
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .weight(1f)
+                    .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -131,6 +143,88 @@ fun GrammarDetailScreen(
                             color = TextPrimary,
                             lineHeight = 22.sp
                         )
+                    }
+                }
+
+                // Dedicated exercise pack card
+                if (exercises.isNotEmpty()) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = InkDark),
+                        border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.6f))
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Quiz,
+                                        contentDescription = null,
+                                        tint = GoldAccent,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Text(
+                                        text = "Bộ bài tập riêng",
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = GoldAccent,
+                                        fontFamily = NotoSansJP
+                                    )
+                                }
+                                bestScore?.let { scoreVal ->
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = SuccessGreen.copy(alpha = 0.18f)
+                                    ) {
+                                        Text(
+                                            text = "Cao nhất: $scoreVal/$sessionSize",
+                                            color = SuccessGreen,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            Text(
+                                text = "Ghép câu · Dấu ★ · Nối cặp · Phát âm · Đúng/Sai · Điền câu · Nghe hiểu",
+                                color = TextSecondary,
+                                fontSize = 13.sp,
+                                lineHeight = 18.sp
+                            )
+                            Button(
+                                onClick = {
+                                    activeSession = ExerciseSampler.sampleDiverse(exercises, sessionSize)
+                                    showExerciseDialog = true
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(46.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = GoldAccent,
+                                    contentColor = InkDark
+                                )
+                            ) {
+                                Icon(Icons.Default.Quiz, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = if (bestScore != null) "Luyện tập lại ngay" else "Làm bài tập ngay",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -289,7 +383,55 @@ fun GrammarDetailScreen(
                     }
                 }
             }
+
+            if (exercises.isNotEmpty()) {
+                Surface(color = InkDark, tonalElevation = 8.dp) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                    ) {
+                        Button(
+                            onClick = {
+                                activeSession = ExerciseSampler.sampleDiverse(exercises, sessionSize)
+                                showExerciseDialog = true
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = SakuraPink,
+                                contentColor = InkDark
+                            )
+                        ) {
+                            Icon(Icons.Default.Quiz, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Làm bài tập ngữ pháp",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp
+                            )
+                        }
+                    }
+                }
+            }
         }
+    }
+
+    if (showExerciseDialog && activeSession.isNotEmpty()) {
+        CurriculumExerciseDialog(
+            title = grammar.title,
+            exercises = activeSession,
+            onDismiss = { showExerciseDialog = false },
+            onRetryNewSet = {
+                ExerciseSampler.sampleDiverse(exercises, sessionSize)
+            },
+            onComplete = { score, total ->
+                bestScore = maxOf(bestScore ?: 0, score)
+                onExerciseCompleted(score, total)
+            }
+        )
     }
 }
 

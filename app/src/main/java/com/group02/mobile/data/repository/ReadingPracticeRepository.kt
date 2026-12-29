@@ -1,48 +1,33 @@
 package com.group02.mobile.data.repository
 
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
 import com.group02.mobile.data.model.reading.ReadingPractice
 import com.group02.mobile.data.model.srs.SrsData
-import com.group02.mobile.utils.LearnedWordMapper
-import kotlinx.coroutines.tasks.await
+import com.group02.mobile.data.remote.NihonlishBackendClient
 
 class ReadingPracticeRepository {
-    private val db = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
 
     suspend fun getUserStudyLevel(): String {
-        val userId = auth.currentUser?.uid ?: return "N5"
-        val profileDoc = db.collection("profiles").document(userId).get().await()
-        val studyLevel = profileDoc.getString("studyLevel") ?: "N5"
-        return normalizeLevel(studyLevel)
+        if (auth.currentUser == null) return "N5"
+        return try {
+            val profile = NihonlishBackendClient.getProfileDetails()
+            normalizeLevel(profile?.studyLevel ?: "N5")
+        } catch (_: Exception) {
+            "N5"
+        }
     }
 
     suspend fun fetchRandomPractice(level: String): Result<ReadingPractice> {
         return try {
             val normalizedLevel = normalizeLevel(level)
-            val snapshot = db.collection("reading_practice")
-                .whereEqualTo("level", normalizedLevel)
-                .get()
-                .await()
-
-            if (snapshot.isEmpty) {
+            val items = NihonlishBackendClient.getReadingPracticeByLevel(normalizedLevel)
+            if (items.isEmpty()) {
                 return Result.failure(
                     Exception("Chưa có bài luyện đọc cho cấp $normalizedLevel")
                 )
             }
-
-            val doc = snapshot.documents.random()
-            Result.success(
-                ReadingPractice(
-                    id = doc.id,
-                    level = doc.getString("level") ?: normalizedLevel,
-                    title = doc.getString("title") ?: "",
-                    text = doc.getString("text") ?: "",
-                    romaji = doc.getString("romaji") ?: "",
-                    vietnamTranslation = doc.getString("vietnam_translation") ?: ""
-                )
-            )
+            Result.success(items.random())
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -50,28 +35,15 @@ class ReadingPracticeRepository {
 
     suspend fun fetchRandomLearnedWords(count: Int): Result<List<SrsData>> {
         return try {
-            val userId = auth.currentUser?.uid
-                ?: return Result.failure(Exception("Bạn cần đăng nhập để luyện từ vựng"))
-
-            val snapshot = db.collection("users").document(userId)
-                .collection("learned_words")
-                .get()
-                .await()
-
-            if (snapshot.isEmpty) {
+            if (auth.currentUser == null) {
+                return Result.failure(Exception("Bạn cần đăng nhập để luyện từ vựng"))
+            }
+            val words = NihonlishBackendClient.getLearnedWords().filter {
+                it.word.isNotBlank() || it.hiragana.isNotBlank()
+            }
+            if (words.isEmpty()) {
                 return Result.failure(Exception("Bạn chưa có từ vựng đã học"))
             }
-
-            val words = snapshot.documents.mapNotNull { doc ->
-                val parsed = LearnedWordMapper.srsFromDocument(doc) ?: return@mapNotNull null
-                if (parsed.word.isBlank() && parsed.hiragana.isBlank()) return@mapNotNull null
-                parsed
-            }
-
-            if (words.isEmpty()) {
-                return Result.failure(Exception("Không tìm thấy từ vựng hợp lệ"))
-            }
-
             val takeCount = count.coerceIn(1, words.size)
             Result.success(words.shuffled().take(takeCount))
         } catch (e: Exception) {

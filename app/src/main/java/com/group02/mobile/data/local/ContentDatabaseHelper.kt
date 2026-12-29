@@ -19,7 +19,7 @@ object ContentDatabaseHelper {
     private const val DB_NAME = "nihonlish_content.db"
     private const val PREFS_NAME = "nihonlish_content_db_prefs"
     private const val KEY_VERSION = "installed_version"
-    private const val DB_VERSION = 6
+    private const val DB_VERSION = 20
     private val SQLITE_MAGIC = "SQLite format 3\u0000".toByteArray(Charsets.US_ASCII)
 
     @Volatile

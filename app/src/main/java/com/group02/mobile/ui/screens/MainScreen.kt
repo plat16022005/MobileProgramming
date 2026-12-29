@@ -63,7 +63,7 @@ fun MainScreen(
     onNavigateToObjectScan: () -> Unit,
     onSignOut: () -> Unit,
     completedLessonsCount: Int = 0,
-    totalLessonsCount: Int = 64,
+    totalLessonsCount: Int = 79,
     onNavigateToCurriculum: () -> Unit = {},
     onNavigateToRadicals: () -> Unit = {},
     onNavigateToCounters: () -> Unit = {},

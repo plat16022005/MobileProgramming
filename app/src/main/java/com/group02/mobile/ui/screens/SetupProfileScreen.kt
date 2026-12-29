@@ -52,6 +52,7 @@ private val LEVEL_LIST = listOf(
 fun SetupProfileScreen(
     viewModel: AuthViewModel,
     onNavigateToHome: () -> Unit,
+    onNavigateToPlacementTest: () -> Unit = {},
     onNavigateBack: () -> Unit,
     onSignOut: () -> Unit,
     isEditMode: Boolean
@@ -120,6 +121,12 @@ fun SetupProfileScreen(
     val years = (1950..2025).reversed().toList()
 
     // ── Sync profile ──────────────────────────────────
+
+    LaunchedEffect(Unit) {
+        if (uiState.userAccount == null || uiState.userProfile == null) {
+            viewModel.fetchUserProfile()
+        }
+    }
 
     LaunchedEffect(uiState.userProfile) {
 
@@ -536,39 +543,67 @@ fun SetupProfileScreen(
 
                 Spacer(modifier = Modifier.height(20.dp))
 
-                // ── Mục tiêu ────────────────────────────
+                // ── Mục tiêu (chỉ hiện khi chỉnh sửa hồ sơ; đăng ký mới sẽ làm bài kiểm tra N5→N1) ──
+                if (isEditMode) {
+                    SectionLabel("Mục tiêu của bạn")
 
-                SectionLabel("Mục tiêu của bạn")
+                    Spacer(modifier = Modifier.height(8.dp))
 
-                Spacer(modifier = Modifier.height(8.dp))
+                    LEVEL_LIST.chunked(3).forEach { row ->
 
-                LEVEL_LIST.chunked(3).forEach { row ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement =
+                                Arrangement.spacedBy(8.dp)
+                        ) {
 
-                        horizontalArrangement =
-                            Arrangement.spacedBy(8.dp)
+                            row.forEach { level ->
+
+                                SelectChip(
+                                    label = level,
+
+                                    isSelected =
+                                        studyLevel == level,
+
+                                    onClick = {
+                                        studyLevel = level
+                                    },
+
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                } else {
+                    Surface(
+                        color = InkDark,
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.6f)),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-
-                        row.forEach { level ->
-
-                            SelectChip(
-                                label = level,
-
-                                isSelected =
-                                    studyLevel == level,
-
-                                onClick = {
-                                    studyLevel = level
-                                },
-
-                                modifier = Modifier.weight(1f)
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "Bước tiếp theo: Kiểm tra trình độ",
+                                color = GoldAccent,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = NotoSansJP
+                            )
+                            Text(
+                                text = "Sau khi lưu thông tin, bạn sẽ làm bài kiểm tra nhanh (tối đa 40 câu theo chuẩn JLPT từ Bảng chữ cái đến N1) để hệ thống tự xếp trình độ học phù hợp.",
+                                color = TextSecondary,
+                                fontSize = 12.sp,
+                                lineHeight = 18.sp,
+                                fontFamily = NotoSansJP
                             )
                         }
                     }
-
-                    Spacer(modifier = Modifier.height(8.dp))
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -667,11 +702,23 @@ fun SetupProfileScreen(
                         }
                         localError = null
 
-                        val levelChanged = uiState.userProfile?.studyLevel != studyLevel
-                        if (isEditMode && levelChanged) {
-                            showLevelChangeDialog = true
+                        if (isEditMode) {
+                            val levelChanged = uiState.userProfile?.studyLevel != studyLevel
+                            if (levelChanged) {
+                                showLevelChangeDialog = true
+                            } else {
+                                onSave()
+                            }
                         } else {
-                            onSave()
+                            viewModel.saveBasicProfileBeforePlacement(
+                                displayName = displayName,
+                                phoneNumber = phoneNumber,
+                                birthDate = birthDate,
+                                gender = gender,
+                                address = address,
+                                photoUrl = selectedAvatar,
+                                onSuccess = onNavigateToPlacementTest
+                            )
                         }
                     },
                     modifier = Modifier
@@ -701,7 +748,7 @@ fun SetupProfileScreen(
                             text = if (isEditMode)
                                 "Lưu thay đổi"
                             else
-                                "Hoàn thành",
+                                "Tiếp tục — Kiểm tra trình độ",
 
                             fontFamily = NotoSansJP,
 

@@ -5,16 +5,33 @@ import android.media.AudioAttributes
 import android.media.SoundPool
 import android.util.Log
 import com.group02.mobile.R
+import java.util.Collections
 
 object SoundEffectManager {
+    private const val PREFS_NAME = "nihonlish_audio_prefs"
+    private const val KEY_SFX_ENABLED = "sfx_enabled"
+
     private var soundPool: SoundPool? = null
     private var correctSoundId: Int = 0
     private var incorrectSoundId: Int = 0
+    private var cardFlipSoundId: Int = 0
+    private var selectSoundId: Int = 0
+    private var collectSoundId: Int = 0
+    private var buttonClickSoundId: Int = 0
     private var initialized = false
-    private var soundsAvailable = false
+    private val loadedSoundIds: MutableSet<Int> = Collections.synchronizedSet(mutableSetOf())
+
+    @Volatile
+    var isSoundEnabled: Boolean = true
+        private set
 
     fun init(context: Context) {
-        if (initialized) return
+        val appContext = context.applicationContext
+        isSoundEnabled = appContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getBoolean(KEY_SFX_ENABLED, true)
+
+        if (initialized && soundPool != null) return
 
         try {
             val audioAttributes = AudioAttributes.Builder()
@@ -22,53 +39,79 @@ object SoundEffectManager {
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build()
 
-            soundPool = SoundPool.Builder()
-                .setMaxStreams(2)
+            val sp = SoundPool.Builder()
+                .setMaxStreams(6)
                 .setAudioAttributes(audioAttributes)
                 .build()
 
-            soundPool?.let { sp ->
-                try {
-                    // Try to load sound resources by name if they exist
-                    val correctResId = context.resources.getIdentifier("correct_sound", "raw", context.packageName)
-                    val incorrectResId = context.resources.getIdentifier("incorrect_sound", "raw", context.packageName)
-                    
-                    if (correctResId != 0) correctSoundId = sp.load(context, correctResId, 1)
-                    if (incorrectResId != 0) incorrectSoundId = sp.load(context, incorrectResId, 1)
-                    soundsAvailable = correctSoundId != 0 && incorrectSoundId != 0
-                    Log.d("SoundEffectManager", "SoundPool initialized - Sounds available: $soundsAvailable")
-                } catch (e: Exception) {
-                    Log.w("SoundEffectManager", "Sound files not found - add correct_sound.wav and incorrect_sound.wav to res/raw/: ${e.message}")
-                    soundsAvailable = false
+            loadedSoundIds.clear()
+            sp.setOnLoadCompleteListener { _, sampleId, status ->
+                if (status == 0) {
+                    loadedSoundIds.add(sampleId)
+                } else {
+                    Log.w("SoundEffectManager", "Failed to load sound sampleId=$sampleId status=$status")
                 }
-                initialized = true
             }
+
+            correctSoundId = sp.load(appContext, R.raw.correct_sound, 1)
+            incorrectSoundId = sp.load(appContext, R.raw.incorrect_sound, 1)
+            cardFlipSoundId = sp.load(appContext, R.raw.card_flip_sound, 1)
+            selectSoundId = sp.load(appContext, R.raw.ui_select_sound, 1)
+            collectSoundId = sp.load(appContext, R.raw.collect_sound, 1)
+            buttonClickSoundId = sp.load(appContext, R.raw.button_click_sound, 1)
+
+            soundPool = sp
+            initialized = true
+            Log.d("SoundEffectManager", "SoundPool initialized with 6 game SFX (enabled=$isSoundEnabled)")
         } catch (e: Exception) {
             Log.e("SoundEffectManager", "Failed to initialize SoundPool: ${e.message}")
-            initialized = true // Mark as initialized to prevent repeated attempts
+            initialized = false
+        }
+    }
+
+    fun setSoundEnabled(context: Context, enabled: Boolean) {
+        isSoundEnabled = enabled
+        context.applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_SFX_ENABLED, enabled)
+            .apply()
+    }
+
+    private fun playLoaded(soundId: Int, volume: Float = 1.0f) {
+        if (!isSoundEnabled) return
+        try {
+            val sp = soundPool ?: return
+            if (soundId != 0 && loadedSoundIds.contains(soundId)) {
+                sp.play(soundId, volume, volume, 1, 0, 1.0f)
+            }
+        } catch (e: Exception) {
+            Log.e("SoundEffectManager", "Error playing soundId=$soundId: ${e.message}")
         }
     }
 
     fun playCorrectSound() {
-        try {
-            if (soundsAvailable && correctSoundId != 0) {
-                soundPool?.play(correctSoundId, 1.0f, 1.0f, 1, 0, 1.0f)
-                Log.d("SoundEffectManager", "Correct sound played")
-            }
-        } catch (e: Exception) {
-            Log.e("SoundEffectManager", "Error playing correct sound: ${e.message}")
-        }
+        playLoaded(correctSoundId, 1.0f)
     }
 
     fun playIncorrectSound() {
-        try {
-            if (soundsAvailable && incorrectSoundId != 0) {
-                soundPool?.play(incorrectSoundId, 1.0f, 1.0f, 1, 0, 1.0f)
-                Log.d("SoundEffectManager", "Incorrect sound played")
-            }
-        } catch (e: Exception) {
-            Log.e("SoundEffectManager", "Error playing incorrect sound: ${e.message}")
-        }
+        playLoaded(incorrectSoundId, 1.0f)
+    }
+
+    fun playCardFlipSound() {
+        playLoaded(cardFlipSoundId, 0.95f)
+    }
+
+    fun playSelectSound() {
+        playLoaded(selectSoundId, 0.75f)
+    }
+
+    fun playCollectSound() {
+        playLoaded(collectSoundId, 0.9f)
+    }
+
+    fun playButtonClickSound() {
+        playLoaded(buttonClickSoundId, 0.7f)
     }
 
     fun playSound(isCorrect: Boolean) {
@@ -83,6 +126,13 @@ object SoundEffectManager {
         try {
             soundPool?.release()
             soundPool = null
+            loadedSoundIds.clear()
+            correctSoundId = 0
+            incorrectSoundId = 0
+            cardFlipSoundId = 0
+            selectSoundId = 0
+            collectSoundId = 0
+            buttonClickSoundId = 0
             initialized = false
             Log.d("SoundEffectManager", "SoundPool released")
         } catch (e: Exception) {

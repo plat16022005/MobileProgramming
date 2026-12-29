@@ -53,6 +53,7 @@ fun GrammarLevelScreen(
     onGrammarClick: (Grammar) -> Unit
 ) {
     val grammarList by viewModel.grammarList.collectAsState()
+    val exerciseCounts by viewModel.grammarExerciseCounts.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     var searchQuery by remember { mutableStateOf("") }
     var searchActive by remember { mutableStateOf(false) }
@@ -244,6 +245,7 @@ fun GrammarLevelScreen(
                             GrammarLevelItem(
                                 index = index + 1,
                                 grammar = grammar,
+                                exerciseCount = exerciseCounts[grammar.id] ?: 0,
                                 accentColor = accentColor,
                                 onClick = { onGrammarClick(grammar) }
                             )
@@ -285,6 +287,7 @@ private fun StatChip(label: String, sublabel: String, color: Color) {
 fun GrammarLevelItem(
     index: Int,
     grammar: Grammar,
+    exerciseCount: Int = 0,
     accentColor: Color,
     onClick: () -> Unit
 ) {
@@ -299,6 +302,7 @@ fun GrammarLevelItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .height(IntrinsicSize.Min)
                 .padding(start = 0.dp, end = 16.dp, top = 0.dp, bottom = 0.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -317,8 +321,7 @@ fun GrammarLevelItem(
                     text = "$index",
                     color = accentColor,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    modifier = Modifier.padding(vertical = 16.dp)
+                    fontSize = 14.sp
                 )
             }
 
@@ -347,6 +350,21 @@ fun GrammarLevelItem(
                     overflow = TextOverflow.Ellipsis,
                     lineHeight = 18.sp
                 )
+                if (exerciseCount > 0) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = GoldAccent.copy(alpha = 0.14f)
+                    ) {
+                        Text(
+                            text = "Có bài tập",
+                            color = GoldAccent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                        )
+                    }
+                }
             }
         }
     }

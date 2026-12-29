@@ -39,7 +39,8 @@ fun LoginScreen(
     isRestoringSession: Boolean,
     onNavigateToRegister: () -> Unit,
     onNavigateToForgotPassword: () -> Unit,
-    onNavigateToHome: () -> Unit
+    onNavigateToHome: () -> Unit,
+    onNavigateToSetupProfile: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
@@ -60,12 +61,22 @@ fun LoginScreen(
         slideAnim.animateTo(0f, animationSpec = tween(600, easing = FastOutSlowInEasing))
     }
 
-    // Navigate khi đăng nhập thành công hoặc Firebase restore session
-    LaunchedEffect(uiState.isLoggedIn) {
-        android.util.Log.d("AUTH_DEBUG", "LoginScreen: isLoggedIn=${uiState.isLoggedIn}")
+    // Navigate khi đăng nhập thành công hoặc Firebase restore session (đợi tải hồ sơ xong)
+    LaunchedEffect(uiState.isLoggedIn, uiState.isProfileLoaded, uiState.isLoading) {
+        android.util.Log.d("AUTH_DEBUG", "LoginScreen: isLoggedIn=${uiState.isLoggedIn}, isProfileLoaded=${uiState.isProfileLoaded}")
         if (uiState.isLoggedIn) {
-            android.util.Log.d("AUTH_DEBUG", "LoginScreen: navigating to Home!")
-            onNavigateToHome()
+            if (!uiState.isProfileLoaded) {
+                if (!uiState.isLoading) {
+                    viewModel.fetchUserProfile()
+                }
+            } else {
+                viewModel.resetSuccess()
+                if (uiState.userAccount?.profileCompleted == true) {
+                    onNavigateToHome()
+                } else {
+                    onNavigateToSetupProfile()
+                }
+            }
         }
     }
 

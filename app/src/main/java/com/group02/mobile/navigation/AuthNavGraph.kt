@@ -32,6 +32,8 @@ import com.group02.mobile.viewmodel.DictionaryViewModel
 import com.group02.mobile.viewmodel.ReviewViewModel
 import com.group02.mobile.viewmodel.GrammarViewModel
 import com.group02.mobile.data.model.alphabet.KanaType
+import com.group02.mobile.data.remote.StreakCelebrationBus
+import com.group02.mobile.ui.components.StreakCelebrationHost
 import com.group02.mobile.viewmodel.NotificationViewModel
 import com.group02.mobile.viewmodel.AiChatViewModel // 1. NHỚ IMPORT VIEWMODEL CỦA AI VÀO ĐÂY!
 import com.group02.mobile.ui.screens.vocabulary.*
@@ -117,8 +119,11 @@ fun AuthNavGraph() {
             kanjiViewModel.clearUserSession()
             curriculumViewModel.clearUserSession()
             reviewViewModel.clearUserSession()
+            StreakCelebrationBus.resetSession()
         }
     }
+
+    StreakCelebrationHost()
 
     NavHost(
         navController = navController,
@@ -140,6 +145,13 @@ fun AuthNavGraph() {
             SplashScreen(
                 isLoggedIn = authUiState.isLoggedIn,
                 isAuthReady = authUiState.isAuthReady,
+                isProfileLoaded = authUiState.isProfileLoaded,
+                isProfileCompleted = authUiState.userAccount?.profileCompleted == true,
+                onEnsureProfileLoaded = {
+                    if (!authUiState.isLoading) {
+                        authViewModel.fetchUserProfile()
+                    }
+                },
                 onNavigateToLogin = {
                     navController.navigate(AuthScreen.Login.route) {
                         popUpTo(AuthScreen.Splash.route) { inclusive = true }
@@ -147,6 +159,11 @@ fun AuthNavGraph() {
                 },
                 onNavigateToHome = {
                     navController.navigate(AuthScreen.Main.route) {
+                        popUpTo(AuthScreen.Splash.route) { inclusive = true }
+                    }
+                },
+                onNavigateToSetupProfile = {
+                    navController.navigate(AuthScreen.SetupProfile.route) {
                         popUpTo(AuthScreen.Splash.route) { inclusive = true }
                     }
                 }
@@ -202,6 +219,11 @@ fun AuthNavGraph() {
                     navController.navigate(AuthScreen.Main.route) {
                         popUpTo(0) { inclusive = true }
                     }
+                },
+                onNavigateToSetupProfile = {
+                    navController.navigate(AuthScreen.SetupProfile.route) {
+                        popUpTo(0) { inclusive = true }
+                    }
                 }
             )
         }
@@ -236,6 +258,11 @@ fun AuthNavGraph() {
                 },
                 onNavigateToHome = {
                     navController.navigate(AuthScreen.Main.route) {
+                        popUpTo(0) { inclusive = true }
+                    }
+                },
+                onNavigateToSetupProfile = {
+                    navController.navigate(AuthScreen.SetupProfile.route) {
                         popUpTo(0) { inclusive = true }
                     }
                 }
@@ -274,7 +301,7 @@ fun AuthNavGraph() {
         ) {
             val completedLessonIds by curriculumViewModel.completedLessonIds.collectAsState()
             val curriculumUnits by curriculumViewModel.units.collectAsState()
-            val totalLessonsCount = curriculumUnits.sumOf { it.lessons.size }.takeIf { it > 0 } ?: 64
+            val totalLessonsCount = curriculumUnits.sumOf { it.lessons.size }.takeIf { it > 0 } ?: 79
 
             MainScreen(
                 authViewModel = authViewModel,
@@ -431,6 +458,7 @@ fun AuthNavGraph() {
             val relatedGrammar by grammarViewModel.relatedGrammar.collectAsState()
             val relatedWords by grammarViewModel.relatedWords.collectAsState()
             val corpusSentences by grammarViewModel.corpusSentences.collectAsState()
+            val grammarExercises by grammarViewModel.grammarExercises.collectAsState()
 
             if (grammar != null) {
                 GrammarDetailScreen(
@@ -438,6 +466,10 @@ fun AuthNavGraph() {
                     relatedGrammar = relatedGrammar,
                     relatedWords = relatedWords,
                     corpusSentences = corpusSentences,
+                    exercises = grammarExercises,
+                    onExerciseCompleted = { score, total ->
+                        grammarViewModel.recordGrammarExerciseResult(score, total)
+                    },
                     onNavigateBack = { navController.popBackStack() },
                     onNavigateToGrammar = { rel ->
                         navController.navigate(AuthScreen.GrammarDetail.createRoute(rel.id.ifBlank { rel.title }))
@@ -474,6 +506,11 @@ fun AuthNavGraph() {
                         popUpTo(0) { inclusive = true }
                     }
                 },
+                onNavigateToPlacementTest = {
+                    navController.navigate(AuthScreen.PlacementTest.createRoute(retake = false)) {
+                        popUpTo(AuthScreen.SetupProfile.route) { inclusive = true }
+                    }
+                },
                 onNavigateBack = {
                     navController.popBackStack()
                 },
@@ -489,6 +526,45 @@ fun AuthNavGraph() {
                     }
                 },
                 isEditMode = isEditMode
+            )
+        }
+
+        // ── Placement Test (N5 → N1) ─────────────────────────────
+        composable(
+            route = AuthScreen.PlacementTest.route,
+            arguments = listOf(navArgument("retake") {
+                type = NavType.BoolType
+                defaultValue = false
+            }),
+            enterTransition = { slideInHorizontally(initialOffsetX = { it }) + fadeIn() },
+            exitTransition = { slideOutHorizontally(targetOffsetX = { -it }) + fadeOut() },
+            popEnterTransition = { slideInHorizontally(initialOffsetX = { -it }) + fadeIn() },
+            popExitTransition = { slideOutHorizontally(targetOffsetX = { it }) + fadeOut() }
+        ) { backStackEntry ->
+            val isRetake = backStackEntry.arguments?.getBoolean("retake") ?: false
+            val authUiState by authViewModel.uiState.collectAsState()
+            PlacementTestScreen(
+                isRetake = isRetake,
+                isSaving = authUiState.isLoading,
+                saveError = authUiState.errorMessage,
+                onConfirmLevel = { level ->
+                    authViewModel.completePlacementTest(
+                        assignedLevel = level,
+                        isRetake = isRetake,
+                        onSuccess = {
+                            if (isRetake) {
+                                navController.popBackStack()
+                            } else {
+                                navController.navigate(AuthScreen.Main.route) {
+                                    popUpTo(0) { inclusive = true }
+                                }
+                            }
+                        }
+                    )
+                },
+                onNavigateBack = {
+                    navController.popBackStack()
+                }
             )
         }
 
@@ -510,6 +586,8 @@ fun AuthNavGraph() {
         ) {
             ProfileScreen(
                 viewModel = authViewModel,
+                kanjiViewModel = kanjiViewModel,
+                curriculumViewModel = curriculumViewModel,
                 onNavigateBack = {
                     navController.popBackStack()
                 },
@@ -518,6 +596,28 @@ fun AuthNavGraph() {
                 },
                 onNavigateToChangePassword = {
                     navController.navigate(AuthScreen.ChangePassword.route)
+                },
+                onNavigateToPlacementTest = {
+                    navController.navigate(AuthScreen.PlacementTest.createRoute(retake = true))
+                },
+                onNavigateToDashboard = {
+                    navController.navigate(AuthScreen.Dashboard.route)
+                },
+                onNavigateToNotificationSetting = {
+                    navController.navigate(AlphabetRoutes.NOTIFICATION_SETTING)
+                },
+                onSignOut = {
+                    dictionaryViewModel.clearUserSession()
+                    kanjiViewModel.clearUserSession()
+                    curriculumViewModel.clearUserSession()
+                    reviewViewModel.clearUserSession()
+                    scope.launch {
+                        userVocabularyRepository.clearLocalData()
+                        authViewModel.signOut()
+                        navController.navigate(AuthScreen.Login.route) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    }
                 }
             )
         }

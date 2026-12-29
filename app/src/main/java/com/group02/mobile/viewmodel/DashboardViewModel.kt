@@ -3,17 +3,19 @@ package com.group02.mobile.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
 import com.group02.mobile.data.model.progress.UserProgress
 import com.group02.mobile.data.model.srs.SrsData
+import com.group02.mobile.data.remote.NihonlishBackendClient
+import com.group02.mobile.data.remote.StudySyncBus
+import com.group02.mobile.data.remote.StudySyncEvent
 import com.group02.mobile.data.repository.DashboardRepository
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
 import java.text.SimpleDateFormat
 import java.util.Calendar
-import java.util.Date
 import java.util.Locale
 
 data class RetentionStats(
@@ -25,7 +27,6 @@ data class RetentionStats(
 
 class DashboardViewModel : ViewModel() {
     private val auth = FirebaseAuth.getInstance()
-    private val db = FirebaseFirestore.getInstance()
     private val repository = DashboardRepository()
 
     private val _isLoading = MutableStateFlow(false)
@@ -49,68 +50,67 @@ class DashboardViewModel : ViewModel() {
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error
 
-    private var learnedWordsListener: com.google.firebase.firestore.ListenerRegistration? = null
-    private var progressListener: com.google.firebase.firestore.ListenerRegistration? = null
+    private var syncJob: Job? = null
 
     init {
         startListening()
     }
 
     fun startListening() {
-        val uid = auth.currentUser?.uid ?: return
-        
-        // 1. Listen to learned_words for retention stats
-        learnedWordsListener?.remove()
-        learnedWordsListener = db.collection("users")
-            .document(uid)
-            .collection("learned_words")
-            .addSnapshotListener { snapshot, e ->
-                if (e != null) {
-                    _error.value = "Lỗi đồng bộ từ vựng: ${e.message}"
-                    return@addSnapshotListener
+        if (auth.currentUser == null) return
+        refreshAll(reconstructIfEmpty = false)
+        if (syncJob == null) {
+            syncJob = viewModelScope.launch {
+                StudySyncBus.events.collect { event ->
+                    if (event == StudySyncEvent.PROGRESS || event == StudySyncEvent.LEARNED_WORDS) {
+                        refreshAll(reconstructIfEmpty = false)
+                    }
                 }
-                
-                val allWords = snapshot?.documents?.mapNotNull { doc ->
-                    doc.toObject(SrsData::class.java)
-                } ?: emptyList()
-                
+            }
+        }
+    }
+
+    private fun refreshAll(reconstructIfEmpty: Boolean) {
+        val uid = auth.currentUser?.uid ?: return
+        viewModelScope.launch {
+            _isLoading.value = true
+            _error.value = null
+            try {
+                val wordsDeferred = async { NihonlishBackendClient.getLearnedWords() }
+                val progressDeferred = async { repository.getUserProgress(uid) }
+
+                val allWords = wordsDeferred.await()
                 _learnedWordsCount.value = allWords.size
                 calculateRetention(allWords)
-            }
 
-        // 2. Listen to user_progress for activity and accuracy
-        progressListener?.remove()
-        progressListener = db.collection("user_progress")
-            .document(uid)
-            .addSnapshotListener { snapshot, e ->
-                if (e != null) {
-                    _error.value = "Lỗi đồng bộ tiến trình: ${e.message}"
-                    return@addSnapshotListener
+                var progress = progressDeferred.await()
+                if (reconstructIfEmpty && (progress == null || progress.activityLog.isEmpty()) && allWords.isNotEmpty()) {
+                    progress = NihonlishBackendClient.reconstructProgress()
                 }
-                
-                val progress = snapshot?.toObject(UserProgress::class.java) ?: UserProgress(uid = uid)
-                _userProgress.value = progress
-                updateActivityAndAccuracy(progress)
+                val resolved = progress ?: UserProgress(uid = uid)
+                _userProgress.value = resolved
+                updateActivityAndAccuracy(resolved)
+            } catch (e: Exception) {
+                _error.value = e.message ?: "Không thể đồng bộ thống kê học tập."
+            } finally {
+                _isLoading.value = false
             }
+        }
     }
 
     private fun calculateRetention(allWords: List<SrsData>) {
-        // Updated categories based on user feedback:
-        // Exclude "Mastered" from this chart to focus on active learning.
-        // Retention chart will now only show Learning vs Reviewing.
         var learning = 0
         var reviewing = 0
         var mastered = 0
 
         allWords.forEach { word ->
             when {
-                word.isMastered -> mastered++ // Still track for stats, but we'll hide in chart
+                word.isMastered -> mastered++
                 word.repetition >= 1 -> reviewing++
                 else -> learning++
             }
         }
 
-        // Retention Index reflects overall progress including Mastered
         val retentionIndex = if (allWords.isNotEmpty()) {
             ((reviewing + mastered) * 100) / allWords.size
         } else {
@@ -120,20 +120,18 @@ class DashboardViewModel : ViewModel() {
         _retentionData.value = RetentionStats(
             learning = learning,
             reviewing = reviewing,
-            mastered = 0, // Set to 0 for chart display (to "hide" the slice)
+            mastered = 0,
             retentionIndex = retentionIndex
         )
     }
 
     private fun updateActivityAndAccuracy(progress: UserProgress) {
-        // Calculate Accuracy
         if (progress.totalReviews > 0) {
             _accuracyPercent.value = (progress.correctReviews * 100) / progress.totalReviews
         } else {
             _accuracyPercent.value = 0
         }
 
-        // Calculate Daily Activity (last 7 days)
         val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
         val displaySdf = SimpleDateFormat("dd/MM", Locale.getDefault())
         val activityList = mutableListOf<Pair<String, Int>>()
@@ -152,22 +150,7 @@ class DashboardViewModel : ViewModel() {
     }
 
     fun loadStats() {
-        // stats are now real-time via listeners
-        // but we can trigger a manual check or reconstruction if needed
-        val uid = auth.currentUser?.uid ?: return
-        viewModelScope.launch {
-            _isLoading.value = true
-            try {
-                val progress = repository.getUserProgress(uid)
-                if (progress == null || progress.activityLog.isEmpty()) {
-                    repository.reconstructHistory(uid)
-                }
-            } catch (e: Exception) {
-                _error.value = e.message
-            } finally {
-                _isLoading.value = false
-            }
-        }
+        refreshAll(reconstructIfEmpty = true)
     }
 
     fun forceReconstructHistory() {
@@ -176,6 +159,7 @@ class DashboardViewModel : ViewModel() {
             _isLoading.value = true
             try {
                 repository.reconstructHistory(uid)
+                refreshAll(reconstructIfEmpty = false)
             } catch (e: Exception) {
                 _error.value = "Lỗi khi khôi phục lịch sử: ${e.message}"
             } finally {
@@ -186,7 +170,7 @@ class DashboardViewModel : ViewModel() {
 
     override fun onCleared() {
         super.onCleared()
-        learnedWordsListener?.remove()
-        progressListener?.remove()
+        syncJob?.cancel()
+        syncJob = null
     }
 }

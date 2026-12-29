@@ -1,6 +1,7 @@
 package com.group02.mobile.data.repository
 
 import android.content.Context
+import com.group02.mobile.data.model.content.CurriculumExercise
 import com.group02.mobile.data.model.content.SentenceItem
 import com.group02.mobile.data.model.content.WordSummary
 import com.group02.mobile.data.model.grammar.Grammar
@@ -28,4 +29,10 @@ class GrammarRepository(context: Context) {
 
     suspend fun getSentencesForGrammar(grammarId: String, limit: Int = 8): List<SentenceItem> =
         contentRepository.getSentencesForGrammar(grammarId, limit)
+
+    suspend fun getGrammarExercises(grammarId: String): List<CurriculumExercise> =
+        contentRepository.getGrammarExercises(grammarId)
+
+    suspend fun getGrammarExerciseCountsByLevel(level: String): Map<String, Int> =
+        contentRepository.getGrammarExerciseCountsByLevel(level)
 }

@@ -15,7 +15,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.google.firebase.auth.FirebaseAuth
 import com.group02.mobile.data.model.alphabet.KanaType
+import com.group02.mobile.data.repository.DashboardRepository
 import com.group02.mobile.data.repository.KanaRepository
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.SoundEffectManager
@@ -163,9 +165,28 @@ fun QuizContent(
     onNavigateBack: () -> Unit
 ) {
     val context = LocalContext.current
-    
+    var streakReported by remember { mutableStateOf(false) }
+
     LaunchedEffect(Unit) {
         SoundEffectManager.init(context)
+    }
+
+    LaunchedEffect(showResult) {
+        if (!showResult) {
+            streakReported = false
+        } else if (totalAnswered > 0 && !streakReported) {
+            streakReported = true
+            val uid = FirebaseAuth.getInstance().currentUser?.uid
+            if (uid != null) {
+                DashboardRepository().recordActivity(
+                    uid = uid,
+                    isReview = true,
+                    isCorrect = score * 2 >= totalAnswered,
+                    activityCount = totalAnswered,
+                    countsForStreak = true
+                )
+            }
+        }
     }
     
     // Play sound when answer is submitted

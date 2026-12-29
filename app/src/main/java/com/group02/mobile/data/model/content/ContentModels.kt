@@ -214,6 +214,32 @@ data class CurriculumExercise(
     val explanation: String
 )
 
+data class KaiwaLine(
+    val speaker: String,
+    val roleVi: String,
+    val jp: String,
+    val kana: String,
+    val romaji: String,
+    val vi: String,
+    val highlight: String = ""
+)
+
+data class KaiwaKeyPhrase(
+    val jp: String,
+    val kana: String,
+    val vi: String
+)
+
+data class LessonKaiwaDialogue(
+    val id: String,
+    val lessonId: String,
+    val order: Int,
+    val titleVi: String,
+    val situationVi: String,
+    val lines: List<KaiwaLine>,
+    val keyPhrases: List<KaiwaKeyPhrase>
+)
+
 data class LessonContent(
     val lesson: CurriculumLesson,
     val unit: CurriculumUnit?,
@@ -221,7 +247,44 @@ data class LessonContent(
     val kanji: List<KanjiDetail>,
     val grammar: List<Grammar>,
     val kana: List<KanaDbInfo> = emptyList(),
-    val exercises: List<CurriculumExercise> = emptyList()
+    val exercises: List<CurriculumExercise> = emptyList(),
+    val grammarExercisesById: Map<String, List<CurriculumExercise>> = emptyMap(),
+    val kaiwa: List<LessonKaiwaDialogue> = emptyList()
+)
+
+data class PlacementQuestion(
+    val id: String,
+    val slotNumber: Int,
+    val band: String,
+    val skill: String,
+    val questionType: String,
+    val prompt: String,
+    val subPrompt: String,
+    val contextJp: String,
+    val contextVi: String,
+    val speakText: String,
+    val correctAnswer: String,
+    val options: List<String>,
+    val explanation: String
+)
+
+data class PlacementBandScore(
+    val band: String,
+    val label: String,
+    val correct: Int,
+    val total: Int,
+    val requiredToPass: Int
+) {
+    val passed: Boolean get() = correct >= requiredToPass
+}
+
+data class PlacementResult(
+    val assignedLevel: String,
+    val totalCorrect: Int,
+    val totalAnswered: Int,
+    val totalQuestions: Int,
+    val stoppedEarly: Boolean,
+    val bandScores: List<PlacementBandScore>
 )
 
 object ConjugationLabels {

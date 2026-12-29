@@ -4,16 +4,14 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.DocumentSnapshot
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.ListenerRegistration
-import com.google.firebase.firestore.Source
 import com.group02.mobile.data.model.alphabet.KanjiDetail
 import com.group02.mobile.data.model.alphabet.KanjiFilterType
 import com.group02.mobile.data.model.alphabet.KanjiSortMode
 import com.group02.mobile.data.model.alphabet.KanjiSrsState
+import com.group02.mobile.data.remote.NihonlishBackendClient
+import com.group02.mobile.data.remote.StudySyncBus
+import com.group02.mobile.data.remote.StudySyncEvent
 import com.group02.mobile.data.repository.ContentRepository
-import com.group02.mobile.data.repository.DashboardRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -22,20 +20,16 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
+import org.json.JSONObject
 import java.util.Calendar
 
 /**
- * Offline-first Kanji ViewModel backed by `nihonlish_content.db` (13,108 Kanji + 6,416 KanjiVG strokes + jukugo + sentences).
- * Optionally overlays cached `hanViet` / `mnemonic` / `confusables` from Firestore `Source.CACHE` (0 server reads).
- * Keeps all `users/{uid}/learned_kanji` SRS sync with Firestore intact.
+ * Kanji ViewModel backed by local `nihonlish_content.db` (13,108 Kanji + 6,416 KanjiVG strokes + enrichment).
+ * All user `learned_kanji` progress is synchronized exclusively through NihonlishBackend.
  */
 class KanjiViewModel(application: Application) : AndroidViewModel(application) {
     private val contentRepository = ContentRepository(application.applicationContext)
-    private val db = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
-    private val dashboardRepository = DashboardRepository()
-    private val levelsOrder = listOf("N5", "N4", "N3", "N2", "N1")
 
     private val levelDetailsCache = mutableMapOf<String, List<KanjiDetail>>()
     private val detailCache = mutableMapOf<String, KanjiDetail>()
@@ -85,7 +79,7 @@ class KanjiViewModel(application: Application) : AndroidViewModel(application) {
     private val _detailError = MutableStateFlow<String?>(null)
     val detailError: StateFlow<String?> = _detailError
 
-    private var learnedListener: ListenerRegistration? = null
+    private var syncJob: Job? = null
     private var boundUserId: String? = null
     private var searchJob: Job? = null
 
@@ -97,36 +91,31 @@ class KanjiViewModel(application: Application) : AndroidViewModel(application) {
         if (boundUserId == userId) return
         clearUserSession()
         boundUserId = userId
-        learnedListener = db.collection("users").document(userId)
-            .collection("learned_kanji")
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) return@addSnapshotListener
-                val map = mutableMapOf<String, KanjiSrsState>()
-                snapshot?.documents?.forEach { doc ->
-                    val kanji = doc.getString("kanji")?.trim().takeUnless { it.isNullOrEmpty() } ?: doc.id
-                    if (kanji.isEmpty()) return@forEach
-                    val learned = doc.getBoolean("learned") ?: true
-                    if (!learned) return@forEach
-                    map[kanji] = KanjiSrsState(
-                        kanji = kanji,
-                        level = doc.getString("level") ?: "",
-                        learned = true,
-                        timestamp = doc.getLong("timestamp") ?: 0L,
-                        repetition = (doc.getLong("repetition") ?: 0L).toInt(),
-                        interval = (doc.getLong("interval") ?: 1L).toInt(),
-                        easeFactor = (doc.getDouble("easeFactor") ?: 2.5).toFloat(),
-                        nextReviewTime = doc.getLong("nextReviewTime") ?: 0L,
-                        isMastered = doc.getBoolean("isMastered") ?: false
-                    )
+        refreshLearnedKanji()
+        syncJob = viewModelScope.launch {
+            StudySyncBus.events.collect { event ->
+                if (event == StudySyncEvent.LEARNED_KANJI) {
+                    refreshLearnedKanji()
                 }
-                _learnedKanjiMap.value = map
-                refreshDueReviewList()
             }
+        }
+    }
+
+    private fun refreshLearnedKanji() {
+        if (auth.currentUser == null) return
+        viewModelScope.launch {
+            try {
+                _learnedKanjiMap.value = NihonlishBackendClient.getLearnedKanji()
+                refreshDueReviewList()
+            } catch (_: Exception) {
+                // Keep existing state on transient error
+            }
+        }
     }
 
     fun clearUserSession() {
-        learnedListener?.remove()
-        learnedListener = null
+        syncJob?.cancel()
+        syncJob = null
         boundUserId = null
         _learnedKanjiMap.value = emptyMap()
         _dueReviewKanji.value = emptyList()
@@ -170,45 +159,6 @@ class KanjiViewModel(application: Application) : AndroidViewModel(application) {
         return cal.timeInMillis
     }
 
-    private fun readStringList(doc: DocumentSnapshot, field: String): List<String> {
-        val raw = doc.get(field) as? List<*> ?: return emptyList()
-        return raw.mapNotNull { it as? String }
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-    }
-
-    /**
-     * Reads cached-only enrichment (`hanViet`, `mnemonic`, `confusables`) from Firestore `Source.CACHE`.
-     * Never triggers a server read.
-     */
-    private suspend fun overlayCachedEnrichment(base: KanjiDetail): KanjiDetail {
-        if (base.hanViet.isNotBlank() && base.mnemonic.isNotBlank() && base.confusables.isNotEmpty()) {
-            return base
-        }
-        val lvl = base.jlpt?.let { "N$it" }
-        val candidates = if (lvl != null) listOf(lvl) else levelsOrder
-        for (l in candidates) {
-            val cached = try {
-                db.collection("Kanji_$l").document(base.kanji).get(Source.CACHE).await()
-            } catch (_: Exception) {
-                null
-            }
-            if (cached != null && cached.exists()) {
-                val hv = cached.getString("hanViet")?.trim().orEmpty()
-                val mn = cached.getString("mnemonic")?.trim().orEmpty()
-                val cf = readStringList(cached, "confusables")
-                if (hv.isNotEmpty() || mn.isNotEmpty() || cf.isNotEmpty()) {
-                    return base.copy(
-                        hanViet = hv.ifEmpty { base.hanViet },
-                        mnemonic = mn.ifEmpty { base.mnemonic },
-                        confusables = if (cf.isNotEmpty()) cf else base.confusables
-                    )
-                }
-            }
-        }
-        return base
-    }
-
     fun fetchAllKanji(jlptLevel: String? = null) {
         val label = when {
             jlptLevel.isNullOrBlank() -> "ALL"
@@ -230,12 +180,8 @@ class KanjiViewModel(application: Application) : AndroidViewModel(application) {
                         level = if (label == "ALL") null else label,
                         limit = 2500
                     )
-                    // Try lightweight cached overlay for hanViet on already-cached docs
-                    val withCache = fetched.map { detail ->
-                        detailCache[detail.kanji]?.let { if (it.hanViet.isNotBlank()) it else detail } ?: detail
-                    }
-                    levelDetailsCache[label] = withCache
-                    withCache
+                    levelDetailsCache[label] = fetched
+                    fetched
                 }
                 details.forEach { detailCache[it.kanji] = it }
                 _kanjiDetails.value = details
@@ -275,12 +221,11 @@ class KanjiViewModel(application: Application) : AndroidViewModel(application) {
             _kanjiDetail.value = null
             _confusableDetails.value = emptyList()
             try {
-                val offline = contentRepository.getKanjiDetail(kanji)
-                if (offline != null) {
-                    val enriched = overlayCachedEnrichment(offline)
-                    detailCache[enriched.kanji] = enriched
-                    _kanjiDetail.value = enriched
-                    loadConfusableDetails(enriched)
+                val detail = contentRepository.getKanjiDetail(kanji)
+                if (detail != null) {
+                    detailCache[detail.kanji] = detail
+                    _kanjiDetail.value = detail
+                    loadConfusableDetails(detail)
                 } else {
                     _detailError.value = "Không tìm thấy thông tin Kanji $kanji"
                 }
@@ -320,29 +265,23 @@ class KanjiViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             try {
                 val lvl = detail.jlpt?.let { "N$it" } ?: _selectedLevel.value.takeIf { it != "ALL" } ?: "N5"
-                val payload = mapOf(
-                    "kanji" to detail.kanji,
-                    "level" to lvl,
-                    "learned" to true,
-                    "timestamp" to System.currentTimeMillis(),
-                    "repetition" to 0,
-                    "interval" to 1,
-                    "easeFactor" to 2.5,
-                    "nextReviewTime" to nextReviewTimeAt6AM(1),
-                    "isMastered" to false
-                )
-                db.collection("users").document(userId)
-                    .collection("learned_kanji")
-                    .document(detail.kanji)
-                    .set(payload)
-                    .await()
-
-                dashboardRepository.recordActivity(
-                    uid = userId,
-                    isReview = false,
-                    isCorrect = false,
-                    activityCount = 1
-                )
+                val payload = JSONObject().apply {
+                    put("level", lvl)
+                    put("timestamp", System.currentTimeMillis())
+                    put("repetition", 0)
+                    put("interval", 1)
+                    put("easeFactor", 2.5)
+                    put("nextReviewTime", nextReviewTimeAt6AM(1))
+                    put("isMastered", false)
+                    put("recordActivity", true)
+                    put("isReview", false)
+                    put("isCorrect", false)
+                }
+                val saved = NihonlishBackendClient.upsertLearnedKanji(detail.kanji, payload)
+                _learnedKanjiMap.value = _learnedKanjiMap.value + (saved.kanji to saved)
+                refreshDueReviewList()
+                StudySyncBus.emit(StudySyncEvent.LEARNED_KANJI)
+                StudySyncBus.emit(StudySyncEvent.PROGRESS)
             } catch (e: Exception) {
                 _error.value = "Không thể lưu Kanji đã học: ${e.message}"
             }
@@ -350,14 +289,13 @@ class KanjiViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun unmarkKanjiLearned(kanji: String) {
-        val userId = auth.currentUser?.uid ?: return
+        if (auth.currentUser == null) return
         viewModelScope.launch {
             try {
-                db.collection("users").document(userId)
-                    .collection("learned_kanji")
-                    .document(kanji)
-                    .delete()
-                    .await()
+                NihonlishBackendClient.deleteLearnedKanji(kanji)
+                _learnedKanjiMap.value = _learnedKanjiMap.value - kanji
+                refreshDueReviewList()
+                StudySyncBus.emit(StudySyncEvent.LEARNED_KANJI)
             } catch (e: Exception) {
                 _error.value = "Không thể bỏ đánh dấu Kanji: ${e.message}"
             }
@@ -407,30 +345,24 @@ class KanjiViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
 
-                val payload = mapOf(
-                    "kanji" to detail.kanji,
-                    "level" to lvl,
-                    "learned" to true,
-                    "timestamp" to (existing?.timestamp?.takeIf { it > 0L } ?: System.currentTimeMillis()),
-                    "repetition" to newRep,
-                    "interval" to newInterval,
-                    "easeFactor" to newEase.toDouble(),
-                    "nextReviewTime" to nextReviewTimeAt6AM(newInterval),
-                    "isMastered" to false
-                )
+                val payload = JSONObject().apply {
+                    put("level", lvl)
+                    put("timestamp", existing?.timestamp?.takeIf { it > 0L } ?: System.currentTimeMillis())
+                    put("repetition", newRep)
+                    put("interval", newInterval)
+                    put("easeFactor", newEase.toDouble())
+                    put("nextReviewTime", nextReviewTimeAt6AM(newInterval))
+                    put("isMastered", false)
+                    put("recordActivity", true)
+                    put("isReview", true)
+                    put("isCorrect", quality >= 3)
+                }
 
-                db.collection("users").document(userId)
-                    .collection("learned_kanji")
-                    .document(detail.kanji)
-                    .set(payload)
-                    .await()
-
-                dashboardRepository.recordActivity(
-                    uid = userId,
-                    isReview = true,
-                    isCorrect = quality >= 3,
-                    activityCount = 1
-                )
+                val saved = NihonlishBackendClient.upsertLearnedKanji(detail.kanji, payload)
+                _learnedKanjiMap.value = _learnedKanjiMap.value + (saved.kanji to saved)
+                refreshDueReviewList()
+                StudySyncBus.emit(StudySyncEvent.LEARNED_KANJI)
+                StudySyncBus.emit(StudySyncEvent.PROGRESS)
             } catch (e: Exception) {
                 _error.value = "Không thể lưu kết quả ôn Kanji: ${e.message}"
             }
@@ -446,29 +378,23 @@ class KanjiViewModel(application: Application) : AndroidViewModel(application) {
                 val lvl = existing?.level?.ifEmpty { null }
                     ?: detail.jlpt?.let { "N$it" }
                     ?: "N5"
-                val payload = mapOf(
-                    "kanji" to detail.kanji,
-                    "level" to lvl,
-                    "learned" to true,
-                    "timestamp" to (existing?.timestamp?.takeIf { it > 0L } ?: System.currentTimeMillis()),
-                    "repetition" to ((existing?.repetition ?: 0) + 1),
-                    "interval" to 365,
-                    "easeFactor" to (existing?.easeFactor ?: 2.5f).toDouble(),
-                    "nextReviewTime" to Long.MAX_VALUE,
-                    "isMastered" to true
-                )
-                db.collection("users").document(userId)
-                    .collection("learned_kanji")
-                    .document(detail.kanji)
-                    .set(payload)
-                    .await()
-
-                dashboardRepository.recordActivity(
-                    uid = userId,
-                    isReview = true,
-                    isCorrect = true,
-                    activityCount = 1
-                )
+                val payload = JSONObject().apply {
+                    put("level", lvl)
+                    put("timestamp", existing?.timestamp?.takeIf { it > 0L } ?: System.currentTimeMillis())
+                    put("repetition", (existing?.repetition ?: 0) + 1)
+                    put("interval", 365)
+                    put("easeFactor", (existing?.easeFactor ?: 2.5f).toDouble())
+                    put("nextReviewTime", NihonlishBackendClient.MASTERED_NEXT_REVIEW_TIME)
+                    put("isMastered", true)
+                    put("recordActivity", true)
+                    put("isReview", true)
+                    put("isCorrect", true)
+                }
+                val saved = NihonlishBackendClient.upsertLearnedKanji(detail.kanji, payload)
+                _learnedKanjiMap.value = _learnedKanjiMap.value + (saved.kanji to saved)
+                refreshDueReviewList()
+                StudySyncBus.emit(StudySyncEvent.LEARNED_KANJI)
+                StudySyncBus.emit(StudySyncEvent.PROGRESS)
             } catch (e: Exception) {
                 _error.value = "Không thể đánh dấu thuộc lòng Kanji: ${e.message}"
             }
@@ -494,7 +420,7 @@ class KanjiViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() {
         super.onCleared()
-        learnedListener?.remove()
-        learnedListener = null
+        syncJob?.cancel()
+        syncJob = null
     }
 }

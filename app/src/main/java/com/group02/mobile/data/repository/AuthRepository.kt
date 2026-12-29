@@ -3,7 +3,7 @@ package com.group02.mobile.data.repository
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
-import com.google.firebase.firestore.FirebaseFirestore
+import com.group02.mobile.data.remote.NihonlishBackendClient
 import kotlinx.coroutines.tasks.await
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -24,6 +24,12 @@ data class UserAccount(
     val profileCompleted: Boolean = false
 )
 
+data class AuthAccountBundle(
+    val user: FirebaseUser,
+    val account: UserAccount,
+    val profile: UserProfile
+)
+
 data class UserProfile(
     val uid: String = "",
     val displayName: String = "",
@@ -31,7 +37,7 @@ data class UserProfile(
     val phoneNumber: String = "",
     val birthDate: String = "",
     val gender: String = "",
-    val studyLevel: String = "N5",
+    val studyLevel: String = "",
     val address: String = "",
     val avatarUrl: String = "",
     val lastLevelChange: Long = 0L
@@ -39,7 +45,6 @@ data class UserProfile(
 
 class AuthRepository {
     private val auth = FirebaseAuth.getInstance()
-    private val firestore = FirebaseFirestore.getInstance()
 
     val currentUser: FirebaseUser?
         get() = auth.currentUser
@@ -60,23 +65,27 @@ class AuthRepository {
     suspend fun registerWithEmail(
         email: String,
         password: String
-    ): AuthResult<FirebaseUser> {
+    ): AuthResult<AuthAccountBundle> {
         return try {
             val result = auth.createUserWithEmailAndPassword(email, password).await()
             val user = result.user ?: return AuthResult.Error("Đăng ký thất bại")
 
-            // Save user account to Firestore (users collection — displayName set later in profile setup)
             val account = UserAccount(
                 uid = user.uid,
-                email = email
+                email = email,
+                profileCompleted = false
             )
             saveUserAccount(account)
 
-            // Save empty profile placeholder to Firestore (profiles collection)
-            val profile = UserProfile(uid = user.uid, photoUrl = "👤")
+            val profile = UserProfile(
+                uid = user.uid,
+                photoUrl = "👤",
+                studyLevel = "",
+                lastLevelChange = 0L
+            )
             saveUserProfile(profile)
 
-            AuthResult.Success(user)
+            AuthResult.Success(AuthAccountBundle(user, account, profile))
         } catch (e: Exception) {
             AuthResult.Error(mapFirebaseError(e.message))
         }
@@ -88,7 +97,6 @@ class AuthRepository {
             val result = auth.signInWithCredential(credential).await()
             val user = result.user ?: return AuthResult.Error("Đăng nhập Google thất bại")
 
-            // Check if new user → create account and profile
             if (result.additionalUserInfo?.isNewUser == true) {
                 val account = UserAccount(
                     uid = user.uid,
@@ -100,9 +108,9 @@ class AuthRepository {
                 val profile = UserProfile(
                     uid = user.uid,
                     displayName = user.displayName ?: "",
-                    photoUrl = "👤", // default human emoji avatar
-                    avatarUrl = user.photoUrl?.toString() ?: "", // Google avatar
-                    studyLevel = "N5",
+                    photoUrl = "👤",
+                    avatarUrl = user.photoUrl?.toString() ?: "",
+                    studyLevel = "",
                     lastLevelChange = 0L
                 )
                 saveUserProfile(profile)
@@ -129,89 +137,78 @@ class AuthRepository {
 
     suspend fun saveUserAccount(account: UserAccount): AuthResult<Unit> {
         return try {
-            firestore.collection("users")
-                .document(account.uid)
-                .set(account)
-                .await()
+            NihonlishBackendClient.upsertAccount(account)
             AuthResult.Success(Unit)
         } catch (e: Exception) {
-            AuthResult.Error(mapFirebaseError(e.message))
+            AuthResult.Error(e.message ?: "Không thể lưu thông tin tài khoản.")
         }
     }
 
     suspend fun getUserAccount(uid: String): UserAccount? {
+        if (uid.isBlank() || auth.currentUser?.uid != uid) return null
         return try {
-            val document = firestore.collection("users").document(uid).get().await()
-            document.toObject(UserAccount::class.java)
-        } catch (e: Exception) {
+            NihonlishBackendClient.getAccount()
+        } catch (_: Exception) {
             null
         }
     }
 
     suspend fun saveUserProfile(profile: UserProfile): AuthResult<Unit> {
         return try {
-            firestore.collection("profiles")
-                .document(profile.uid)
-                .set(profile)
-                .await()
+            NihonlishBackendClient.upsertProfileDetails(profile)
             AuthResult.Success(Unit)
         } catch (e: Exception) {
-            AuthResult.Error(mapFirebaseError(e.message))
+            AuthResult.Error(e.message ?: "Không thể lưu hồ sơ người dùng.")
         }
     }
 
     suspend fun getUserProfile(uid: String): UserProfile? {
+        if (uid.isBlank() || auth.currentUser?.uid != uid) return null
         return try {
-            val document = firestore.collection("profiles").document(uid).get().await()
-            document.toObject(UserProfile::class.java)
-        } catch (e: Exception) {
+            NihonlishBackendClient.getProfileDetails()
+        } catch (_: Exception) {
             null
         }
     }
 
     suspend fun deleteTodayDailyPlan(uid: String) {
+        if (uid.isBlank() || auth.currentUser?.uid != uid) return
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
         try {
-            firestore.collection("users")
-                .document(uid)
-                .collection("daily_plans")
-                .document(today)
-                .delete()
-                .await()
+            NihonlishBackendClient.deleteDailyPlan(today)
         } catch (_: Exception) {
             // Plan may not exist
         }
     }
 
     suspend fun updateAvatarUrl(uid: String, avatarUrl: String): AuthResult<Unit> {
+        if (uid.isBlank() || auth.currentUser?.uid != uid) {
+            return AuthResult.Error("Bạn cần đăng nhập để cập nhật ảnh đại diện.")
+        }
         return try {
-            firestore.collection("profiles")
-                .document(uid)
-                .update("avatarUrl", avatarUrl)
-                .await()
+            NihonlishBackendClient.updateAvatar(avatarUrl)
             AuthResult.Success(Unit)
         } catch (e: Exception) {
-            AuthResult.Error(mapFirebaseError(e.message))
+            AuthResult.Error(e.message ?: "Không thể cập nhật ảnh đại diện.")
         }
     }
 
     suspend fun changePassword(currentPassword: String, newPassword: String): AuthResult<Unit> {
         return try {
             val user = auth.currentUser ?: return AuthResult.Error("Người dùng chưa đăng nhập")
-            
-            // Check if user has email provider
-            val hasPasswordProvider = user.providerData.any { it.providerId == com.google.firebase.auth.EmailAuthProvider.PROVIDER_ID }
+
+            val hasPasswordProvider = user.providerData.any {
+                it.providerId == com.google.firebase.auth.EmailAuthProvider.PROVIDER_ID
+            }
             if (!hasPasswordProvider) {
                 return AuthResult.Error("Tài khoản đăng nhập bằng Google hoặc phương thức khác không thể đổi mật khẩu tại đây.")
             }
 
             val email = user.email ?: return AuthResult.Error("Không tìm thấy email")
-            
-            // Re-authenticate
+
             val credential = com.google.firebase.auth.EmailAuthProvider.getCredential(email, currentPassword)
             user.reauthenticate(credential).await()
-            
-            // Update password
+
             user.updatePassword(newPassword).await()
             AuthResult.Success(Unit)
         } catch (e: Exception) {
@@ -221,22 +218,22 @@ class AuthRepository {
 
     private fun mapFirebaseError(message: String?): String {
         if (message == null) return "Đã xảy ra lỗi không xác định"
-        
+
         val msg = message.lowercase()
         return when {
-            msg.contains("email address is already in use") || msg.contains("email_already_in_use") -> 
+            msg.contains("email address is already in use") || msg.contains("email_already_in_use") ->
                 "Email này đã được sử dụng"
-            msg.contains("email address is badly formatted") || msg.contains("invalid_email") -> 
+            msg.contains("email address is badly formatted") || msg.contains("invalid_email") ->
                 "Định dạng email không hợp lệ"
             msg.contains("password is invalid") || msg.contains("wrong-password") || msg.contains("invalid_credential") || msg.contains("invalid login credentials") ->
                 "Tài khoản hoặc mật khẩu không chính xác"
             msg.contains("no user record") || msg.contains("user-not-found") ->
                 "Tài khoản không tồn tại"
-            msg.contains("too many requests") -> 
+            msg.contains("too many requests") ->
                 "Quá nhiều yêu cầu, vui lòng thử lại sau"
-            msg.contains("network error") || msg.contains("network_error") -> 
+            msg.contains("network error") || msg.contains("network_error") ->
                 "Lỗi kết nối mạng"
-            msg.contains("weak-password") || msg.contains("password should be at least") -> 
+            msg.contains("weak-password") || msg.contains("password should be at least") ->
                 "Mật khẩu quá yếu (phải có ít nhất 6 ký tự)"
             else -> "Email hoặc mật khẩu không chính xác"
         }

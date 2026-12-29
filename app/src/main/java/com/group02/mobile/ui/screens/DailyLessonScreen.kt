@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.group02.mobile.data.model.srs.SrsData
 import com.group02.mobile.ui.theme.*
+import com.group02.mobile.utils.SoundEffectManager
 import com.group02.mobile.utils.TtsManager
 import com.group02.mobile.viewmodel.ReviewViewModel
 
@@ -36,6 +37,7 @@ fun DailyLessonScreen(
     val context = LocalContext.current
 
     LaunchedEffect(Unit) {
+        SoundEffectManager.init(context)
         viewModel.fetchDailyNewWords()
     }
 
@@ -132,6 +134,7 @@ fun DailyLessonScreen(
                                 isLearned = isLearned,
                                 onToggleLearned = {
                                     if (!isLearned) {
+                                        SoundEffectManager.playCollectSound()
                                         viewModel.markWordAsLearned(wordItem)
                                     }
                                 },

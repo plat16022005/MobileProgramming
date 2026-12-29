@@ -671,6 +671,9 @@ private fun SpeedMatchRoundView(
                             .height(64.dp)
                             .alpha(if (isMatched) 0.45f else 1f)
                             .clickable(enabled = !isMatched && !errorFlash) {
+                                if (selectedRight == null) {
+                                    SoundEffectManager.playSelectSound()
+                                }
                                 selectedLeft = text
                                 question.matchSpeakMap[text]?.let { sp ->
                                     if (sp.isNotBlank()) TtsManager.speak(context, sp, "", 1.0f)
@@ -720,6 +723,9 @@ private fun SpeedMatchRoundView(
                             .height(64.dp)
                             .alpha(if (isMatched) 0.45f else 1f)
                             .clickable(enabled = !isMatched && !errorFlash) {
+                                if (selectedLeft == null) {
+                                    SoundEffectManager.playSelectSound()
+                                }
                                 selectedRight = text
                             }
                     ) {

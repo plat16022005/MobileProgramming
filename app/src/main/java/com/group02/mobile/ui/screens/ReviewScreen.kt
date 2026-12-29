@@ -14,11 +14,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.group02.mobile.ui.theme.*
+import com.group02.mobile.utils.SoundEffectManager
 import com.group02.mobile.viewmodel.ReviewViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -32,7 +34,10 @@ fun ReviewScreen(
     var currentIndex by remember { mutableStateOf(0) }
     var isFlipped by remember { mutableStateOf(false) }
 
+    val context = LocalContext.current
+
     LaunchedEffect(Unit) {
+        SoundEffectManager.init(context)
         viewModel.fetchDailyPlan()
     }
 
@@ -109,7 +114,10 @@ fun ReviewScreen(
                             modifier = Modifier
                                 .fillMaxWidth(0.9f)
                                 .aspectRatio(4f / 5f)
-                                .clickable { isFlipped = !isFlipped }
+                                .clickable {
+                                    isFlipped = !isFlipped
+                                    SoundEffectManager.playCardFlipSound()
+                                }
                                 .graphicsLayer {
                                     this.rotationY = rotationY
                                     cameraDistance = 12f * density
@@ -175,6 +183,7 @@ fun ReviewScreen(
                             // "Mastered" button - full width, separate row
                             Button(
                                 onClick = {
+                                    SoundEffectManager.playCollectSound()
                                     viewModel.markAsMastered(currentWord)
                                     isFlipped = false
                                 },
@@ -190,7 +199,8 @@ fun ReviewScreen(
                                 horizontalArrangement = Arrangement.SpaceEvenly
                             ) {
                                 Button(
-                                    onClick = { 
+                                    onClick = {
+                                        SoundEffectManager.playIncorrectSound()
                                         viewModel.processReview(currentWord, 0)
                                         isFlipped = false
                                     },
@@ -199,7 +209,8 @@ fun ReviewScreen(
                                     Text("Quên", color = TextPrimary)
                                 }
                                 Button(
-                                    onClick = { 
+                                    onClick = {
+                                        SoundEffectManager.playButtonClickSound()
                                         viewModel.processReview(currentWord, 3)
                                         isFlipped = false
                                     },
@@ -208,7 +219,8 @@ fun ReviewScreen(
                                     Text("Khó", color = InkDark)
                                 }
                                 Button(
-                                    onClick = { 
+                                    onClick = {
+                                        SoundEffectManager.playCorrectSound()
                                         viewModel.processReview(currentWord, 4)
                                         isFlipped = false
                                     },
@@ -217,7 +229,8 @@ fun ReviewScreen(
                                     Text("Tốt", color = TextPrimary)
                                 }
                                 Button(
-                                    onClick = { 
+                                    onClick = {
+                                        SoundEffectManager.playCorrectSound()
                                         viewModel.processReview(currentWord, 5)
                                         isFlipped = false
                                     },

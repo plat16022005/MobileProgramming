@@ -1,22 +1,26 @@
 package com.group02.mobile.ui.screens.curriculum
 
+import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -24,15 +28,94 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.group02.mobile.R
 import com.group02.mobile.data.model.content.CurriculumLesson
 import com.group02.mobile.data.model.content.CurriculumUnit
 import com.group02.mobile.ui.theme.*
+import com.group02.mobile.utils.SoundEffectManager
 import com.group02.mobile.viewmodel.CurriculumViewModel
 import kotlinx.coroutines.launch
+
+@Composable
+fun ExerciseProgressRing(
+    done: Int,
+    total: Int,
+    isCompleted: Boolean = false,
+    size: Dp = 38.dp,
+    strokeWidth: Dp = 3.5.dp,
+    modifier: Modifier = Modifier
+) {
+    val safeTotal = total.coerceAtLeast(1)
+    val safeDone = if (isCompleted) safeTotal else done.coerceIn(0, safeTotal)
+    val targetFraction = safeDone.toFloat() / safeTotal.toFloat()
+    val animatedFraction by animateFloatAsState(
+        targetValue = targetFraction,
+        animationSpec = tween(durationMillis = 360),
+        label = "exerciseRing"
+    )
+    val ringColor = when {
+        isCompleted || safeDone >= safeTotal -> SuccessGreen
+        safeDone > 0 -> GoldAccent
+        else -> CardBorder
+    }
+
+    Box(
+        modifier = modifier.size(size),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val strokePx = strokeWidth.toPx()
+            val inset = strokePx / 2f
+            val arcSize = Size(this.size.width - strokePx, this.size.height - strokePx)
+            drawArc(
+                color = Color.White.copy(alpha = 0.14f),
+                startAngle = 0f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = Offset(inset, inset),
+                size = arcSize,
+                style = Stroke(width = strokePx, cap = StrokeCap.Round)
+            )
+            if (animatedFraction > 0f) {
+                drawArc(
+                    color = ringColor,
+                    startAngle = -90f,
+                    sweepAngle = animatedFraction * 360f,
+                    useCenter = false,
+                    topLeft = Offset(inset, inset),
+                    size = arcSize,
+                    style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                )
+            }
+        }
+        Text(
+            text = "$safeDone/$safeTotal",
+            color = when {
+                isCompleted || safeDone >= safeTotal -> SuccessGreen
+                safeDone > 0 -> GoldAccent
+                else -> TextSecondary
+            },
+            fontSize = if (size >= 44.dp) 12.sp else 10.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -42,12 +125,29 @@ fun CurriculumScreen(
     onLessonClick: (String) -> Unit,
     onUnitTestClick: (String) -> Unit = {}
 ) {
+    val context = LocalContext.current
     val units by viewModel.units.collectAsState()
     val completedIds by viewModel.completedLessonIds.collectAsState()
     val completedUnitIds by viewModel.completedUnitIds.collectAsState()
+    val userGold by viewModel.userGold.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
+
+    val starPrefs = remember(context) {
+        context.getSharedPreferences("nihonlish_lesson_stars_prefs", Context.MODE_PRIVATE)
+    }
+
+    fun savedPassedCountFor(lessonId: String): Int {
+        return starPrefs.getString("passed_$lessonId", "")
+            .orEmpty()
+            .split(",")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .size
+    }
 
     val totalLessons = remember(units) { units.sumOf { it.lessons.size } }
     val completedCount = remember(units, completedIds) {
@@ -60,12 +160,40 @@ fun CurriculumScreen(
         return prev.id in completedUnitIds
     }
 
-    // Default expand highest unlocked unfinished unit
+    val activeUnit = remember(units, completedUnitIds) {
+        units.firstOrNull { u -> isUnitUnlocked(u) && u.id !in completedUnitIds }
+            ?: units.lastOrNull()
+    }
+
     var expandedUnitId by remember(units, completedUnitIds) {
-        mutableStateOf(
-            units.firstOrNull { u -> isUnitUnlocked(u) && u.id !in completedUnitIds }?.id
-                ?: units.firstOrNull()?.id
-        )
+        mutableStateOf(activeUnit?.id)
+    }
+
+    val nextActionLabel = remember(activeUnit, completedIds, completedUnitIds) {
+        val u = activeUnit ?: return@remember "Khám phá lộ trình"
+        val nextLesson = u.lessons.firstOrNull { it.id !in completedIds }
+        when {
+            u.id in completedUnitIds -> "Xem lại Chương ${u.unitOrder}"
+            nextLesson != null -> "Tiếp tục Chương ${u.unitOrder}"
+            else -> "Đấu Boss Chương ${u.unitOrder}"
+        }
+    }
+
+    fun handleContinueJourney() {
+        SoundEffectManager.playButtonClickSound()
+        val u = activeUnit ?: return
+        val nextLesson = u.lessons.firstOrNull { it.id !in completedIds }
+        if (u.id !in completedUnitIds && nextLesson != null) {
+            onLessonClick(nextLesson.id)
+        } else if (u.id !in completedUnitIds && u.lessons.isNotEmpty() && u.lessons.all { it.id in completedIds }) {
+            onUnitTestClick(u.id)
+        } else {
+            expandedUnitId = u.id
+            val idx = units.indexOfFirst { it.id == u.id }
+            if (idx >= 0) {
+                scope.launch { listState.animateScrollToItem(idx + 1) }
+            }
+        }
     }
 
     Scaffold(
@@ -83,7 +211,37 @@ fun CurriculumScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại", tint = TextPrimary)
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Quay lại",
+                            tint = TextPrimary
+                        )
+                    }
+                },
+                actions = {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = InkMedium,
+                        border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.55f)),
+                        modifier = Modifier.padding(end = 12.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.ic_game_coin),
+                                contentDescription = "Xu",
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = "$userGold",
+                                color = GoldAccent,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = InkDark)
@@ -93,7 +251,9 @@ fun CurriculumScreen(
     ) { innerPadding ->
         if (isLoading && units.isEmpty()) {
             Box(
-                modifier = Modifier.fillMaxSize().padding(innerPadding),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
                 contentAlignment = Alignment.Center
             ) {
                 CircularProgressIndicator(color = GoldAccent)
@@ -102,110 +262,297 @@ fun CurriculumScreen(
         }
 
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(innerPadding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = InkDark),
-                    border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.6f))
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "Giáo trình N5 theo lộ trình",
-                                    color = GoldAccent,
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    fontFamily = NotoSansJP
-                                )
-                                Text(
-                                    text = "${units.size} chủ đề · $totalLessons bài · Đạt ≥70% bài kiểm tra tổng để mở Chương kế tiếp",
-                                    color = TextSecondary,
-                                    fontSize = 12.sp
-                                )
-                            }
-                            Text(
-                                text = "${completedUnitIds.size}/${units.size} Chương",
-                                color = TextPrimary,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(10.dp))
-                        val progress = if (totalLessons == 0) 0f else completedCount.toFloat() / totalLessons
-                        LinearProgressIndicator(
-                            progress = { progress },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(8.dp)
-                                .clip(RoundedCornerShape(4.dp)),
-                            color = GoldAccent,
-                            trackColor = InkLight
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "Đã hoàn thành $completedCount / $totalLessons bài học",
-                            color = TextSecondary,
-                            fontSize = 12.sp
-                        )
-                    }
-                }
+            item(key = "hero_banner") {
+                JourneyHeroCard(
+                    completedChapters = completedUnitIds.size,
+                    totalChapters = units.size,
+                    completedLessons = completedCount,
+                    totalLessons = totalLessons,
+                    activeChapterLabel = activeUnit?.let { "Chương ${it.unitOrder} · ${it.titleVi}" } ?: "Chương 1",
+                    ctaLabel = nextActionLabel,
+                    onContinue = { handleContinueJourney() }
+                )
+                Spacer(modifier = Modifier.height(14.dp))
             }
 
-            items(units, key = { it.id }) { unit ->
+            itemsIndexed(units, key = { _, u -> u.id }) { index, unit ->
                 val unlocked = isUnitUnlocked(unit)
                 val unitPassed = unit.id in completedUnitIds
-                UnitCard(
+                val isLeft = index % 2 == 0
+                val isLast = index == units.lastIndex
+                val boss = CurriculumJourneyMeta.bossFor(unit.unitOrder)
+
+                JourneyChapterItem(
                     unit = unit,
+                    boss = boss,
+                    isLeft = isLeft,
                     completedIds = completedIds,
+                    passedCountLookup = ::savedPassedCountFor,
                     isUnlocked = unlocked,
                     isUnitPassed = unitPassed,
+                    isActive = activeUnit?.id == unit.id && !unitPassed,
                     expanded = unlocked && expandedUnitId == unit.id,
                     onToggle = {
                         if (!unlocked) {
                             scope.launch {
                                 snackbarHostState.showSnackbar(
-                                    "Hoàn thành bài kiểm tra tổng Chương ${unit.unitOrder - 1} (≥70%) để mở khóa Chương này!"
+                                    "Đánh bại Boss Chương ${unit.unitOrder - 1} để mở khóa Chương ${unit.unitOrder}!"
                                 )
                             }
                         } else {
+                            SoundEffectManager.playButtonClickSound()
                             expandedUnitId = if (expandedUnitId == unit.id) null else unit.id
                         }
                     },
-                    onLessonClick = onLessonClick,
+                    onLessonClick = { lessonId ->
+                        SoundEffectManager.playButtonClickSound()
+                        onLessonClick(lessonId)
+                    },
                     onUnitTestClick = {
                         val allLessonsDone = unit.lessons.isNotEmpty() && unit.lessons.all { it.id in completedIds }
                         if (allLessonsDone || unitPassed) {
+                            SoundEffectManager.playButtonClickSound()
                             onUnitTestClick(unit.id)
                         } else {
                             scope.launch {
                                 snackbarHostState.showSnackbar(
-                                    "Hãy hoàn thành tất cả ${unit.lessons.size} bài trong Chương này trước khi thi kiểm tra tổng!"
+                                    "Hoàn thành đủ ${unit.lessons.size} bài của Chương ${unit.unitOrder} để thách đấu ${boss.nameVi}!"
                                 )
                             }
                         }
                     }
                 )
+
+                if (!isLast) {
+                    CurvedJourneyConnector(
+                        fromLeft = isLeft,
+                        isLit = unitPassed || (unlocked && activeUnit?.id == unit.id)
+                    )
+                }
+            }
+
+            item(key = "bottom_spacer") {
+                Spacer(modifier = Modifier.height(24.dp))
             }
         }
     }
 }
 
 @Composable
-private fun UnitCard(
+private fun JourneyHeroCard(
+    completedChapters: Int,
+    totalChapters: Int,
+    completedLessons: Int,
+    totalLessons: Int,
+    activeChapterLabel: String,
+    ctaLabel: String,
+    onContinue: () -> Unit
+) {
+    val progress = if (totalLessons == 0) 0f else completedLessons.toFloat() / totalLessons.toFloat()
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .border(1.2.dp, GoldAccent.copy(alpha = 0.55f), RoundedCornerShape(20.dp))
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.journey_banner_n5),
+            contentDescription = "Lộ trình học N5",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.matchParentSize()
+        )
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color(0x88120E16),
+                            Color(0xCC120E16),
+                            Color(0xEE120E16)
+                        )
+                    )
+                )
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Lộ trình học N5",
+                        color = GoldAccent,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = NotoSansJP
+                    )
+                    Text(
+                        text = "Chương hiện tại: $activeChapterLabel",
+                        color = TextPrimary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (totalChapters > 0 && completedChapters >= totalChapters) {
+                        SuccessGreen.copy(alpha = 0.22f)
+                    } else {
+                        GoldAccent.copy(alpha = 0.18f)
+                    },
+                    border = BorderStroke(
+                        1.dp,
+                        if (totalChapters > 0 && completedChapters >= totalChapters) {
+                            SuccessGreen.copy(alpha = 0.7f)
+                        } else {
+                            GoldAccent.copy(alpha = 0.6f)
+                        }
+                    )
+                ) {
+                    Text(
+                        text = "$completedChapters/$totalChapters Chương",
+                        color = if (totalChapters > 0 && completedChapters >= totalChapters) {
+                            SuccessGreen
+                        } else {
+                            GoldAccent
+                        },
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                LinearProgressIndicator(
+                    progress = { progress.coerceIn(0f, 1f) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(4.dp)),
+                    color = GoldAccent,
+                    trackColor = Color.White.copy(alpha = 0.16f)
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "Đã hoàn thành $completedLessons / $totalLessons bài học",
+                        color = TextSecondary,
+                        fontSize = 11.sp
+                    )
+                    Text(
+                        text = "${(progress * 100).toInt()}%",
+                        color = GoldAccent,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_game_coin),
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = "+25 Xu/bài · +50 Xu/Boss",
+                        color = GoldAccent,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Button(
+                    onClick = onContinue,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = GoldAccent,
+                        contentColor = InkDark
+                    ),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                ) {
+                    Text(
+                        text = ctaLabel,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CurvedJourneyConnector(
+    fromLeft: Boolean,
+    isLit: Boolean
+) {
+    val lineColor = if (isLit) GoldAccent.copy(alpha = 0.72f) else CardBorder.copy(alpha = 0.65f)
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(28.dp)
+    ) {
+        val startX = if (fromLeft) size.width * 0.22f else size.width * 0.78f
+        val endX = if (fromLeft) size.width * 0.78f else size.width * 0.22f
+        val path = Path().apply {
+            moveTo(startX, 0f)
+            cubicTo(
+                startX, size.height * 0.55f,
+                endX, size.height * 0.45f,
+                endX, size.height
+            )
+        }
+        drawPath(
+            path = path,
+            color = lineColor,
+            style = Stroke(
+                width = 4f,
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f), 0f)
+            )
+        )
+    }
+}
+
+@Composable
+private fun JourneyChapterItem(
     unit: CurriculumUnit,
+    boss: ChapterBossMeta,
+    isLeft: Boolean,
     completedIds: Set<String>,
+    passedCountLookup: (String) -> Int,
     isUnlocked: Boolean,
     isUnitPassed: Boolean,
+    isActive: Boolean,
     expanded: Boolean,
     onToggle: () -> Unit,
     onLessonClick: (String) -> Unit,
@@ -214,189 +561,261 @@ private fun UnitCard(
     val doneInUnit = unit.lessons.count { it.id in completedIds }
     val allLessonsDone = unit.lessons.isNotEmpty() && doneInUnit == unit.lessons.size
 
-    Card(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .alpha(if (isUnlocked) 1f else 0.6f),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = InkDark),
-        border = BorderStroke(
-            1.dp,
-            when {
-                isUnitPassed -> SuccessGreen.copy(alpha = 0.75f)
-                !isUnlocked -> CardBorder.copy(alpha = 0.5f)
-                else -> CardBorder
-            }
-        )
+            .alpha(if (isUnlocked) 1f else 0.62f)
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = if (isLeft) 0.dp else 24.dp,
+                    end = if (isLeft) 24.dp else 0.dp
+                ),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = if (isActive) Color(0xFF231B26) else InkDark,
+                border = BorderStroke(
+                    width = if (isActive || isUnitPassed) 1.5.dp else 1.dp,
+                    color = when {
+                        isUnitPassed -> SuccessGreen.copy(alpha = 0.78f)
+                        isActive -> GoldAccent
+                        !isUnlocked -> CardBorder.copy(alpha = 0.45f)
+                        else -> CardBorder
+                    }
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { onToggle() }
-                    .padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
+                Row(
                     modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(
-                            when {
-                                isUnitPassed -> SuccessGreen.copy(alpha = 0.2f)
-                                !isUnlocked -> InkLight
-                                else -> NihonRedLight.copy(alpha = 0.16f)
-                            }
-                        ),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    ChapterOrderBadge(
+                        unitOrder = unit.unitOrder,
+                        isUnlocked = isUnlocked,
+                        isPassed = isUnitPassed,
+                        isActive = isActive
+                    )
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = when {
+                                isUnitPassed -> SuccessGreen.copy(alpha = 0.2f)
+                                isActive -> GoldAccent.copy(alpha = 0.2f)
+                                else -> InkMedium
+                            }
+                        ) {
+                            Text(
+                                text = "Chương ${unit.unitOrder}",
+                                color = when {
+                                    isUnitPassed -> SuccessGreen
+                                    isActive -> GoldAccent
+                                    else -> TextSecondary
+                                },
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+
+                        Text(
+                            text = unit.titleVi,
+                            color = if (isUnlocked) TextPrimary else TextSecondary,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = NotoSansJP,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+
+                        Text(
+                            text = when {
+                                !isUnlocked -> "Hạ Boss Chương ${unit.unitOrder - 1} để mở khóa"
+                                isUnitPassed -> "Đã vượt qua Boss · $doneInUnit/${unit.lessons.size} bài"
+                                allLessonsDone -> "Sẵn sàng thách đấu ${boss.nameVi}!"
+                                else -> "$doneInUnit/${unit.lessons.size} bài học"
+                            },
+                            color = when {
+                                isUnitPassed -> SuccessGreen
+                                allLessonsDone -> GoldAccent
+                                !isUnlocked -> TextHint
+                                else -> TextSecondary
+                            },
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
                     if (!isUnlocked) {
                         Icon(
                             imageVector = Icons.Default.Lock,
                             contentDescription = "Đã khóa",
                             tint = TextHint,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(18.dp)
+                        )
+                    } else if (isUnitPassed) {
+                        Icon(
+                            imageVector = Icons.Default.CheckCircle,
+                            contentDescription = "Đã vượt qua",
+                            tint = SuccessGreen,
+                            modifier = Modifier.size(22.dp)
                         )
                     } else {
-                        Text(
-                            text = "${unit.unitOrder}",
-                            color = if (isUnitPassed) SuccessGreen else NihonRedLight,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 16.sp
+                        Icon(
+                            imageVector = Icons.Default.PlayArrow,
+                            contentDescription = "Mở chương",
+                            tint = if (isActive) GoldAccent else TextSecondary,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = unit.titleVi,
-                        color = if (isUnlocked) TextPrimary else TextSecondary,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = NotoSansJP
-                    )
-                    Text(
-                        text = unit.titleJp,
-                        color = if (isUnlocked) SakuraPink else TextHint,
-                        fontSize = 12.sp,
-                        fontFamily = NotoSansJP
-                    )
-                    Text(
-                        text = when {
-                            !isUnlocked -> "Hoàn thành kiểm tra tổng Chương ${unit.unitOrder - 1} để mở khóa"
-                            isUnitPassed -> "Đã vượt qua kiểm tra tổng · $doneInUnit/${unit.lessons.size} bài"
-                            else -> "$doneInUnit/${unit.lessons.size} bài hoàn thành"
-                        },
-                        color = when {
-                            isUnitPassed -> SuccessGreen
-                            !isUnlocked -> TextHint
-                            else -> TextSecondary
-                        },
-                        fontSize = 12.sp
-                    )
-                }
-                Icon(
-                    imageVector = when {
-                        !isUnlocked -> Icons.Default.Lock
-                        expanded -> Icons.Default.ExpandLess
-                        else -> Icons.Default.ExpandMore
-                    },
-                    contentDescription = null,
-                    tint = if (isUnlocked) TextSecondary else TextHint,
-                    modifier = Modifier.size(if (isUnlocked) 24.dp else 18.dp)
-                )
             }
+        }
 
-            AnimatedVisibility(visible = expanded) {
+        AnimatedVisibility(visible = expanded) {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = Color(0xFF18141E),
+                border = BorderStroke(1.dp, CardBorder),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp)
+            ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
+                    modifier = Modifier.padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     if (unit.descriptionVi.isNotBlank()) {
                         Text(
                             text = unit.descriptionVi,
                             color = TextSecondary,
-                            fontSize = 13.sp,
-                            lineHeight = 18.sp
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp
                         )
                     }
+
                     unit.lessons.forEach { lesson ->
-                        LessonRow(
+                        val isDone = lesson.id in completedIds
+                        val totalEx = if (lesson.kanaCount > 0) {
+                            1
+                        } else {
+                            listOf(lesson.wordCount, lesson.kanjiCount, lesson.grammarCount)
+                                .count { it > 0 }
+                                .coerceAtLeast(1)
+                        }
+                        val doneEx = if (isDone) totalEx else passedCountLookup(lesson.id).coerceAtMost(totalEx)
+                        JourneyLessonRow(
                             lesson = lesson,
-                            isCompleted = lesson.id in completedIds,
+                            isCompleted = isDone,
+                            doneExercises = doneEx,
+                            totalExercises = totalEx,
                             onClick = { onLessonClick(lesson.id) }
                         )
                     }
 
-                    // Unit Mastery Test Card
+                    // Chapter Boss Battle Card
                     val testReady = allLessonsDone || isUnitPassed
                     Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onUnitTestClick() },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(14.dp),
                         color = when {
-                            isUnitPassed -> SuccessGreen.copy(alpha = 0.16f)
-                            allLessonsDone -> GoldAccent.copy(alpha = 0.18f)
+                            isUnitPassed -> SuccessGreen.copy(alpha = 0.14f)
+                            allLessonsDone -> GoldAccent.copy(alpha = 0.14f)
                             else -> InkMedium
                         },
                         border = BorderStroke(
                             1.2.dp,
                             when {
-                                isUnitPassed -> SuccessGreen
+                                isUnitPassed -> SuccessGreen.copy(alpha = 0.72f)
                                 allLessonsDone -> GoldAccent
                                 else -> CardBorder
                             }
-                        )
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onUnitTestClick() }
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Icon(
-                                imageVector = when {
-                                    isUnitPassed -> Icons.Default.CheckCircle
-                                    allLessonsDone -> Icons.Default.Quiz
-                                    else -> Icons.Default.Lock
-                                },
-                                contentDescription = null,
-                                tint = when {
-                                    isUnitPassed -> SuccessGreen
-                                    allLessonsDone -> GoldAccent
-                                    else -> TextHint
-                                },
-                                modifier = Modifier.size(22.dp)
+                            Image(
+                                painter = painterResource(id = boss.drawableRes),
+                                contentDescription = boss.nameVi,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(50.dp)
+                                    .clip(CircleShape)
+                                    .border(
+                                        1.5.dp,
+                                        if (isUnitPassed) SuccessGreen else GoldAccent.copy(alpha = 0.7f),
+                                        CircleShape
+                                    )
                             )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
-                                    text = "Bài kiểm tra tổng kết Chương ${unit.unitOrder}",
-                                    color = when {
-                                        isUnitPassed -> SuccessGreen
-                                        allLessonsDone -> GoldAccent
-                                        else -> TextSecondary
+                                    text = if (isUnitPassed) {
+                                        "Đã vượt qua ${boss.nameVi}"
+                                    } else {
+                                        "Đấu Boss: ${boss.nameVi}"
                                     },
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
+                                    color = if (isUnitPassed) SuccessGreen else GoldAccent,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.ExtraBold,
                                     fontFamily = NotoSansJP
                                 )
                                 Text(
                                     text = when {
-                                        isUnitPassed -> "Đã đạt yêu cầu · Chạm để thi lại"
-                                        allLessonsDone -> "Sẵn sàng thi (15 câu · đạt ≥70% để mở Chương ${unit.unitOrder + 1})"
-                                        else -> "Hoàn thành $doneInUnit/${unit.lessons.size} bài để mở khóa"
+                                        isUnitPassed -> "Đã hạ Boss · Chạm để đấu lại"
+                                        allLessonsDone -> "Đạt từ 70% để vượt Chương"
+                                        else -> "Hoàn thành $doneInUnit/${unit.lessons.size} bài để thách đấu"
                                     },
                                     color = TextSecondary,
-                                    fontSize = 12.sp
+                                    fontSize = 11.sp
                                 )
                             }
-                            if (testReady) {
+                            if (!isUnitPassed) {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = InkDark,
+                                    border = BorderStroke(0.8.dp, GoldAccent.copy(alpha = 0.6f))
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp)
+                                    ) {
+                                        Image(
+                                            painter = painterResource(id = R.drawable.ic_game_coin),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(13.dp)
+                                        )
+                                        Text(
+                                            text = "+50",
+                                            color = GoldAccent,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                    }
+                                }
+                            } else if (testReady) {
                                 Icon(
                                     imageVector = Icons.Default.PlayArrow,
-                                    contentDescription = "Bắt đầu thi",
-                                    tint = if (isUnitPassed) SuccessGreen else GoldAccent,
+                                    contentDescription = "Đấu lại",
+                                    tint = SakuraPink,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -409,9 +828,68 @@ private fun UnitCard(
 }
 
 @Composable
-private fun LessonRow(
+private fun ChapterOrderBadge(
+    unitOrder: Int,
+    isUnlocked: Boolean,
+    isPassed: Boolean,
+    isActive: Boolean
+) {
+    val bgColor = when {
+        isPassed -> SuccessGreen.copy(alpha = 0.2f)
+        isActive -> GoldAccent.copy(alpha = 0.18f)
+        !isUnlocked -> InkLight
+        else -> InkMedium
+    }
+    val borderColor = when {
+        isPassed -> SuccessGreen
+        isActive -> GoldAccent
+        !isUnlocked -> CardBorder.copy(alpha = 0.5f)
+        else -> CardBorder
+    }
+
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(bgColor)
+            .border(
+                if (isPassed || isActive) 1.6.dp else 1.dp,
+                borderColor,
+                CircleShape
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        if (!isUnlocked) {
+            Icon(
+                imageVector = Icons.Default.Lock,
+                contentDescription = "Đã khóa",
+                tint = TextHint,
+                modifier = Modifier.size(20.dp)
+            )
+        } else if (isPassed) {
+            Icon(
+                imageVector = Icons.Default.CheckCircle,
+                contentDescription = "Đã vượt qua",
+                tint = SuccessGreen,
+                modifier = Modifier.size(24.dp)
+            )
+        } else {
+            Text(
+                text = "$unitOrder",
+                color = if (isActive) GoldAccent else TextPrimary,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+        }
+    }
+}
+
+@Composable
+private fun JourneyLessonRow(
     lesson: CurriculumLesson,
     isCompleted: Boolean,
+    doneExercises: Int,
+    totalExercises: Int,
     onClick: () -> Unit
 ) {
     Surface(
@@ -420,7 +898,10 @@ private fun LessonRow(
             .clickable { onClick() },
         shape = RoundedCornerShape(12.dp),
         color = InkMedium,
-        border = BorderStroke(1.dp, if (isCompleted) SuccessGreen.copy(alpha = 0.5f) else CardBorder)
+        border = BorderStroke(
+            1.dp,
+            if (isCompleted) SuccessGreen.copy(alpha = 0.5f) else CardBorder
+        )
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -430,14 +911,14 @@ private fun LessonRow(
                 imageVector = if (isCompleted) Icons.Default.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
                 contentDescription = null,
                 tint = if (isCompleted) SuccessGreen else TextHint,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(20.dp)
             )
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = lesson.titleVi,
                     color = TextPrimary,
-                    fontSize = 14.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = NotoSansJP,
                     maxLines = 1,
@@ -446,17 +927,38 @@ private fun LessonRow(
                 Text(
                     text = lesson.summaryVi,
                     color = TextSecondary,
-                    fontSize = 12.sp,
+                    fontSize = 11.sp,
                     fontFamily = NotoSansJP,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Icon(
-                imageVector = Icons.Default.PlayArrow,
-                contentDescription = "Học",
-                tint = GoldAccent,
-                modifier = Modifier.size(20.dp)
+            Spacer(modifier = Modifier.width(8.dp))
+            if (!isCompleted) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    modifier = Modifier.padding(end = 8.dp)
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_game_coin),
+                        contentDescription = null,
+                        modifier = Modifier.size(12.dp)
+                    )
+                    Text(
+                        text = "+25",
+                        color = GoldAccent,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+            ExerciseProgressRing(
+                done = doneExercises,
+                total = totalExercises,
+                isCompleted = isCompleted,
+                size = 36.dp,
+                strokeWidth = 3.2.dp
             )
         }
     }

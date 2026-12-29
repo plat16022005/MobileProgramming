@@ -10,6 +10,9 @@ sealed class AuthScreen(val route: String) {
     object DictionarySelection : AuthScreen("dictionary_selection")
     object PracticeSelection : AuthScreen("practice_selection")
     object SetupProfile : AuthScreen("setup_profile")
+    object PlacementTest : AuthScreen("placement_test?retake={retake}") {
+        fun createRoute(retake: Boolean = false) = "placement_test?retake=$retake"
+    }
     object Profile : AuthScreen("profile")
     object ChangePassword : AuthScreen("change_password")
     object KanjiList : AuthScreen("kanji_list?level={level}") {

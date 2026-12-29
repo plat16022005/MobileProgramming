@@ -127,10 +127,10 @@ fun FlashCardContent(
         SoundEffectManager.init(context)
     }
     
-    // Play sound when card is flipped
+    // Play card flip sound when card is flipped
     LaunchedEffect(isFlipped) {
         if (isFlipped) {
-            SoundEffectManager.playCorrectSound()
+            SoundEffectManager.playCardFlipSound()
         }
     }
     

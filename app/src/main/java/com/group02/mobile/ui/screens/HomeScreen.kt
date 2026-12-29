@@ -1,6 +1,7 @@
 package com.group02.mobile.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,7 +17,6 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Leaderboard
-import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -30,7 +30,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import coil.compose.AsyncImage
+import com.group02.mobile.R
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.viewmodel.AuthViewModel
 import com.group02.mobile.viewmodel.ReviewViewModel
@@ -57,7 +59,7 @@ fun HomeScreen(
     onNavigateToPractice: () -> Unit,
     onSignOut: () -> Unit,
     completedLessonsCount: Int = 0,
-    totalLessonsCount: Int = 64,
+    totalLessonsCount: Int = 79,
     onNavigateToCurriculum: () -> Unit = {}
 ) {
     val reviewViewModel: com.group02.mobile.viewmodel.ReviewViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
@@ -97,7 +99,7 @@ fun HomeScreen(
         }
     }
 
-    if (uiState.isLoading || userAccount == null || userProfile == null) {
+    if (uiState.isLoading || userAccount == null || userProfile == null || !userAccount.profileCompleted) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -305,7 +307,7 @@ fun HomeScreen(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Mục tiêu của bạn: ${userProfile.studyLevel}",
+                            text = "Mục tiêu của bạn: ${userProfile.studyLevel.ifBlank { "Chưa xác định" }}",
                             fontSize = 16.sp,
                             color = SakuraPink,
                             fontFamily = NotoSansJP,
@@ -338,15 +340,15 @@ fun HomeScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        imageVector = Icons.Default.LocalFireDepartment,
+                                    Image(
+                                        painter = painterResource(id = R.drawable.streak_flame_hero),
                                         contentDescription = null,
-                                        tint = NihonRedLight,
-                                        modifier = Modifier.size(24.dp)
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier.size(26.dp)
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
-                                        text = "Streak: ",
+                                        text = "Chuỗi học: ",
                                         color = TextSecondary,
                                         fontSize = 14.sp,
                                         fontFamily = NotoSansJP,
@@ -508,7 +510,10 @@ fun HomeScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Row(
+                                        modifier = Modifier.weight(1f),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
                                         Box(
                                             modifier = Modifier
                                                 .size(48.dp)
@@ -541,11 +546,14 @@ fun HomeScreen(
                                             )
                                         }
                                     }
+                                    Spacer(modifier = Modifier.width(10.dp))
                                     Text(
                                         text = "$completedLessonsCount/$totalLessonsCount",
                                         color = TextPrimary,
                                         fontSize = 15.sp,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
                                 }
                                 Spacer(modifier = Modifier.height(10.dp))
@@ -557,7 +565,9 @@ fun HomeScreen(
                                         .height(6.dp)
                                         .clip(RoundedCornerShape(3.dp)),
                                     color = GoldAccent,
-                                    trackColor = InkLight
+                                    trackColor = InkLight,
+                                    gapSize = 0.dp,
+                                    drawStopIndicator = {}
                                 )
                             }
                         }

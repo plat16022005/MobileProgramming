@@ -5,7 +5,6 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
 import com.group02.mobile.data.model.alphabet.KanjiDetail
 import com.group02.mobile.data.model.content.ConjugationLabels
 import com.group02.mobile.data.model.content.RichWordDetail
@@ -17,17 +16,16 @@ import com.group02.mobile.data.model.practice.PracticeMistake
 import com.group02.mobile.data.model.practice.SmartPracticeMode
 import com.group02.mobile.data.model.practice.SmartQuestion
 import com.group02.mobile.data.model.practice.SmartQuestionType
+import com.group02.mobile.data.remote.NihonlishBackendClient
 import com.group02.mobile.data.repository.ContentRepository
 import com.group02.mobile.data.repository.DashboardRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
 
 class SmartPracticeViewModel(application: Application) : AndroidViewModel(application) {
     private val contentRepository = ContentRepository(application.applicationContext)
-    private val db = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
     private val dashboardRepository = DashboardRepository()
 
@@ -130,23 +128,13 @@ class SmartPracticeViewModel(application: Application) : AndroidViewModel(applic
     }
 
     private suspend fun buildLearnedSession(mode: SmartPracticeMode, count: Int): List<SmartQuestion> {
-        val uid = auth.currentUser?.uid ?: return emptyList()
+        if (auth.currentUser == null) return emptyList()
         val learnedWordIds = runCatching {
-            db.collection("users").document(uid)
-                .collection("learned_words")
-                .get()
-                .await()
-                .documents
-                .map { it.id }
+            NihonlishBackendClient.getLearnedWords().map { it.wordId }
         }.getOrDefault(emptyList())
 
         val learnedKanjiIds = runCatching {
-            db.collection("users").document(uid)
-                .collection("learned_kanji")
-                .get()
-                .await()
-                .documents
-                .map { it.id }
+            NihonlishBackendClient.getLearnedKanji().keys.toList()
         }.getOrDefault(emptyList())
 
         val words = if (learnedWordIds.isNotEmpty()) {
@@ -608,7 +596,8 @@ class SmartPracticeViewModel(application: Application) : AndroidViewModel(applic
                     uid = uid,
                     isReview = true,
                     isCorrect = _score.value >= (total / 2),
-                    activityCount = total
+                    activityCount = total,
+                    countsForStreak = true
                 )
             }
         }

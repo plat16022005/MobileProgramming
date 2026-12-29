@@ -43,6 +43,60 @@ class AiChatViewModel : ViewModel() {
         }
     }
 
+    fun startCurriculumRoleplay(
+        context: Context,
+        topicTitleVi: String,
+        topicTitleJp: String,
+        sampleWords: List<String>
+    ) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            try {
+                chatSession = null
+                messages.clear()
+                ensureChatSession()
+                val session = chatSession ?: run {
+                    messages.add(
+                        ChatMessage(
+                            text = "Hanabi chưa sẵn sàng. Vui lòng thử lại.",
+                            isUser = false
+                        )
+                    )
+                    return@launch
+                }
+                val wordsHint = sampleWords.take(8).joinToString(", ")
+                val openerPrompt = """
+                    Bắt đầu một tình huống nhập vai thực chiến ngắn đúng 3 lượt ở trình độ N5.
+                    Chủ đề: "$topicTitleVi" ($topicTitleJp).
+                    ${if (wordsHint.isNotBlank()) "Ưu tiên dùng các từ vựng gợi ý sau: $wordsHint." else ""}
+                    Hãy chào ngắn gọn, đặt câu mở đầu tình huống bằng tiếng Nhật đơn giản để người học trả lời ngay (1-2 câu).
+                """.trimIndent()
+                val response = session.sendMessage(openerPrompt)
+                val aiResponseText = response.text ?: "はじめましょう！"
+                val parsed = HanabiResponseParser.parse(aiResponseText)
+                messages.add(
+                    ChatMessage(
+                        text = aiResponseText,
+                        isUser = false,
+                        japaneseText = parsed.japanese.ifBlank { null },
+                        vietnameseText = parsed.vietnamese.ifBlank { null }
+                    )
+                )
+                TtsManager.speakAiResponse(context, HanabiResponseParser.japaneseForSpeech(aiResponseText))
+            } catch (e: Exception) {
+                Log.e("HANABI_LOG", "Lỗi khởi tạo thực chiến: ${e.localizedMessage}", e)
+                messages.add(
+                    ChatMessage(
+                        text = "Chưa mở được tình huống thực chiến lúc này. Vui lòng thử lại.",
+                        isUser = false
+                    )
+                )
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+
     fun initSpeechToText(context: Context) {
         if (speechToTextManager == null) {
             speechToTextManager = SpeechToTextManager(context)

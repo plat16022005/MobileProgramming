@@ -873,6 +873,9 @@ class ContentRepository(private val context: Context) {
             }
         }
 
+        val grammarExercisesById = getGrammarExercisesForIdsSync(grammarIds)
+        val kaiwaList = getLessonKaiwaSync(lessonId)
+
         LessonContent(
             lesson = lesson,
             unit = unit,
@@ -880,9 +883,204 @@ class ContentRepository(private val context: Context) {
             kanji = kanjiList,
             grammar = grammarList,
             kana = kanaList,
-            exercises = exercises
+            exercises = exercises,
+            grammarExercisesById = grammarExercisesById,
+            kaiwa = kaiwaList
         )
     }
+
+    private fun getLessonKaiwaSync(lessonId: String): List<LessonKaiwaDialogue> {
+        return try {
+            db().rawQuery(
+                """
+                SELECT id, lesson_id, dialogue_order, title_vi, situation_vi, lines_json, key_phrases_json
+                FROM lesson_kaiwa
+                WHERE lesson_id = ?
+                ORDER BY dialogue_order
+                """.trimIndent(),
+                arrayOf(lessonId)
+            ).use { cursor ->
+                buildList {
+                    while (cursor.moveToNext()) {
+                        val linesArr = try {
+                            JSONArray(cursor.getString(5) ?: "[]")
+                        } catch (_: Exception) {
+                            JSONArray()
+                        }
+                        val lines = buildList {
+                            for (i in 0 until linesArr.length()) {
+                                val o = linesArr.optJSONObject(i) ?: continue
+                                add(
+                                    KaiwaLine(
+                                        speaker = o.optString("speaker", ""),
+                                        roleVi = o.optString("role_vi", ""),
+                                        jp = o.optString("jp", ""),
+                                        kana = o.optString("kana", ""),
+                                        romaji = o.optString("romaji", ""),
+                                        vi = o.optString("vi", ""),
+                                        highlight = o.optString("highlight", "")
+                                    )
+                                )
+                            }
+                        }
+                        val kpArr = try {
+                            JSONArray(cursor.getString(6) ?: "[]")
+                        } catch (_: Exception) {
+                            JSONArray()
+                        }
+                        val keyPhrases = buildList {
+                            for (i in 0 until kpArr.length()) {
+                                val o = kpArr.optJSONObject(i) ?: continue
+                                add(
+                                    KaiwaKeyPhrase(
+                                        jp = o.optString("jp", ""),
+                                        kana = o.optString("kana", ""),
+                                        vi = o.optString("vi", "")
+                                    )
+                                )
+                            }
+                        }
+                        add(
+                            LessonKaiwaDialogue(
+                                id = cursor.getString(0) ?: "",
+                                lessonId = cursor.getString(1) ?: "",
+                                order = cursor.getInt(2),
+                                titleVi = cursor.getString(3) ?: "",
+                                situationVi = cursor.getString(4) ?: "",
+                                lines = lines,
+                                keyPhrases = keyPhrases
+                            )
+                        )
+                    }
+                }
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    suspend fun getGrammarExercises(grammarId: String): List<CurriculumExercise> =
+        withContext(Dispatchers.IO) {
+            if (grammarId.isBlank()) return@withContext emptyList()
+            db().rawQuery(
+                """
+                SELECT id, grammar_id, level, exercise_order, question_type,
+                       prompt, sub_prompt, context_jp, context_vi, speak_text, correct_answer, options_json, explanation
+                FROM grammar_exercises
+                WHERE grammar_id = ?
+                ORDER BY exercise_order
+                """.trimIndent(),
+                arrayOf(grammarId)
+            ).use { cursor ->
+                buildList {
+                    while (cursor.moveToNext()) {
+                        add(parseGrammarExerciseRow(cursor))
+                    }
+                }
+            }
+        }
+
+    suspend fun getGrammarExercisesForIds(grammarIds: List<String>): Map<String, List<CurriculumExercise>> =
+        withContext(Dispatchers.IO) {
+            getGrammarExercisesForIdsSync(grammarIds)
+        }
+
+    private fun getGrammarExercisesForIdsSync(grammarIds: List<String>): Map<String, List<CurriculumExercise>> {
+        if (grammarIds.isEmpty()) return emptyMap()
+        val placeholders = grammarIds.joinToString(",") { "?" }
+        val map = LinkedHashMap<String, MutableList<CurriculumExercise>>()
+        db().rawQuery(
+            """
+            SELECT id, grammar_id, level, exercise_order, question_type,
+                   prompt, sub_prompt, context_jp, context_vi, speak_text, correct_answer, options_json, explanation
+            FROM grammar_exercises
+            WHERE grammar_id IN ($placeholders)
+            ORDER BY grammar_id, exercise_order
+            """.trimIndent(),
+            grammarIds.toTypedArray()
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                val ex = parseGrammarExerciseRow(cursor)
+                map.getOrPut(ex.targetId) { mutableListOf() }.add(ex)
+            }
+        }
+        return map
+    }
+
+    suspend fun getGrammarExerciseCountsByLevel(level: String): Map<String, Int> =
+        withContext(Dispatchers.IO) {
+            val normalized = normalizeJlptOrAll(level)
+            val map = HashMap<String, Int>()
+            db().rawQuery(
+                "SELECT grammar_id, COUNT(*) FROM grammar_exercises WHERE level = ? GROUP BY grammar_id",
+                arrayOf(normalized)
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    val gid = cursor.getString(0) ?: continue
+                    map[gid] = cursor.getInt(1)
+                }
+            }
+            map
+        }
+
+    private fun parseGrammarExerciseRow(cursor: android.database.Cursor): CurriculumExercise {
+        val grammarId = cursor.getString(1) ?: ""
+        return CurriculumExercise(
+            id = cursor.getString(0) ?: "",
+            lessonId = "",
+            unitId = "",
+            section = "grammar",
+            targetId = grammarId,
+            order = cursor.getInt(3),
+            questionType = cursor.getString(4) ?: "",
+            prompt = cursor.getString(5) ?: "",
+            subPrompt = cursor.getString(6) ?: "",
+            contextJp = cursor.getString(7) ?: "",
+            contextVi = cursor.getString(8) ?: "",
+            speakText = cursor.getString(9) ?: "",
+            correctAnswer = cursor.getString(10) ?: "",
+            options = parseStringArray(cursor.getString(11) ?: "[]"),
+            explanation = cursor.getString(12) ?: ""
+        )
+    }
+
+    suspend fun generateRandomizedPlacementTest(): List<PlacementQuestion> =
+        withContext(Dispatchers.IO) {
+            val bySlot = LinkedHashMap<Int, MutableList<PlacementQuestion>>()
+            db().rawQuery(
+                """
+                SELECT id, slot_number, band, skill, question_type,
+                       prompt, sub_prompt, context_jp, context_vi, speak_text,
+                       correct_answer, options_json, explanation
+                FROM placement_questions
+                ORDER BY slot_number, id
+                """.trimIndent(),
+                null
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    val slot = cursor.getInt(1)
+                    val q = PlacementQuestion(
+                        id = cursor.getString(0) ?: "",
+                        slotNumber = slot,
+                        band = cursor.getString(2) ?: "N5",
+                        skill = cursor.getString(3) ?: "word",
+                        questionType = cursor.getString(4) ?: "",
+                        prompt = cursor.getString(5) ?: "",
+                        subPrompt = cursor.getString(6) ?: "",
+                        contextJp = cursor.getString(7) ?: "",
+                        contextVi = cursor.getString(8) ?: "",
+                        speakText = cursor.getString(9) ?: "",
+                        correctAnswer = cursor.getString(10) ?: "",
+                        options = parseStringArray(cursor.getString(11) ?: "[]").shuffled(),
+                        explanation = cursor.getString(12) ?: ""
+                    )
+                    bySlot.getOrPut(slot) { mutableListOf() }.add(q)
+                }
+            }
+            bySlot.keys.sorted().mapNotNull { slot ->
+                bySlot[slot]?.randomOrNull()
+            }
+        }
 
     suspend fun getUnitById(unitId: String): CurriculumUnit? = withContext(Dispatchers.IO) {
         db().rawQuery(
@@ -903,8 +1101,11 @@ class ContentRepository(private val context: Context) {
         }
     }
 
-    suspend fun getUnitTestQuestions(unitId: String): List<CurriculumExercise> = withContext(Dispatchers.IO) {
-        db().rawQuery(
+    suspend fun getUnitTestQuestions(
+        unitId: String,
+        count: Int = ExerciseSampler.UNIT_TEST_SESSION_SIZE
+    ): List<CurriculumExercise> = withContext(Dispatchers.IO) {
+        val bank = db().rawQuery(
             """
             SELECT id, unit_id, question_order, section, question_type,
                    prompt, sub_prompt, context_jp, context_vi, speak_text, correct_answer, options_json, explanation
@@ -938,6 +1139,7 @@ class ContentRepository(private val context: Context) {
                 }
             }
         }
+        ExerciseSampler.sampleDiverse(bank, targetCount = count, balanceBySection = true)
     }
 
     // ─────────────────────────────────────────────────────────────────────────

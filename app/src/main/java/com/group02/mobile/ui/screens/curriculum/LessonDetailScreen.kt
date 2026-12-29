@@ -1,10 +1,15 @@
 package com.group02.mobile.ui.screens.curriculum
 
+import android.content.Context
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -12,22 +17,28 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Quiz
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.group02.mobile.R
 import com.group02.mobile.data.model.alphabet.KanaCharacter
 import com.group02.mobile.data.model.alphabet.KanaType
 import com.group02.mobile.data.model.content.CurriculumExercise
 import com.group02.mobile.data.model.content.KanaDbInfo
 import com.group02.mobile.data.model.content.LessonContent
+import com.group02.mobile.data.repository.ExerciseSampler
 import com.group02.mobile.data.repository.KanaRepository
+import com.group02.mobile.ui.components.CurriculumExerciseDialog
 import com.group02.mobile.ui.components.JlptBadge
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.SoundEffectManager
@@ -53,12 +64,17 @@ fun LessonDetailScreen(
     val content by viewModel.currentLessonContent.collectAsState()
     val isLoading by viewModel.isLessonLoading.collectAsState()
     val completedIds by viewModel.completedLessonIds.collectAsState()
+    val lessonStarsMap by viewModel.lessonStars.collectAsState()
     val isCompleting by viewModel.isCompleting.collectAsState()
     val completionMessage by viewModel.completionMessage.collectAsState()
+    val lastRewardGold by viewModel.lastLessonRewardGold.collectAsState()
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var activeExercises by remember { mutableStateOf<List<CurriculumExercise>?>(null) }
+    var activeExerciseBank by remember { mutableStateOf<List<CurriculumExercise>>(emptyList()) }
+    var activeSessionSize by remember { mutableIntStateOf(ExerciseSampler.LESSON_TAB_SESSION_SIZE) }
     var activeExerciseTitle by remember { mutableStateOf("") }
+    var sessionStars by remember(lessonId) { mutableIntStateOf(0) }
 
     LaunchedEffect(lessonId) {
         TtsManager.init(context)
@@ -66,7 +82,113 @@ fun LessonDetailScreen(
         viewModel.loadLesson(lessonId)
     }
 
+    LaunchedEffect(lastRewardGold) {
+        if (lastRewardGold > 0) {
+            SoundEffectManager.playCollectSound()
+        }
+    }
+
     val isCompleted = lessonId in completedIds
+    val starPrefs = remember(context) {
+        context.getSharedPreferences("nihonlish_lesson_stars_prefs", Context.MODE_PRIVATE)
+    }
+    val passedKey = remember(lessonId) { "passed_$lessonId" }
+    val passedSections = remember(lessonId) {
+        val saved = starPrefs.getString(passedKey, "")
+            .orEmpty()
+            .split(",")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .toSet()
+        mutableStateOf(saved)
+    }
+    val kaiwaDoneKey = remember(lessonId) { "kaiwa_done_$lessonId" }
+    var isKaiwaPracticed by remember(lessonId) {
+        mutableStateOf(starPrefs.getBoolean(kaiwaDoneKey, false))
+    }
+    val passedGrammarIds = remember(lessonId) { mutableStateListOf<String>() }
+    var activeExerciseSection by remember { mutableStateOf("") }
+    var activeGrammarId by remember { mutableStateOf<String?>(null) }
+
+    fun markSectionPassed(section: String) {
+        if (section.isBlank()) return
+        val updated = passedSections.value + section
+        if (updated != passedSections.value) {
+            passedSections.value = updated
+            starPrefs.edit().putString(passedKey, updated.joinToString(",")).apply()
+        }
+    }
+
+    fun sectionLabel(section: String): String = when (section) {
+        "kana" -> "Bảng chữ cái"
+        "word" -> "Từ vựng"
+        "kanji" -> "Kanji"
+        "grammar" -> "Ngữ pháp"
+        else -> section
+    }
+
+    fun launchExercises(
+        section: String,
+        grammarId: String?,
+        title: String,
+        bank: List<CurriculumExercise>,
+        sessionSize: Int
+    ) {
+        if (bank.isEmpty()) return
+        val safeSize = minOf(sessionSize, bank.size)
+        activeExerciseSection = section
+        activeGrammarId = grammarId
+        activeExerciseTitle = title
+        activeExerciseBank = bank
+        activeSessionSize = safeSize
+        activeExercises = ExerciseSampler.sampleDiverse(bank, safeSize)
+    }
+
+    val loadedForCalc = content
+    val kanaExercises = remember(loadedForCalc?.exercises) {
+        loadedForCalc?.exercises?.filter { it.section == "kana" }.orEmpty()
+    }
+    val wordExercises = remember(loadedForCalc?.exercises) {
+        loadedForCalc?.exercises?.filter { it.section == "word" }.orEmpty()
+    }
+    val kanjiExercises = remember(loadedForCalc?.exercises) {
+        loadedForCalc?.exercises?.filter { it.section == "kanji" }.orEmpty()
+    }
+    val grammarExercises = remember(loadedForCalc?.exercises) {
+        loadedForCalc?.exercises?.filter { it.section == "grammar" }.orEmpty()
+    }
+    val kaiwaExercises = remember(loadedForCalc?.exercises) {
+        loadedForCalc?.exercises?.filter { it.section == "kaiwa" }.orEmpty()
+    }
+
+    val requiredSections = remember(loadedForCalc, kanaExercises, wordExercises, kanjiExercises, grammarExercises) {
+        val loaded = loadedForCalc ?: return@remember emptyList()
+        if (loaded.kana.isNotEmpty()) {
+            if (kanaExercises.isNotEmpty()) listOf("kana") else emptyList()
+        } else {
+            buildList {
+                if (wordExercises.isNotEmpty()) add("word")
+                if (kanjiExercises.isNotEmpty()) add("kanji")
+                if (grammarExercises.isNotEmpty()) add("grammar")
+            }
+        }
+    }
+
+    val passedCount = requiredSections.count { it in passedSections.value }
+    val allSectionsPassed = requiredSections.all { it in passedSections.value }
+    val canComplete = isCompleted || allSectionsPassed
+
+    val computedSessionStars = when {
+        requiredSections.isEmpty() -> 1
+        requiredSections.size == 1 -> {
+            if (requiredSections.first() in passedSections.value) maxOf(1, sessionStars) else 0
+        }
+        passedCount == 0 -> 0
+        passedCount >= requiredSections.size -> 3
+        else -> passedCount.coerceIn(1, 2)
+    }
+    val bestStars = maxOf(computedSessionStars, lessonStarsMap[lessonId] ?: 0)
+    val effectiveStarsToSubmit = bestStars.coerceAtLeast(1)
 
     Scaffold(
         topBar = {
@@ -103,48 +225,150 @@ fun LessonDetailScreen(
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
+                        val isOnKaiwaTab = if (loaded.kana.isNotEmpty()) {
+                            selectedTab.coerceIn(0, 1) == 1
+                        } else {
+                            selectedTab == 3
+                        }
+                        val showKaiwaAction = isOnKaiwaTab && kaiwaExercises.isNotEmpty()
                         OutlinedButton(
                             onClick = {
-                                val (targetList, title) = if (loaded.kana.isNotEmpty()) {
-                                    loaded.exercises.filter { it.section == "kana" } to "Khảo bảng chữ cái"
-                                } else when (selectedTab) {
-                                    0 -> loaded.exercises.filter { it.section == "word" } to "Bài tập Từ vựng"
-                                    1 -> loaded.exercises.filter { it.section == "kanji" } to "Bài tập Kanji"
-                                    else -> loaded.exercises.filter { it.section == "grammar" } to "Bài tập Ngữ pháp"
-                                }
-                                val finalList = if (targetList.isNotEmpty()) targetList else loaded.exercises
-                                if (finalList.isNotEmpty()) {
-                                    activeExerciseTitle = title
-                                    activeExercises = finalList
+                                if (showKaiwaAction) {
+                                    launchExercises(
+                                        "kaiwa",
+                                        null,
+                                        "Luyện thêm Hội thoại",
+                                        kaiwaExercises,
+                                        ExerciseSampler.KAIWA_TAB_SESSION_SIZE
+                                    )
+                                } else {
+                                    val (targetSection, targetList, title) = if (loaded.kana.isNotEmpty()) {
+                                        Triple("kana", kanaExercises, "Khảo bảng chữ cái")
+                                    } else {
+                                        when (selectedTab) {
+                                            0 -> if (wordExercises.isNotEmpty()) Triple("word", wordExercises, "Bài tập Từ vựng") else null
+                                            1 -> if (kanjiExercises.isNotEmpty()) Triple("kanji", kanjiExercises, "Bài tập Kanji") else null
+                                            2 -> if (grammarExercises.isNotEmpty()) Triple("grammar", grammarExercises, "Bài tập Ngữ pháp") else null
+                                            else -> null
+                                        } ?: run {
+                                            val nextSec = requiredSections.firstOrNull { it !in passedSections.value }
+                                                ?: requiredSections.firstOrNull()
+                                                ?: "word"
+                                            when (nextSec) {
+                                                "word" -> Triple("word", wordExercises, "Bài tập Từ vựng")
+                                                "kanji" -> Triple("kanji", kanjiExercises, "Bài tập Kanji")
+                                                else -> Triple("grammar", grammarExercises, "Bài tập Ngữ pháp")
+                                            }
+                                        }
+                                    }
+                                    val finalList = if (targetList.isNotEmpty()) targetList else loaded.exercises
+                                    val sSize = when (targetSection) {
+                                        "kana" -> ExerciseSampler.KANA_TAB_SESSION_SIZE
+                                        "kanji" -> ExerciseSampler.KANJI_TAB_SESSION_SIZE
+                                        else -> ExerciseSampler.LESSON_TAB_SESSION_SIZE
+                                    }
+                                    launchExercises(targetSection, null, title, finalList, sSize)
                                 }
                             },
-                            enabled = loaded.exercises.isNotEmpty(),
+                            enabled = if (showKaiwaAction) true else loaded.exercises.isNotEmpty(),
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, SakuraPink)
+                            border = BorderStroke(1.dp, if (showKaiwaAction) GoldAccent else SakuraPink)
                         ) {
-                            Icon(Icons.Default.Quiz, contentDescription = null, tint = SakuraPink, modifier = Modifier.size(18.dp))
+                            Icon(
+                                Icons.Default.Quiz,
+                                contentDescription = null,
+                                tint = if (showKaiwaAction) GoldAccent else SakuraPink,
+                                modifier = Modifier.size(18.dp)
+                            )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Bài tập", color = SakuraPink, fontWeight = FontWeight.Bold)
+                            Text(
+                                text = when {
+                                    showKaiwaAction -> "Luyện thêm"
+                                    requiredSections.isNotEmpty() -> "Bài tập ($passedCount/${requiredSections.size})"
+                                    else -> "Thử thách"
+                                },
+                                color = if (showKaiwaAction) GoldAccent else SakuraPink,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
+                            )
                         }
                         Button(
-                            onClick = { viewModel.completeLesson(loaded, markItemsLearned = true) },
+                            onClick = {
+                                if (!canComplete) {
+                                    val remaining = requiredSections.filterNot { it in passedSections.value }
+                                    val firstRemaining = remaining.firstOrNull()
+                                    if (loaded.kana.isNotEmpty()) {
+                                        selectedTab = 0
+                                    } else {
+                                        selectedTab = when (firstRemaining) {
+                                            "word" -> 0
+                                            "kanji" -> 1
+                                            "grammar" -> 2
+                                            else -> selectedTab
+                                        }
+                                    }
+                                    val names = remaining.joinToString(", ") { sectionLabel(it) }
+                                    SoundEffectManager.playIncorrectSound()
+                                    Toast.makeText(
+                                        context,
+                                        "Hãy hoàn thành bài tập bắt buộc: $names (đạt ≥60%)",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                } else {
+                                    viewModel.completeLesson(
+                                        loaded,
+                                        markItemsLearned = true,
+                                        stars = effectiveStarsToSubmit
+                                    )
+                                }
+                            },
                             enabled = !isCompleting,
-                            modifier = Modifier.weight(1.3f),
+                            modifier = Modifier.weight(1.35f),
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if (isCompleted) SuccessGreen else GoldAccent,
-                                contentColor = if (isCompleted) TextPrimary else InkDark
-                            )
+                                containerColor = when {
+                                    !canComplete -> InkMedium
+                                    isCompleted -> SuccessGreen
+                                    else -> GoldAccent
+                                },
+                                contentColor = when {
+                                    !canComplete -> TextSecondary
+                                    isCompleted -> TextPrimary
+                                    else -> InkDark
+                                }
+                            ),
+                            border = if (!canComplete) BorderStroke(1.dp, CardBorder) else null
                         ) {
                             if (isCompleting) {
                                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = InkDark)
-                            } else {
+                            } else if (!canComplete) {
+                                Text(
+                                    text = "Bắt buộc: $passedCount/${requiredSections.size}",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    maxLines = 1
+                                )
+                            } else if (isCompleted) {
                                 Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = if (isCompleted) "Đã hoàn thành" else "Hoàn thành bài",
-                                    fontWeight = FontWeight.Bold
+                                    text = if (bestStars < 3) "Cập nhật tiến độ" else "Đã hoàn thành",
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1
+                                )
+                            } else {
+                                Image(
+                                    painter = painterResource(id = R.drawable.ic_game_coin),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                val rewardPreview = if (effectiveStarsToSubmit >= 3) 25 else 15
+                                Text(
+                                    text = "Hoàn thành · +$rewardPreview",
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1
                                 )
                             }
                         }
@@ -174,6 +398,31 @@ fun LessonDetailScreen(
             else -> {
                 val loaded = content!!
                 Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+                    // Per-Tab Circular Exercise Progress Bar
+                    LessonExerciseProgressBar(
+                        requiredSections = requiredSections,
+                        passedSections = passedSections.value,
+                        passedCount = passedCount,
+                        allPassed = allSectionsPassed,
+                        isCompleted = isCompleted,
+                        hasKaiwaExercises = kaiwaExercises.isNotEmpty(),
+                        isKaiwaPracticed = isKaiwaPracticed,
+                        sectionLabel = ::sectionLabel,
+                        onSectionClick = { sec ->
+                            if (loaded.kana.isNotEmpty()) {
+                                selectedTab = if (sec == "kaiwa") 1 else 0
+                            } else {
+                                selectedTab = when (sec) {
+                                    "word" -> 0
+                                    "kanji" -> 1
+                                    "grammar" -> 2
+                                    "kaiwa" -> 3
+                                    else -> selectedTab
+                                }
+                            }
+                        }
+                    )
+
                     completionMessage?.let { msg ->
                         Surface(
                             color = SuccessGreen.copy(alpha = 0.18f),
@@ -194,44 +443,154 @@ fun LessonDetailScreen(
                     }
 
                     if (loaded.kana.isNotEmpty()) {
-                        val kanaExercises = remember(loaded.exercises) { loaded.exercises.filter { it.section == "kana" } }
-                        KanaLessonContent(
-                            kanaList = loaded.kana,
-                            kanaExerciseCount = kanaExercises.size,
-                            onStartKanaExercises = {
-                                if (kanaExercises.isNotEmpty()) {
-                                    activeExerciseTitle = "Khảo bảng chữ cái (${kanaExercises.size} câu)"
-                                    activeExercises = kanaExercises
-                                }
-                            },
-                            onNavigateToKanaHub = onNavigateToKanaHub
+                        val kanaTabs = listOf(
+                            "kana" to "Chữ cái (${loaded.kana.size})",
+                            "kaiwa" to "Hội thoại (${loaded.kaiwa.size})"
                         )
-                    } else {
-                        val wordExercises = remember(loaded.exercises) { loaded.exercises.filter { it.section == "word" } }
-                        val kanjiExercises = remember(loaded.exercises) { loaded.exercises.filter { it.section == "kanji" } }
-                        val grammarExercises = remember(loaded.exercises) { loaded.exercises.filter { it.section == "grammar" } }
-
-                        val tabs = listOf(
-                            "Từ vựng (${loaded.words.size})",
-                            "Kanji (${loaded.kanji.size})",
-                            "Ngữ pháp (${loaded.grammar.size})"
-                        )
+                        val kanaTabIdx = selectedTab.coerceIn(0, 1)
                         TabRow(
-                            selectedTabIndex = selectedTab,
+                            selectedTabIndex = kanaTabIdx,
                             containerColor = InkDark,
                             contentColor = GoldAccent
                         ) {
-                            tabs.forEachIndexed { idx, label ->
+                            kanaTabs.forEachIndexed { idx, (secKey, label) ->
+                                val isSelected = kanaTabIdx == idx
+                                val subLabel = if (secKey == "kaiwa") {
+                                    if (isKaiwaPracticed) "Đã luyện ✓" else "Luyện thêm"
+                                } else {
+                                    when {
+                                        secKey !in requiredSections -> "Không có"
+                                        secKey in passedSections.value || isCompleted -> "Đã đạt ✓"
+                                        else -> "Bắt buộc"
+                                    }
+                                }
+                                val subColor = if (secKey == "kaiwa") {
+                                    if (isKaiwaPracticed) GoldAccent else GoldAccent.copy(alpha = 0.85f)
+                                } else {
+                                    when {
+                                        secKey !in requiredSections -> TextHint
+                                        secKey in passedSections.value || isCompleted -> SuccessGreen
+                                        else -> SakuraPink
+                                    }
+                                }
                                 Tab(
-                                    selected = selectedTab == idx,
+                                    selected = isSelected,
                                     onClick = { selectedTab = idx },
                                     text = {
-                                        Text(
-                                            text = label,
-                                            fontSize = 13.sp,
-                                            fontWeight = if (selectedTab == idx) FontWeight.Bold else FontWeight.Normal,
-                                            color = if (selectedTab == idx) GoldAccent else TextSecondary
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Text(
+                                                text = label,
+                                                fontSize = 12.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                                color = if (isSelected) GoldAccent else TextSecondary
+                                            )
+                                            Text(
+                                                text = subLabel,
+                                                fontSize = 9.sp,
+                                                maxLines = 1,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = subColor
+                                            )
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                        if (kanaTabIdx == 0) {
+                            KanaLessonContent(
+                                kanaList = loaded.kana,
+                                kanaExerciseCount = kanaExercises.size,
+                                isKanaPassed = "kana" in passedSections.value || isCompleted,
+                                onStartKanaExercises = {
+                                    launchExercises(
+                                        "kana",
+                                        null,
+                                        "Khảo bảng chữ cái",
+                                        kanaExercises,
+                                        ExerciseSampler.KANA_TAB_SESSION_SIZE
+                                    )
+                                },
+                                onNavigateToKanaHub = onNavigateToKanaHub
+                            )
+                        } else {
+                            LessonKaiwaTab(
+                                dialogues = loaded.kaiwa,
+                                kaiwaExerciseCount = kaiwaExercises.size,
+                                isPracticed = isKaiwaPracticed,
+                                onStartKaiwaExercises = if (kaiwaExercises.isNotEmpty()) {
+                                    {
+                                        launchExercises(
+                                            "kaiwa",
+                                            null,
+                                            "Luyện thêm Hội thoại",
+                                            kaiwaExercises,
+                                            ExerciseSampler.KAIWA_TAB_SESSION_SIZE
                                         )
+                                    }
+                                } else null,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    } else {
+                        val tabs = listOf(
+                            "word" to "Từ vựng",
+                            "kanji" to "Kanji",
+                            "grammar" to "Ngữ pháp",
+                            "kaiwa" to "Hội thoại"
+                        )
+                        TabRow(
+                            selectedTabIndex = selectedTab.coerceIn(0, tabs.lastIndex),
+                            containerColor = InkDark,
+                            contentColor = GoldAccent
+                        ) {
+                            tabs.forEachIndexed { idx, (secKey, label) ->
+                                val isSelected = selectedTab == idx
+                                val secDone = secKey != "kaiwa" && (secKey in passedSections.value || isCompleted)
+                                val subLabel = if (secKey == "kaiwa") {
+                                    if (isKaiwaPracticed) "Đã luyện ✓" else "Luyện thêm"
+                                } else {
+                                    when {
+                                        secKey !in requiredSections -> "Không có"
+                                        secDone -> "Đã đạt ✓"
+                                        else -> "Bắt buộc"
+                                    }
+                                }
+                                val subColor = if (secKey == "kaiwa") {
+                                    if (isKaiwaPracticed) GoldAccent else GoldAccent.copy(alpha = 0.85f)
+                                } else {
+                                    when {
+                                        secKey !in requiredSections -> TextHint
+                                        secDone -> SuccessGreen
+                                        else -> SakuraPink
+                                    }
+                                }
+                                Tab(
+                                    selected = isSelected,
+                                    onClick = { selectedTab = idx },
+                                    text = {
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Text(
+                                                text = label,
+                                                fontSize = 11.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                fontWeight = if (isSelected || secDone) FontWeight.Bold else FontWeight.Normal,
+                                                color = when {
+                                                    isSelected -> GoldAccent
+                                                    secDone -> SuccessGreen
+                                                    else -> TextSecondary
+                                                }
+                                            )
+                                            Text(
+                                                text = subLabel,
+                                                fontSize = 9.sp,
+                                                maxLines = 1,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = subColor
+                                            )
+                                        }
                                     }
                                 )
                             }
@@ -244,19 +603,48 @@ fun LessonDetailScreen(
                                 modifier = Modifier.fillMaxSize()
                             ) {
                                 if (wordExercises.isNotEmpty()) {
+                                    val wordPassed = "word" in passedSections.value || isCompleted
                                     item {
                                         Button(
                                             onClick = {
-                                                activeExerciseTitle = "Bài tập Từ vựng"
-                                                activeExercises = wordExercises
+                                                launchExercises(
+                                                    "word",
+                                                    null,
+                                                    "Bài tập Từ vựng",
+                                                    wordExercises,
+                                                    ExerciseSampler.LESSON_TAB_SESSION_SIZE
+                                                )
                                             },
-                                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                                            modifier = Modifier.fillMaxWidth(),
                                             shape = RoundedCornerShape(12.dp),
-                                            colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = InkDark)
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = if (wordPassed) SuccessGreen else GoldAccent,
+                                                contentColor = InkDark
+                                            )
                                         ) {
-                                            Icon(Icons.Default.Quiz, contentDescription = null, modifier = Modifier.size(18.dp))
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Text("Làm bài tập Từ vựng (${wordExercises.size} câu)", fontWeight = FontWeight.Bold)
+                                            Icon(
+                                                if (wordPassed) Icons.Default.CheckCircle else Icons.Default.Quiz,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Column(horizontalAlignment = Alignment.Start) {
+                                                Text(
+                                                    text = if (wordPassed) "Đã đạt bài tập Từ vựng" else "Làm bài tập Từ vựng",
+                                                    fontSize = 14.sp,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                                Text(
+                                                    text = if (wordPassed) {
+                                                        "Đã đạt mục bắt buộc · Nhấn để ôn thêm"
+                                                    } else {
+                                                        "Bắt buộc để hoàn thành bài · Đạt ≥60%"
+                                                    },
+                                                    fontSize = 11.sp,
+                                                    color = InkDark.copy(alpha = 0.78f)
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -312,19 +700,48 @@ fun LessonDetailScreen(
                                     modifier = Modifier.fillMaxSize()
                                 ) {
                                     if (kanjiExercises.isNotEmpty()) {
+                                        val kanjiPassed = "kanji" in passedSections.value || isCompleted
                                         item {
                                             Button(
                                                 onClick = {
-                                                    activeExerciseTitle = "Bài tập Kanji"
-                                                    activeExercises = kanjiExercises
+                                                    launchExercises(
+                                                        "kanji",
+                                                        null,
+                                                        "Bài tập Kanji",
+                                                        kanjiExercises,
+                                                        ExerciseSampler.KANJI_TAB_SESSION_SIZE
+                                                    )
                                                 },
-                                                modifier = Modifier.fillMaxWidth().height(48.dp),
+                                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                                                modifier = Modifier.fillMaxWidth(),
                                                 shape = RoundedCornerShape(12.dp),
-                                                colors = ButtonDefaults.buttonColors(containerColor = NihonRedLight, contentColor = TextPrimary)
+                                                colors = ButtonDefaults.buttonColors(
+                                                    containerColor = if (kanjiPassed) SuccessGreen else NihonRedLight,
+                                                    contentColor = if (kanjiPassed) InkDark else TextPrimary
+                                                )
                                             ) {
-                                                Icon(Icons.Default.Quiz, contentDescription = null, modifier = Modifier.size(18.dp))
-                                                Spacer(modifier = Modifier.width(6.dp))
-                                                Text("Làm bài tập Kanji (${kanjiExercises.size} câu)", fontWeight = FontWeight.Bold)
+                                                Icon(
+                                                    if (kanjiPassed) Icons.Default.CheckCircle else Icons.Default.Quiz,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                                Spacer(modifier = Modifier.width(8.dp))
+                                                Column(horizontalAlignment = Alignment.Start) {
+                                                    Text(
+                                                        text = if (kanjiPassed) "Đã đạt bài tập Kanji" else "Làm bài tập Kanji",
+                                                        fontSize = 14.sp,
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                    Text(
+                                                        text = if (kanjiPassed) {
+                                                            "Đã đạt mục bắt buộc · Nhấn để ôn thêm"
+                                                        } else {
+                                                            "Bắt buộc để hoàn thành bài · Đạt ≥60%"
+                                                        },
+                                                        fontSize = 11.sp,
+                                                        color = if (kanjiPassed) InkDark.copy(alpha = 0.78f) else TextPrimary.copy(alpha = 0.85f)
+                                                    )
+                                                }
                                             }
                                         }
                                     }
@@ -376,24 +793,54 @@ fun LessonDetailScreen(
                                     modifier = Modifier.fillMaxSize()
                                 ) {
                                     if (grammarExercises.isNotEmpty()) {
+                                        val grammarPassed = "grammar" in passedSections.value || isCompleted
                                         item {
                                             Button(
                                                 onClick = {
-                                                    activeExerciseTitle = "Bài tập toàn bộ Ngữ pháp"
-                                                    activeExercises = grammarExercises
+                                                    launchExercises(
+                                                        "grammar",
+                                                        null,
+                                                        "Bài tập toàn bộ Ngữ pháp",
+                                                        grammarExercises,
+                                                        ExerciseSampler.LESSON_TAB_SESSION_SIZE
+                                                    )
                                                 },
-                                                modifier = Modifier.fillMaxWidth().height(48.dp),
+                                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                                                modifier = Modifier.fillMaxWidth(),
                                                 shape = RoundedCornerShape(12.dp),
-                                                colors = ButtonDefaults.buttonColors(containerColor = SakuraPink, contentColor = InkDark)
+                                                colors = ButtonDefaults.buttonColors(
+                                                    containerColor = if (grammarPassed) SuccessGreen else SakuraPink,
+                                                    contentColor = InkDark
+                                                )
                                             ) {
-                                                Icon(Icons.Default.Quiz, contentDescription = null, modifier = Modifier.size(18.dp))
-                                                Spacer(modifier = Modifier.width(6.dp))
-                                                Text("Làm bài tập tất cả Ngữ pháp (${grammarExercises.size} câu)", fontWeight = FontWeight.Bold)
+                                                Icon(
+                                                    if (grammarPassed) Icons.Default.CheckCircle else Icons.Default.Quiz,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                                Spacer(modifier = Modifier.width(8.dp))
+                                                Column(horizontalAlignment = Alignment.Start) {
+                                                    Text(
+                                                        text = if (grammarPassed) "Đã đạt bài tập Ngữ pháp" else "Làm bài tập Ngữ pháp",
+                                                        fontSize = 14.sp,
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                    Text(
+                                                        text = if (grammarPassed) {
+                                                            "Đã đạt mục bắt buộc · Nhấn để ôn thêm"
+                                                        } else {
+                                                            "Bắt buộc để hoàn thành bài · Đạt ≥60%"
+                                                        },
+                                                        fontSize = 11.sp,
+                                                        color = InkDark.copy(alpha = 0.78f)
+                                                    )
+                                                }
                                             }
                                         }
                                     }
                                     items(loaded.grammar, key = { it.id.ifBlank { it.title } }) { g ->
                                         val perGrammar = grammarExercises.filter { it.targetId == g.id }
+                                            .ifEmpty { loaded.grammarExercisesById[g.id].orEmpty() }
                                         Card(
                                             shape = RoundedCornerShape(12.dp),
                                             colors = CardDefaults.cardColors(containerColor = InkDark),
@@ -418,21 +865,39 @@ fun LessonDetailScreen(
                                                 }
                                                 Text(g.shortExplanation, color = TextPrimary, fontSize = 14.sp)
                                                 if (perGrammar.isNotEmpty()) {
+                                                    val grammarDone = g.id in passedGrammarIds || "grammar" in passedSections.value
                                                     OutlinedButton(
                                                         onClick = {
-                                                            activeExerciseTitle = g.title
-                                                            activeExercises = perGrammar
+                                                            launchExercises(
+                                                                "grammar",
+                                                                g.id,
+                                                                g.title,
+                                                                perGrammar,
+                                                                ExerciseSampler.GRAMMAR_POINT_SESSION_SIZE
+                                                            )
                                                         },
                                                         shape = RoundedCornerShape(10.dp),
-                                                        border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.7f)),
+                                                        border = BorderStroke(
+                                                            1.dp,
+                                                            if (grammarDone) SuccessGreen.copy(alpha = 0.8f) else GoldAccent.copy(alpha = 0.7f)
+                                                        ),
                                                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                                                         modifier = Modifier.height(34.dp)
                                                     ) {
-                                                        Icon(Icons.Default.Quiz, contentDescription = null, tint = GoldAccent, modifier = Modifier.size(15.dp))
+                                                        Icon(
+                                                            if (grammarDone) Icons.Default.CheckCircle else Icons.Default.Quiz,
+                                                            contentDescription = null,
+                                                            tint = if (grammarDone) SuccessGreen else GoldAccent,
+                                                            modifier = Modifier.size(15.dp)
+                                                        )
                                                         Spacer(modifier = Modifier.width(6.dp))
                                                         Text(
-                                                            text = "Bài tập riêng (${perGrammar.size} câu)",
-                                                            color = GoldAccent,
+                                                            text = if (grammarDone) {
+                                                                "Đã đạt bài tập"
+                                                            } else {
+                                                                "Làm bài tập riêng"
+                                                            },
+                                                            color = if (grammarDone) SuccessGreen else GoldAccent,
                                                             fontSize = 12.sp,
                                                             fontWeight = FontWeight.Bold
                                                         )
@@ -443,6 +908,24 @@ fun LessonDetailScreen(
                                     }
                                 }
                             }
+
+                            3 -> LessonKaiwaTab(
+                                dialogues = loaded.kaiwa,
+                                kaiwaExerciseCount = kaiwaExercises.size,
+                                isPracticed = isKaiwaPracticed,
+                                onStartKaiwaExercises = if (kaiwaExercises.isNotEmpty()) {
+                                    {
+                                        launchExercises(
+                                            "kaiwa",
+                                            null,
+                                            "Luyện thêm Hội thoại",
+                                            kaiwaExercises,
+                                            ExerciseSampler.KAIWA_TAB_SESSION_SIZE
+                                        )
+                                    }
+                                } else null,
+                                modifier = Modifier.fillMaxSize()
+                            )
                         }
                     }
                 }
@@ -455,8 +938,200 @@ fun LessonDetailScreen(
         CurriculumExerciseDialog(
             title = activeExerciseTitle.ifBlank { "Bài tập" },
             exercises = exToRun,
-            onDismiss = { activeExercises = null }
+            onDismiss = {
+                activeExercises = null
+                activeGrammarId = null
+            },
+            onRetryNewSet = {
+                ExerciseSampler.sampleDiverse(activeExerciseBank, activeSessionSize)
+            },
+            onComplete = { sc, total ->
+                if (total > 0) {
+                    viewModel.recordLessonExerciseCompleted(sc, total)
+                    val pct = (sc * 100) / total
+                    if (activeExerciseSection == "kaiwa") {
+                        if (pct >= 60 && !isKaiwaPracticed) {
+                            isKaiwaPracticed = true
+                            starPrefs.edit().putBoolean(kaiwaDoneKey, true).apply()
+                        }
+                    } else if (pct >= 60) {
+                        val gId = activeGrammarId
+                        if (activeExerciseSection == "grammar" && gId != null) {
+                            if (gId !in passedGrammarIds) passedGrammarIds.add(gId)
+                            val loaded = content
+                            val grammarIdsWithExercises = loaded?.grammar
+                                ?.filter { g ->
+                                    (loaded.grammarExercisesById[g.id]?.isNotEmpty() == true) ||
+                                        grammarExercises.any { it.targetId == g.id }
+                                }
+                                ?.map { it.id }
+                                .orEmpty()
+                            if (grammarIdsWithExercises.isNotEmpty() && grammarIdsWithExercises.all { it in passedGrammarIds }) {
+                                markSectionPassed("grammar")
+                            }
+                        } else {
+                            markSectionPassed(activeExerciseSection)
+                        }
+                        if (requiredSections.size == 1) {
+                            val starsEarned = when {
+                                pct >= 100 -> 3
+                                pct >= 80 -> 2
+                                else -> 1
+                            }
+                            if (starsEarned > sessionStars) sessionStars = starsEarned
+                        }
+                    }
+                }
+            }
         )
+    }
+}
+
+@Composable
+private fun LessonExerciseProgressBar(
+    requiredSections: List<String>,
+    passedSections: Set<String>,
+    passedCount: Int,
+    allPassed: Boolean,
+    isCompleted: Boolean,
+    hasKaiwaExercises: Boolean,
+    isKaiwaPracticed: Boolean,
+    sectionLabel: (String) -> String,
+    onSectionClick: (String) -> Unit
+) {
+    Surface(
+        color = InkDark,
+        border = BorderStroke(0.6.dp, CardBorder),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            ExerciseProgressRing(
+                done = if (isCompleted) requiredSections.size.coerceAtLeast(1) else passedCount,
+                total = requiredSections.size.coerceAtLeast(1),
+                isCompleted = isCompleted || allPassed,
+                size = 48.dp,
+                strokeWidth = 4.dp
+            )
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = when {
+                        isCompleted -> "Đã hoàn thành đủ bài tập bắt buộc!"
+                        allPassed -> "Đã đạt tất cả mục bắt buộc! Nhấn Hoàn thành để nhận Xu"
+                        else -> "Bắt buộc để hoàn thành bài (≥60% mỗi mục)"
+                    },
+                    color = if (allPassed || isCompleted) SuccessGreen else TextPrimary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                if (requiredSections.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        requiredSections.forEach { sec ->
+                            val done = sec in passedSections || isCompleted
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (done) SuccessGreen.copy(alpha = 0.16f) else InkMedium,
+                                border = BorderStroke(
+                                    width = 1.dp,
+                                    color = if (done) SuccessGreen.copy(alpha = 0.75f) else CardBorder
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clickable { onSectionClick(sec) }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        imageVector = if (done) Icons.Default.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+                                        contentDescription = null,
+                                        tint = if (done) SuccessGreen else TextHint,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = sectionLabel(sec),
+                                        color = if (done) SuccessGreen else TextSecondary,
+                                        fontSize = 11.sp,
+                                        fontWeight = if (done) FontWeight.Bold else FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (hasKaiwaExercises) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = InkMedium,
+                        border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.4f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSectionClick("kaiwa") }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = GoldAccent.copy(alpha = 0.18f)
+                            ) {
+                                Text(
+                                    text = "Tự chọn",
+                                    color = GoldAccent,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                            Text(
+                                text = if (isKaiwaPracticed) {
+                                    "Hội thoại · Đã luyện thêm (không bắt buộc)"
+                                } else {
+                                    "Hội thoại · Luyện thêm không bắt buộc"
+                                },
+                                color = TextSecondary,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (isKaiwaPracticed) {
+                                Icon(
+                                    imageVector = Icons.Default.CheckCircle,
+                                    contentDescription = null,
+                                    tint = GoldAccent,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -464,6 +1139,7 @@ fun LessonDetailScreen(
 private fun KanaLessonContent(
     kanaList: List<KanaDbInfo>,
     kanaExerciseCount: Int,
+    isKanaPassed: Boolean,
     onStartKanaExercises: () -> Unit,
     onNavigateToKanaHub: (KanaType) -> Unit
 ) {
@@ -537,17 +1213,36 @@ private fun KanaLessonContent(
                     if (kanaExerciseCount > 0) {
                         Button(
                             onClick = onStartKanaExercises,
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                             shape = RoundedCornerShape(10.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = InkDark),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (isKanaPassed) SuccessGreen else GoldAccent,
+                                contentColor = InkDark
+                            ),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Icon(Icons.Default.Quiz, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Làm bài tập khảo chữ cái ($kanaExerciseCount câu)",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp
+                            Icon(
+                                if (isKanaPassed) Icons.Default.CheckCircle else Icons.Default.Quiz,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
                             )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column(horizontalAlignment = Alignment.Start) {
+                                Text(
+                                    text = if (isKanaPassed) "Đã đạt bài tập khảo chữ cái" else "Làm bài tập khảo chữ cái",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp
+                                )
+                                Text(
+                                    text = if (isKanaPassed) {
+                                        "Đã đạt mục bắt buộc · Nhấn để ôn thêm"
+                                    } else {
+                                        "Bắt buộc để hoàn thành bài · Đạt ≥60%"
+                                    },
+                                    fontSize = 11.sp,
+                                    color = InkDark.copy(alpha = 0.78f)
+                                )
+                            }
                         }
                     }
                     OutlinedButton(
@@ -662,194 +1357,4 @@ private fun KanaLessonContent(
             }
         }
     }
-}
-
-@Composable
-private fun CurriculumExerciseDialog(
-    title: String,
-    exercises: List<CurriculumExercise>,
-    onDismiss: () -> Unit
-) {
-    val context = LocalContext.current
-    var idx by remember(exercises) { mutableIntStateOf(0) }
-    var score by remember(exercises) { mutableIntStateOf(0) }
-    var selected by remember(exercises, idx) { mutableStateOf<String?>(null) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = InkDark,
-        title = {
-            Column {
-                Text(
-                    text = title,
-                    color = SakuraPink,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = if (idx < exercises.size) "Câu ${idx + 1} / ${exercises.size}" else "Kết quả bài tập",
-                    color = GoldAccent,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = NotoSansJP,
-                    fontSize = 18.sp
-                )
-            }
-        },
-        text = {
-            if (idx >= exercises.size) {
-                val pct = if (exercises.isEmpty()) 0 else (score * 100) / exercises.size
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                    Text("$score / ${exercises.size}", fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent)
-                    Text("$pct%", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = if (pct >= 70) SuccessGreen else SakuraPink)
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = when {
-                            pct == 100 -> "Xuất sắc! Bạn nắm bài rất chắc!"
-                            pct >= 70 -> "Làm tốt lắm! Tiếp tục phát huy nhé."
-                            else -> "Ôn lại phần này thêm chút nữa nhé!"
-                        },
-                        color = TextPrimary,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            } else {
-                val q = exercises[idx]
-                val isListening = q.questionType == "listening"
-                LaunchedEffect(q.id) {
-                    if (isListening && q.speakText.isNotBlank()) {
-                        delay(200)
-                        TtsManager.speak(context, q.speakText, "", 1.0f)
-                    }
-                }
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState()),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    if (isListening && selected == null) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(
-                                onClick = { TtsManager.speak(context, q.speakText, "", 1.0f) },
-                                colors = ButtonDefaults.buttonColors(containerColor = SakuraPink, contentColor = InkDark),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                            ) {
-                                Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("1.0x", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            }
-                            OutlinedButton(
-                                onClick = { TtsManager.speak(context, q.speakText, "", 0.65f) },
-                                border = BorderStroke(1.dp, GoldAccent),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                            ) {
-                                Icon(Icons.Default.SlowMotionVideo, contentDescription = null, tint = GoldAccent, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("0.65x", fontSize = 12.sp, color = GoldAccent, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    } else {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                            Text(
-                                text = q.prompt,
-                                fontSize = if (q.prompt.length <= 6) 30.sp else 17.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TextPrimary,
-                                fontFamily = NotoSansJP,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.weight(1f, fill = false)
-                            )
-                            if (q.speakText.isNotBlank()) {
-                                IconButton(onClick = { TtsManager.speak(context, q.speakText, "", 1.0f) }) {
-                                    Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = "Nghe", tint = SakuraPink)
-                                }
-                            }
-                        }
-                    }
-                    if (q.subPrompt.isNotBlank()) {
-                        Text(q.subPrompt, fontSize = 12.sp, color = SakuraPink, fontFamily = NotoSansJP, textAlign = TextAlign.Center)
-                    }
-                    if (q.contextJp.isNotBlank()) {
-                        Surface(shape = RoundedCornerShape(10.dp), color = InkMedium, modifier = Modifier.fillMaxWidth()) {
-                            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(q.contextJp, color = TextPrimary, fontSize = 15.sp, fontFamily = NotoSansJP)
-                                if (q.contextVi.isNotBlank()) {
-                                    Text(q.contextVi, color = TextSecondary, fontSize = 12.sp)
-                                }
-                            }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(2.dp))
-                    q.options.forEach { opt ->
-                        val isPicked = selected == opt
-                        val isCorrect = opt == q.correctAnswer
-                        val bg = when {
-                            selected == null -> InkMedium
-                            isCorrect -> SuccessGreen.copy(alpha = 0.28f)
-                            isPicked -> ErrorRed.copy(alpha = 0.28f)
-                            else -> InkMedium
-                        }
-                        val border = when {
-                            selected == null -> CardBorder
-                            isCorrect -> SuccessGreen
-                            isPicked -> ErrorRed
-                            else -> CardBorder
-                        }
-                        Surface(
-                            modifier = Modifier.fillMaxWidth().clickable(enabled = selected == null) {
-                                selected = opt
-                                val ok = opt == q.correctAnswer
-                                if (ok) score++
-                                SoundEffectManager.playSound(ok)
-                            },
-                            shape = RoundedCornerShape(10.dp),
-                            color = bg,
-                            border = BorderStroke(1.dp, border)
-                        ) {
-                            Text(
-                                text = opt,
-                                color = TextPrimary,
-                                fontSize = 14.sp,
-                                fontFamily = NotoSansJP,
-                                modifier = Modifier.padding(11.dp),
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    }
-                    if (selected != null && q.explanation.isNotBlank()) {
-                        Surface(shape = RoundedCornerShape(10.dp), color = InkBlack, modifier = Modifier.fillMaxWidth()) {
-                            Text(
-                                text = q.explanation,
-                                color = TextSecondary,
-                                fontSize = 12.sp,
-                                lineHeight = 17.sp,
-                                fontFamily = NotoSansJP,
-                                modifier = Modifier.padding(10.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            if (idx < exercises.size && selected != null) {
-                Button(
-                    onClick = {
-                        idx++
-                        selected = null
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = InkDark)
-                ) {
-                    Text(if (idx == exercises.lastIndex) "Xem điểm" else "Câu tiếp", fontWeight = FontWeight.Bold)
-                }
-            } else {
-                TextButton(onClick = onDismiss) {
-                    Text("Đóng", color = SakuraPink)
-                }
-            }
-        }
-    )
 }

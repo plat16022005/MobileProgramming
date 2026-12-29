@@ -23,6 +23,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import com.google.firebase.auth.FirebaseUser
 
 data class AuthUiState(
     val isLoading: Boolean = false,
@@ -31,6 +33,7 @@ data class AuthUiState(
     val isLoggedIn: Boolean = false,
     val isAuthReady: Boolean = false,
     val isRestoringSession: Boolean = false, // đang chờ Firebase restore → hiện banner
+    val isProfileLoaded: Boolean = false,
     val userAccount: UserAccount? = null,
     val userProfile: UserProfile? = null,
     val hasPasswordProvider: Boolean = false
@@ -82,8 +85,25 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 kotlinx.coroutines.delay(150)
             }
 
-            if (FirebaseAuth.getInstance().currentUser != null || _uiState.value.isLoggedIn) {
+            val existingUser = FirebaseAuth.getInstance().currentUser
+            if (existingUser != null) {
                 android.util.Log.d("AUTH_DEBUG", "checkAndAutoSignIn: User is already logged in to Firebase. Bypassing auto signin.")
+                val hasPassword = existingUser.providerData.any {
+                    it.providerId == com.google.firebase.auth.EmailAuthProvider.PROVIDER_ID
+                }
+                val (account, profile) = loadOrCreateAccountAndProfile(existingUser)
+                _uiState.value = _uiState.value.copy(
+                    isLoggedIn = true,
+                    isAuthReady = true,
+                    isRestoringSession = false,
+                    isProfileLoaded = true,
+                    userAccount = account,
+                    userProfile = profile,
+                    hasPasswordProvider = hasPassword
+                )
+                return@launch
+            }
+            if (_uiState.value.isLoggedIn) {
                 _uiState.value = _uiState.value.copy(
                     isLoggedIn = true,
                     isAuthReady = true,
@@ -113,6 +133,19 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                         when (val result = repository.signInWithEmail(savedEmail, savedPassword)) {
                             is AuthResult.Success -> {
                                 android.util.Log.d("AUTH_DEBUG", "Auto Email signin success")
+                                val (account, profile) = loadOrCreateAccountAndProfile(result.data)
+                                val hasPassword = result.data.providerData.any {
+                                    it.providerId == com.google.firebase.auth.EmailAuthProvider.PROVIDER_ID
+                                }
+                                _uiState.value = _uiState.value.copy(
+                                    isLoggedIn = true,
+                                    isAuthReady = true,
+                                    isRestoringSession = false,
+                                    isProfileLoaded = true,
+                                    userAccount = account,
+                                    userProfile = profile,
+                                    hasPasswordProvider = hasPassword
+                                )
                             }
                             is AuthResult.Error -> {
                                 android.util.Log.e("AUTH_DEBUG", "Auto Email signin failed: ${result.message}")
@@ -160,6 +193,19 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                             is AuthResult.Success -> {
                                 android.util.Log.d("AUTH_DEBUG", "Auto Google signin success")
                                 saveGoogleLoginFlag()
+                                val (account, profile) = loadOrCreateAccountAndProfile(authResult.data)
+                                val hasPassword = authResult.data.providerData.any {
+                                    it.providerId == com.google.firebase.auth.EmailAuthProvider.PROVIDER_ID
+                                }
+                                _uiState.value = _uiState.value.copy(
+                                    isLoggedIn = true,
+                                    isAuthReady = true,
+                                    isRestoringSession = false,
+                                    isProfileLoaded = true,
+                                    userAccount = account,
+                                    userProfile = profile,
+                                    hasPasswordProvider = hasPassword
+                                )
                             }
                             is AuthResult.Error -> {
                                 android.util.Log.e("AUTH_DEBUG", "Auto Google Firebase signin failed: ${authResult.message}")
@@ -238,6 +284,9 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 isLoggedIn = false,
                 isAuthReady = true,
                 isRestoringSession = false,
+                isProfileLoaded = false,
+                userAccount = null,
+                userProfile = null,
                 hasPasswordProvider = false
             )
         }
@@ -281,14 +330,29 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
+            _uiState.value = _uiState.value.copy(
+                isLoading = true,
+                isSuccess = false,
+                isProfileLoaded = false,
+                errorMessage = null
+            )
             when (val result = repository.signInWithEmail(email, password)) {
                 is AuthResult.Success -> {
                     saveCredentials(email, password)
+                    val (account, profile) = loadOrCreateAccountAndProfile(result.data)
+                    val hasPassword = result.data.providerData.any {
+                        it.providerId == com.google.firebase.auth.EmailAuthProvider.PROVIDER_ID
+                    }
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
                         isSuccess = true,
-                        isLoggedIn = true
+                        isLoggedIn = true,
+                        isAuthReady = true,
+                        isRestoringSession = false,
+                        isProfileLoaded = true,
+                        userAccount = account,
+                        userProfile = profile,
+                        hasPasswordProvider = hasPassword
                     )
                 }
                 is AuthResult.Error -> {
@@ -316,14 +380,26 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
+            _uiState.value = _uiState.value.copy(
+                isLoading = true,
+                isSuccess = false,
+                isProfileLoaded = false,
+                errorMessage = null
+            )
             when (val result = repository.registerWithEmail(email, password)) {
                 is AuthResult.Success -> {
+                    val bundle = result.data
                     saveCredentials(email, password)
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
                         isSuccess = true,
-                        isLoggedIn = true
+                        isLoggedIn = true,
+                        isAuthReady = true,
+                        isRestoringSession = false,
+                        isProfileLoaded = true,
+                        userAccount = bundle.account,
+                        userProfile = bundle.profile,
+                        hasPasswordProvider = true
                     )
                 }
                 is AuthResult.Error -> {
@@ -339,7 +415,12 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
     fun signInWithGoogle(context: Context, webClientId: String) {
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
+            _uiState.value = _uiState.value.copy(
+                isLoading = true,
+                isSuccess = false,
+                isProfileLoaded = false,
+                errorMessage = null
+            )
             try {
                 val credentialManager = CredentialManager.create(context)
                 val googleIdOption = GetGoogleIdOption.Builder()
@@ -357,10 +438,20 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 when (val authResult = repository.signInWithGoogle(idToken)) {
                     is AuthResult.Success -> {
                         saveGoogleLoginFlag()
+                        val (account, profile) = loadOrCreateAccountAndProfile(authResult.data)
+                        val hasPassword = authResult.data.providerData.any {
+                            it.providerId == com.google.firebase.auth.EmailAuthProvider.PROVIDER_ID
+                        }
                         _uiState.value = _uiState.value.copy(
                             isLoading = false,
                             isSuccess = true,
-                            isLoggedIn = true
+                            isLoggedIn = true,
+                            isAuthReady = true,
+                            isRestoringSession = false,
+                            isProfileLoaded = true,
+                            userAccount = account,
+                            userProfile = profile,
+                            hasPasswordProvider = hasPassword
                         )
                     }
                     is AuthResult.Error -> {
@@ -443,46 +534,62 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun fetchUserProfile() {
-        val currentUser = repository.currentUser
-        if (currentUser == null) {
-            _uiState.value = _uiState.value.copy(isLoggedIn = false, userAccount = null, userProfile = null)
-            return
-        }
-        viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
-            
+    private suspend fun loadOrCreateAccountAndProfile(currentUser: FirebaseUser): Pair<UserAccount, UserProfile> =
+        coroutineScope {
             val accountDeferred = async { repository.getUserAccount(currentUser.uid) }
             val profileDeferred = async { repository.getUserProfile(currentUser.uid) }
-            
+
             var account = accountDeferred.await()
             var profile = profileDeferred.await()
-            
+
             if (account == null) {
                 account = UserAccount(
                     uid = currentUser.uid,
                     displayName = currentUser.displayName ?: "",
-                    email = currentUser.email ?: ""
+                    email = currentUser.email ?: "",
+                    profileCompleted = false
                 )
                 repository.saveUserAccount(account)
             }
-            
+
             if (profile == null) {
                 profile = UserProfile(
                     uid = currentUser.uid,
                     displayName = currentUser.displayName ?: "",
                     photoUrl = "👤", // default human emoji avatar
                     avatarUrl = currentUser.photoUrl?.toString() ?: "", // Google avatar
-                    studyLevel = "N5",
+                    studyLevel = "",
                     lastLevelChange = 0L
                 )
                 repository.saveUserProfile(profile)
             }
-            
-            val hasPassword = currentUser.providerData.any { it.providerId == com.google.firebase.auth.EmailAuthProvider.PROVIDER_ID }
-            
+
+            account to profile
+        }
+
+    fun fetchUserProfile() {
+        val currentUser = repository.currentUser
+        if (currentUser == null) {
+            _uiState.value = _uiState.value.copy(
+                isLoggedIn = false,
+                isProfileLoaded = false,
+                userAccount = null,
+                userProfile = null
+            )
+            return
+        }
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
+
+            val (account, profile) = loadOrCreateAccountAndProfile(currentUser)
+
+            val hasPassword = currentUser.providerData.any {
+                it.providerId == com.google.firebase.auth.EmailAuthProvider.PROVIDER_ID
+            }
+
             _uiState.value = _uiState.value.copy(
                 isLoading = false,
+                isProfileLoaded = true,
                 userAccount = account,
                 userProfile = profile,
                 hasPasswordProvider = hasPassword
@@ -577,10 +684,116 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun saveBasicProfileBeforePlacement(
+        displayName: String,
+        phoneNumber: String,
+        birthDate: String,
+        gender: String,
+        address: String = "",
+        photoUrl: String = "",
+        onSuccess: () -> Unit = {}
+    ) {
+        val currentAccount = _uiState.value.userAccount ?: return
+        val currentProfile = _uiState.value.userProfile ?: return
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
+
+            val updatedAccount = currentAccount.copy(
+                displayName = displayName,
+                profileCompleted = false
+            )
+            val updatedProfile = currentProfile.copy(
+                displayName = displayName,
+                phoneNumber = phoneNumber,
+                birthDate = birthDate,
+                gender = gender,
+                address = address,
+                photoUrl = photoUrl
+            )
+
+            val accResult = repository.saveUserAccount(updatedAccount)
+            val profResult = repository.saveUserProfile(updatedProfile)
+
+            if (accResult is AuthResult.Success && profResult is AuthResult.Success) {
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    userAccount = updatedAccount,
+                    userProfile = updatedProfile,
+                    errorMessage = null
+                )
+                onSuccess()
+            } else {
+                val errorMsg = when {
+                    accResult is AuthResult.Error -> accResult.message
+                    profResult is AuthResult.Error -> profResult.message
+                    else -> "Đã xảy ra lỗi khi lưu thông tin"
+                }
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    errorMessage = errorMsg
+                )
+            }
+        }
+    }
+
+    fun completePlacementTest(
+        assignedLevel: String,
+        isRetake: Boolean,
+        onSuccess: () -> Unit = {}
+    ) {
+        val currentAccount = _uiState.value.userAccount ?: return
+        val currentProfile = _uiState.value.userProfile ?: return
+        val safeLevel = if (assignedLevel in listOf("N5", "N4", "N3", "N2", "N1")) assignedLevel else "N5"
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
+            val levelChanged = currentProfile.studyLevel != safeLevel
+
+            val updatedAccount = currentAccount.copy(profileCompleted = true)
+            val updatedProfile = currentProfile.copy(
+                studyLevel = safeLevel,
+                lastLevelChange = System.currentTimeMillis()
+            )
+
+            if (isRetake && levelChanged) {
+                repository.deleteTodayDailyPlan(currentAccount.uid)
+            }
+
+            val accResult = repository.saveUserAccount(updatedAccount)
+            val profResult = repository.saveUserProfile(updatedProfile)
+
+            if (accResult is AuthResult.Success && profResult is AuthResult.Success) {
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    userAccount = updatedAccount,
+                    userProfile = updatedProfile,
+                    isSuccess = true,
+                    errorMessage = null
+                )
+                onSuccess()
+            } else {
+                val errorMsg = when {
+                    accResult is AuthResult.Error -> accResult.message
+                    profResult is AuthResult.Error -> profResult.message
+                    else -> "Không thể lưu kết quả kiểm tra trình độ."
+                }
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    errorMessage = errorMsg
+                )
+            }
+        }
+    }
+
     fun signOut() {
         clearSavedCredentials()
         repository.signOut()
-        _uiState.value = AuthUiState(isLoggedIn = false, isAuthReady = true)
+        _uiState.value = AuthUiState(
+            isLoggedIn = false,
+            isAuthReady = true,
+            isProfileLoaded = false,
+            userAccount = null,
+            userProfile = null
+        )
     }
 
     fun clearError() {

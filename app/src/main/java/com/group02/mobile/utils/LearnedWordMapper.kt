@@ -1,7 +1,7 @@
 package com.group02.mobile.utils
 
-import com.google.firebase.firestore.DocumentSnapshot
 import com.group02.mobile.data.model.srs.SrsData
+import org.json.JSONObject
 
 object LearnedWordMapper {
 
@@ -14,7 +14,7 @@ object LearnedWordMapper {
     }
 
     /**
-     * Document ID in learned_words = vocabId (Firestore document id in TuVung_{level}).
+     * Payload sent to NihonlishBackend when marking or updating a learned word.
      */
     fun newLearnedWordPayload(
         vocabId: String,
@@ -47,19 +47,35 @@ object LearnedWordMapper {
         )
     }
 
-    fun srsFromDocument(doc: DocumentSnapshot): SrsData? {
-        val parsed = doc.toObject(SrsData::class.java) ?: return null
-        val level = doc.getString("level")?.let { normalizeLevel(it) }.orEmpty()
-        return parsed.copy(
-            wordId = doc.id,
-            level = level.ifEmpty { parsed.level }
+    fun srsFromJson(obj: JSONObject): SrsData {
+        val rawLevel = obj.optString("level").trim()
+        val normalized = if (rawLevel.isNotEmpty() && !rawLevel.equals("OTHER", ignoreCase = true)) {
+            normalizeLevel(rawLevel)
+        } else {
+            rawLevel
+        }
+        return SrsData(
+            wordId = obj.optString("wordId"),
+            level = normalized,
+            word = obj.optString("word"),
+            hiragana = obj.optString("hiragana"),
+            romaji = obj.optString("romaji"),
+            meanings = obj.optString("meanings"),
+            learned = obj.optBoolean("learned", true),
+            timestamp = obj.optLong("timestamp", 0L),
+            repetition = obj.optInt("repetition", 0),
+            interval = obj.optInt("interval", 1),
+            easeFactor = obj.optDouble("easeFactor", 2.5).toFloat(),
+            nextReviewTime = obj.optLong("nextReviewTime", 0L),
+            isMastered = obj.optBoolean("isMastered", false)
         )
     }
 
-    /** Legacy docs (no level) still count as learned for any level view. */
-    fun matchesLevel(doc: DocumentSnapshot, level: String): Boolean {
-        val docLevel = doc.getString("level") ?: return true
-        return normalizeLevel(docLevel) == normalizeLevel(level)
+    /** Legacy records (empty/OTHER level) still count as learned for any level view. */
+    fun matchesLevel(item: SrsData, level: String): Boolean {
+        val itemLevel = item.level.trim()
+        if (itemLevel.isEmpty() || itemLevel.equals("OTHER", ignoreCase = true)) return true
+        return normalizeLevel(itemLevel) == normalizeLevel(level)
     }
 
     fun textKey(word: String?, hiragana: String?): String {
@@ -80,25 +96,23 @@ object LearnedWordMapper {
     }
 
     /**
-     * True if this TuVung/Jisho row is already in learned_words (by vocab id or word text).
+     * True if this dictionary row is already in learned_words (by vocab id or word text).
      */
     fun isLearnedMatch(
         itemVocabId: String,
         itemWord: String,
         itemHiragana: String,
-        learnedDoc: DocumentSnapshot
+        learned: SrsData
     ): Boolean {
-        if (itemVocabId.isNotEmpty() && itemVocabId == learnedDoc.id) return true
+        if (itemVocabId.isNotEmpty() && itemVocabId == learned.wordId) return true
 
         val itemKeys = textKeys(itemWord, itemHiragana)
         if (itemKeys.isEmpty()) return false
 
-        val docWord = learnedDoc.getString("word").orEmpty().trim()
-        val docHira = learnedDoc.getString("hiragana").orEmpty().trim()
-        val docKeys = textKeys(docWord, docHira)
+        val docKeys = textKeys(learned.word, learned.hiragana)
         if (itemKeys.intersect(docKeys).isNotEmpty()) return true
 
-        // Legacy: document id was the Japanese surface form
-        return learnedDoc.id in itemKeys
+        // Legacy: wordId was the Japanese surface form
+        return learned.wordId in itemKeys
     }
 }

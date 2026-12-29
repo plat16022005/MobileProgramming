@@ -15,7 +15,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.google.firebase.auth.FirebaseAuth
 import com.group02.mobile.data.model.alphabet.KanaType
+import com.group02.mobile.data.repository.DashboardRepository
 import com.group02.mobile.data.repository.KanaRepository
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.SoundEffectManager
@@ -166,6 +168,26 @@ fun ChallengeContent(
     onRetry: () -> Unit,
     onNavigateBack: () -> Unit
 ) {
+    var streakReported by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isRunning, timeLeft) {
+        if (isRunning) {
+            streakReported = false
+        } else if (timeLeft == 0 && totalAnswered > 0 && !streakReported) {
+            streakReported = true
+            val uid = FirebaseAuth.getInstance().currentUser?.uid
+            if (uid != null) {
+                DashboardRepository().recordActivity(
+                    uid = uid,
+                    isReview = true,
+                    isCorrect = score * 2 >= totalAnswered,
+                    activityCount = totalAnswered,
+                    countsForStreak = true
+                )
+            }
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()

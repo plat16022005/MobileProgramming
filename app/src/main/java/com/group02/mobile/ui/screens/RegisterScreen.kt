@@ -36,7 +36,8 @@ import com.group02.mobile.viewmodel.AuthViewModel
 fun RegisterScreen(
     viewModel: AuthViewModel,
     onNavigateToLogin: () -> Unit,
-    onNavigateToHome: () -> Unit
+    onNavigateToHome: () -> Unit,
+    onNavigateToSetupProfile: () -> Unit
 ) {
     var showTermsDialog by remember { mutableStateOf(false) }
     val uiState by viewModel.uiState.collectAsState()
@@ -56,12 +57,26 @@ fun RegisterScreen(
     val slideAnim = remember { Animatable(40f) }
     LaunchedEffect(Unit) {
         viewModel.clearError()
+        viewModel.resetSuccess()
         alphaAnim.animateTo(1f, animationSpec = tween(600))
         slideAnim.animateTo(0f, animationSpec = tween(600, easing = FastOutSlowInEasing))
     }
 
-    LaunchedEffect(uiState.isLoggedIn) {
-        if (uiState.isLoggedIn && uiState.isSuccess) onNavigateToHome()
+    LaunchedEffect(uiState.isLoggedIn, uiState.isSuccess, uiState.isProfileLoaded) {
+        if (uiState.isLoggedIn && uiState.isSuccess && uiState.isProfileLoaded) {
+            val completed = uiState.userAccount?.profileCompleted == true
+            android.widget.Toast.makeText(
+                context,
+                if (completed) "Đăng nhập thành công!" else "Đăng ký tài khoản thành công!",
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
+            viewModel.resetSuccess()
+            if (completed) {
+                onNavigateToHome()
+            } else {
+                onNavigateToSetupProfile()
+            }
+        }
     }
 
     Box(
