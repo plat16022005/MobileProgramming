@@ -30,6 +30,9 @@ class ReviewViewModel(application: Application) : AndroidViewModel(application) 
     private val _wordsToReview = MutableStateFlow<List<SrsData>>(emptyList())
     val wordsToReview: StateFlow<List<SrsData>> = _wordsToReview
 
+    private val _learnedWordsPool = MutableStateFlow<List<SrsData>>(emptyList())
+    val learnedWordsPool: StateFlow<List<SrsData>> = _learnedWordsPool
+
     private val _dailyNewWords = MutableStateFlow<List<SrsData>>(emptyList())
     val dailyNewWords: StateFlow<List<SrsData>> = _dailyNewWords
 
@@ -70,9 +73,30 @@ class ReviewViewModel(application: Application) : AndroidViewModel(application) 
             try {
                 val allWords = NihonlishBackendClient.getLearnedWords()
                 syncDailyProgressFromLearned(allWords)
+                updateLearnedWordsPool(allWords)
             } catch (_: Exception) {
                 // Keep existing state on transient error
             }
+        }
+    }
+
+    private suspend fun updateLearnedWordsPool(allWords: List<SrsData>) {
+        if (allWords.isEmpty()) {
+            _learnedWordsPool.value = emptyList()
+            return
+        }
+        val currentTime = System.currentTimeMillis()
+        val due = allWords.filter { !it.isMastered && it.nextReviewTime <= currentTime }
+        val others = allWords.filter { it.isMastered || it.nextReviewTime > currentTime }
+        val ordered = due + others
+        val missingIds = ordered.filter { it.meanings.isBlank() }.take(30).map { it.wordId }
+        val dbFallback = if (missingIds.isNotEmpty()) {
+            runCatching { contentRepository.getWordsByIds(missingIds).associateBy { it.id } }
+                .getOrDefault(emptyMap())
+        } else emptyMap()
+        _learnedWordsPool.value = ordered.map { w ->
+            val fb = dbFallback[w.wordId]
+            if (w.meanings.isBlank() && fb != null) w.copy(meanings = fb.meaningsVi) else w
         }
     }
 
@@ -86,6 +110,7 @@ class ReviewViewModel(application: Application) : AndroidViewModel(application) 
         _dailyNewWords.value = emptyList()
         _learnedDailyWordIds.value = emptySet()
         _wordsToReview.value = emptyList()
+        _learnedWordsPool.value = emptyList()
         _newWordsToday.value = 0
         _masteredCount.value = 0
     }
@@ -145,6 +170,7 @@ class ReviewViewModel(application: Application) : AndroidViewModel(application) 
                         w.copy(meanings = fallback.meaningsVi)
                     } else w
                 }
+                updateLearnedWordsPool(allWords)
                 _masteredCount.value = allWords.count { it.isMastered }
                 val todayStart = startOfDayMillis()
                 _newWordsToday.value = allWords.count { it.repetition == 0 && it.timestamp >= todayStart }
