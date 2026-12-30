@@ -240,6 +240,14 @@ data class LessonKaiwaDialogue(
     val keyPhrases: List<KaiwaKeyPhrase>
 )
 
+data class DailyKaiwaSpotlight(
+    val jp: String,
+    val kana: String,
+    val romaji: String,
+    val vi: String,
+    val topicVi: String
+)
+
 data class LessonContent(
     val lesson: CurriculumLesson,
     val unit: CurriculumUnit?,

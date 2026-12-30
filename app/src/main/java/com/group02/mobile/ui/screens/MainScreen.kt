@@ -64,6 +64,9 @@ fun MainScreen(
     onSignOut: () -> Unit,
     completedLessonsCount: Int = 0,
     totalLessonsCount: Int = 79,
+    currentUnitOrder: Int = 1,
+    currentUnitTitle: String = "",
+    nextLessonTitle: String = "",
     onNavigateToCurriculum: () -> Unit = {},
     onNavigateToRadicals: () -> Unit = {},
     onNavigateToCounters: () -> Unit = {},
@@ -85,6 +88,37 @@ fun MainScreen(
         BottomNavItem.Practice,
         BottomNavItem.Translation
     )
+
+    val launchEntertainment: () -> Unit = {
+        val firebaseUser = FirebaseAuth.getInstance().currentUser
+        val authState = authViewModel.uiState.value
+        val uid = firebaseUser?.uid
+            ?: authState.userAccount?.uid
+            ?: authState.userProfile?.uid
+            ?: ""
+        val displayName = listOfNotNull(
+            authState.userAccount?.displayName?.takeIf { it.isNotBlank() },
+            authState.userProfile?.displayName?.takeIf { it.isNotBlank() },
+            firebaseUser?.displayName?.takeIf { it.isNotBlank() },
+            firebaseUser?.email?.substringBefore("@")?.takeIf { it.isNotBlank() }
+        ).firstOrNull() ?: "Nihonlish Learner"
+        val studyLevel = authState.userProfile?.studyLevel
+            ?.takeIf { it.isNotBlank() }
+            ?: "N5"
+        val avatarUrl = listOfNotNull(
+            authState.userProfile?.avatarUrl?.takeIf { it.isNotBlank() },
+            firebaseUser?.photoUrl?.toString()?.takeIf { it.isNotBlank() }
+        ).firstOrNull() ?: ""
+
+        val intent = CustomUnityActivity.createLaunchIntent(
+            context = context,
+            uid = uid,
+            displayName = displayName,
+            studyLevel = studyLevel,
+            avatarUrl = avatarUrl
+        )
+        context.startActivity(intent)
+    }
 
     Scaffold(
         bottomBar = {
@@ -114,34 +148,7 @@ fun MainScreen(
                         selected = selected,
                         onClick = {
                             if (item == BottomNavItem.Entertainment) {
-                                val firebaseUser = FirebaseAuth.getInstance().currentUser
-                                val authState = authViewModel.uiState.value
-                                val uid = firebaseUser?.uid
-                                    ?: authState.userAccount?.uid
-                                    ?: authState.userProfile?.uid
-                                    ?: ""
-                                val displayName = listOfNotNull(
-                                    authState.userAccount?.displayName?.takeIf { it.isNotBlank() },
-                                    authState.userProfile?.displayName?.takeIf { it.isNotBlank() },
-                                    firebaseUser?.displayName?.takeIf { it.isNotBlank() },
-                                    firebaseUser?.email?.substringBefore("@")?.takeIf { it.isNotBlank() }
-                                ).firstOrNull() ?: "Nihonlish Learner"
-                                val studyLevel = authState.userProfile?.studyLevel
-                                    ?.takeIf { it.isNotBlank() }
-                                    ?: "N5"
-                                val avatarUrl = listOfNotNull(
-                                    authState.userProfile?.avatarUrl?.takeIf { it.isNotBlank() },
-                                    firebaseUser?.photoUrl?.toString()?.takeIf { it.isNotBlank() }
-                                ).firstOrNull() ?: ""
-
-                                val intent = CustomUnityActivity.createLaunchIntent(
-                                    context = context,
-                                    uid = uid,
-                                    displayName = displayName,
-                                    studyLevel = studyLevel,
-                                    avatarUrl = avatarUrl
-                                )
-                                context.startActivity(intent)
+                                launchEntertainment()
                             } else {
                                 navController.navigate(item.route) {
                                     popUpTo(navController.graph.findStartDestination().id) {
@@ -241,7 +248,11 @@ fun MainScreen(
                     onSignOut = onSignOut,
                     completedLessonsCount = completedLessonsCount,
                     totalLessonsCount = totalLessonsCount,
-                    onNavigateToCurriculum = onNavigateToCurriculum
+                    currentUnitOrder = currentUnitOrder,
+                    currentUnitTitle = currentUnitTitle,
+                    nextLessonTitle = nextLessonTitle,
+                    onNavigateToCurriculum = onNavigateToCurriculum,
+                    onLaunchEntertainment = launchEntertainment
                 )
             }
             composable(AuthScreen.DictionarySelection.route) {

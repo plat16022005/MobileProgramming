@@ -302,8 +302,15 @@ fun AuthNavGraph() {
             exitTransition = { fadeOut(animationSpec = tween(300)) }
         ) {
             val completedLessonIds by curriculumViewModel.completedLessonIds.collectAsState()
+            val completedUnitIds by curriculumViewModel.completedUnitIds.collectAsState()
             val curriculumUnits by curriculumViewModel.units.collectAsState()
             val totalLessonsCount = curriculumUnits.sumOf { it.lessons.size }.takeIf { it > 0 } ?: 79
+            val activeUnit = curriculumUnits.firstOrNull { unit ->
+                unit.id !in completedUnitIds || unit.lessons.any { it.id !in completedLessonIds }
+            } ?: curriculumUnits.lastOrNull()
+            val currentUnitOrder = activeUnit?.unitOrder ?: 1
+            val currentUnitTitle = activeUnit?.titleVi.orEmpty()
+            val nextLessonTitle = activeUnit?.lessons?.firstOrNull { it.id !in completedLessonIds }?.titleVi.orEmpty()
 
             MainScreen(
                 authViewModel = authViewModel,
@@ -372,6 +379,9 @@ fun AuthNavGraph() {
                 },
                 completedLessonsCount = completedLessonIds.size,
                 totalLessonsCount = totalLessonsCount,
+                currentUnitOrder = currentUnitOrder,
+                currentUnitTitle = currentUnitTitle,
+                nextLessonTitle = nextLessonTitle,
                 onNavigateToCurriculum = {
                     navController.navigate(AuthScreen.Curriculum.route)
                 },
@@ -681,8 +691,11 @@ fun AuthNavGraph() {
             KanaRowListScreen(
                 kanaType = kanaType,
                 onNavigateBack = { navController.popBackStack() },
-                onRowSelected = { row ->
-                    navController.navigate("kana_row_detail/${row.rowId}/$kanaTypeStr")
+                onRowSelected = { row, type ->
+                    navController.navigate("kana_row_detail/${row.rowId}/${type.name}")
+                },
+                onNavigateToWriting = { row, type ->
+                    navController.navigate("kana_writing/${row.rowId}/${type.name}")
                 }
             )
         }

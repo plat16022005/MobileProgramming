@@ -1428,6 +1428,45 @@ class ContentRepository(private val context: Context) {
         map
     }
 
+    suspend fun getDailyKaiwaPool(limit: Int = 60): List<DailyKaiwaSpotlight> = withContext(Dispatchers.IO) {
+        runCatching {
+            val out = mutableListOf<DailyKaiwaSpotlight>()
+            val seen = HashSet<String>()
+            db().rawQuery(
+                "SELECT title_vi, lines_json FROM lesson_kaiwa ORDER BY id ASC LIMIT ?",
+                arrayOf(limit.coerceIn(1, 200).toString())
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    val topicVi = cursor.getString(0) ?: ""
+                    val linesJson = cursor.getString(1) ?: continue
+                    val arr = runCatching { JSONArray(linesJson) }.getOrNull() ?: continue
+                    var takenFromDialogue = 0
+                    for (i in 0 until arr.length()) {
+                        if (takenFromDialogue >= 2) break
+                        val obj = arr.optJSONObject(i) ?: continue
+                        val jp = obj.optString("jp", "").trim()
+                        val kana = obj.optString("kana", "").trim()
+                        val romaji = obj.optString("romaji", "").trim()
+                        val vi = obj.optString("vi", "").trim()
+                        if (jp.length in 4..42 && vi.isNotBlank() && seen.add(jp)) {
+                            out.add(
+                                DailyKaiwaSpotlight(
+                                    jp = jp,
+                                    kana = kana,
+                                    romaji = romaji,
+                                    vi = vi,
+                                    topicVi = topicVi
+                                )
+                            )
+                            takenFromDialogue++
+                        }
+                    }
+                }
+            }
+            out
+        }.getOrDefault(emptyList())
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // RANDOMIZED PRACTICE POOLS (SmartPracticeScreen)
     // ─────────────────────────────────────────────────────────────────────────

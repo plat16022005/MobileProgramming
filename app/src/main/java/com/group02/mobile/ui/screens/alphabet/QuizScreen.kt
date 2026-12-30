@@ -33,6 +33,7 @@ fun KanaQuizRoute(
     viewModel: KanaViewModel,
     onNavigateBack: () -> Unit
 ) {
+    val context = LocalContext.current
     val row = KanaRepository.getRowById(rowId) ?: return
     val question by viewModel.quizQuestion.collectAsState()
     val score by viewModel.quizScore.collectAsState()
@@ -44,6 +45,13 @@ fun KanaQuizRoute(
 
     LaunchedEffect(Unit) {
         viewModel.generateQuizQuestion(row, kanaType)
+    }
+
+    LaunchedEffect(showResult) {
+        if (showResult && row.characters.isNotEmpty()) {
+            val pct = (score * 100) / row.characters.size
+            KanaProgressStore.recordRowBestScore(context, rowId, kanaType, pct)
+        }
     }
 
     QuizContent(
