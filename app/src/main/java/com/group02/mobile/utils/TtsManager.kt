@@ -1,6 +1,7 @@
 package com.group02.mobile.utils
 
 import android.content.Context
+import android.media.AudioAttributes
 import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
 import android.util.Log
@@ -57,6 +58,12 @@ object TtsManager {
         // Cố gắng khởi tạo với Google TTS Engine trước
         tts = TextToSpeech(appContext, { status ->
             if (status == TextToSpeech.SUCCESS) {
+                tts?.setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                )
                 val locale = Locale.JAPANESE
                 val result = tts?.setLanguage(locale)
                 if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {

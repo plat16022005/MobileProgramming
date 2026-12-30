@@ -16,6 +16,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -26,10 +27,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -84,14 +88,69 @@ private fun resolveRank(points: Int): LearnerRank = when {
 
 private fun achievementDrawableRes(id: String): Int = when (id) {
     "starter" -> R.drawable.badge_starter
+    "first_lesson", "lesson_15", "lesson_40" -> R.drawable.badge_lesson
     "kana_master" -> R.drawable.badge_kana
-    "streak_7" -> R.drawable.badge_streak
-    "vocab_50" -> R.drawable.badge_vocab
-    "kanji_30" -> R.drawable.badge_kanji
-    "accuracy_80" -> R.drawable.badge_accuracy
-    "gamer_pro" -> R.drawable.badge_gamer
+    "n5_graduate" -> R.drawable.badge_crown
+    "boss_first", "boss_5", "boss_12" -> R.drawable.badge_boss
+    "boss_perfect" -> R.drawable.badge_crown
+    "streak_3", "streak_7", "streak_14", "streak_30" -> R.drawable.badge_streak
+    "active_days_15" -> R.drawable.badge_calendar
+    "vocab_10", "vocab_50", "vocab_150", "vocab_300" -> R.drawable.badge_vocab
+    "kanji_10", "kanji_30", "kanji_80", "kanji_master_20" -> R.drawable.badge_kanji
+    "reviews_50", "reviews_200" -> R.drawable.badge_lesson
+    "accuracy_80", "accuracy_92" -> R.drawable.badge_accuracy
+    "gamer_all_4", "gamer_pro", "gamer_legend" -> R.drawable.badge_gamer
+    "gold_collector", "points_1500" -> R.drawable.badge_coin
     else -> R.drawable.badge_starter
 }
+
+private fun resolveAchievementCategory(badge: UserAchievementRecord): String {
+    if (badge.category.isNotBlank()) return badge.category
+    return when {
+        badge.id.startsWith("boss_") -> "boss"
+        badge.id.startsWith("streak_") || badge.id.startsWith("active_days_") -> "streak"
+        badge.id.startsWith("vocab_") -> "vocab"
+        badge.id.startsWith("kanji_") -> "kanji"
+        badge.id.startsWith("reviews_") || badge.id.startsWith("accuracy_") -> "practice"
+        badge.id.startsWith("gamer_") || badge.id == "gold_collector" || badge.id == "points_1500" -> "game"
+        else -> "journey"
+    }
+}
+
+private fun resolveAchievementTier(badge: UserAchievementRecord): String {
+    if (badge.tier.isNotBlank()) return badge.tier
+    return when (badge.id) {
+        "n5_graduate", "boss_perfect", "streak_30", "vocab_300", "kanji_master_20", "accuracy_92" -> "platinum"
+        "lesson_40", "boss_12", "streak_14", "vocab_150", "kanji_80", "reviews_200", "gamer_legend", "points_1500" -> "gold"
+        "lesson_15", "boss_5", "streak_7", "active_days_15", "vocab_50", "kanji_30", "accuracy_80", "gamer_pro", "gold_collector" -> "silver"
+        else -> "bronze"
+    }
+}
+
+private fun tierColor(tier: String): Color = when (tier) {
+    "platinum" -> Color(0xFF80DEEA)
+    "gold" -> Color(0xFFFFD54F)
+    "silver" -> Color(0xFFB0BEC5)
+    else -> Color(0xFFCD7F32)
+}
+
+private fun tierLabelVi(tier: String): String = when (tier) {
+    "platinum" -> "Bạch Kim"
+    "gold" -> "Vàng"
+    "silver" -> "Bạc"
+    else -> "Đồng"
+}
+
+private val ACHIEVEMENT_CATEGORIES = listOf(
+    "all" to "Tất cả",
+    "journey" to "Lộ trình",
+    "boss" to "Đấu Boss",
+    "streak" to "Chuỗi học",
+    "vocab" to "Từ vựng",
+    "kanji" to "Kanji",
+    "practice" to "Ôn tập",
+    "game" to "Giải trí"
+)
 
 private data class GameCardMeta(
     val gameId: String,
@@ -148,6 +207,7 @@ fun ProfileScreen(
     var voicePreset by remember { mutableStateOf(TtsVoicePreset.FEMALE_1) }
     var showPersonalInfo by remember { mutableStateOf(false) }
     var showSignOutDialog by remember { mutableStateOf(false) }
+    var showAllAchievementsDialog by remember { mutableStateOf(false) }
 
     val grayscaleFilter = remember {
         ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
@@ -172,7 +232,9 @@ fun ProfileScreen(
     LaunchedEffect(syncNonce) {
         isSyncingAchievements = true
         achievementError = null
-        val syncResult = runCatching { NihonlishBackendClient.syncAchievements() }
+        val syncResult = runCatching {
+            NihonlishBackendClient.getAchievementsSmart(forceSync = syncNonce > 0)
+        }
         syncResult.onSuccess { resp ->
             achievements = resp.items
             if (resp.newlyUnlockedIds.isNotEmpty()) {
@@ -675,23 +737,38 @@ fun ProfileScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "Huy hiệu thành tựu",
-                            color = TextPrimary,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = NotoSansJP
-                        )
-                        Text(
-                            text = if (isSyncingAchievements && achievements.isEmpty()) {
-                                "Đang cập nhật..."
-                            } else {
-                                "Đã mở: $unlockedBadgesCount/${achievements.size}"
-                            },
-                            color = GoldAccent,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text(
+                                text = "Huy hiệu thành tựu",
+                                color = TextPrimary,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = NotoSansJP
+                            )
+                            Text(
+                                text = if (isSyncingAchievements && achievements.isEmpty()) {
+                                    "Đang cập nhật..."
+                                } else {
+                                    "Đã mở: $unlockedBadgesCount/${achievements.size}"
+                                },
+                                color = GoldAccent,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        if (achievements.isNotEmpty()) {
+                            TextButton(
+                                onClick = { showAllAchievementsDialog = true },
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = "Xem tất cả",
+                                    color = SakuraPink,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
                     }
 
                     when {
@@ -749,77 +826,26 @@ fun ProfileScreen(
                             }
                         }
                         else -> {
+                            val sortedPreview = remember(achievements) {
+                                achievements.sortedWith(
+                                    compareByDescending<UserAchievementRecord> { it.unlocked }
+                                        .thenByDescending { if (it.unlocked) it.unlockedAt ?: 0L else 0L }
+                                        .thenByDescending {
+                                            if (it.target > 0) it.progress.toFloat() / it.target.toFloat() else 0f
+                                        }
+                                )
+                            }
                             LazyRow(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 contentPadding = PaddingValues(end = 4.dp)
                             ) {
-                                items(achievements, key = { it.id }) { badge ->
-                                    val unlockedDateText = badge.unlockedAt?.let { ts ->
-                                        if (ts > 0L) {
-                                            "Đạt " + SimpleDateFormat("dd/MM", Locale.getDefault()).format(Date(ts))
-                                        } else null
-                                    }
-                                    Surface(
-                                        shape = RoundedCornerShape(16.dp),
-                                        color = if (badge.unlocked) InkDark else InkMedium.copy(alpha = 0.5f),
-                                        border = BorderStroke(
-                                            width = if (badge.unlocked) 1.2.dp else 0.8.dp,
-                                            color = if (badge.unlocked) GoldAccent.copy(alpha = 0.75f) else CardBorder
-                                        ),
-                                        modifier = Modifier
-                                            .width(128.dp)
-                                            .alpha(if (badge.unlocked) 1f else 0.62f)
-                                    ) {
-                                        Column(
-                                            modifier = Modifier.padding(vertical = 12.dp, horizontal = 8.dp),
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.spacedBy(5.dp)
-                                        ) {
-                                            Image(
-                                                painter = painterResource(achievementDrawableRes(badge.id)),
-                                                contentDescription = badge.title,
-                                                contentScale = ContentScale.Crop,
-                                                colorFilter = if (badge.unlocked) null else grayscaleFilter,
-                                                modifier = Modifier
-                                                    .size(58.dp)
-                                                    .clip(CircleShape)
-                                                    .border(
-                                                        width = if (badge.unlocked) 1.5.dp else 1.dp,
-                                                        color = if (badge.unlocked) GoldAccent else CardBorder,
-                                                        shape = CircleShape
-                                                    )
-                                            )
-                                            Text(
-                                                text = badge.title,
-                                                color = if (badge.unlocked) TextPrimary else TextSecondary,
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                textAlign = TextAlign.Center,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                            Text(
-                                                text = if (badge.unlocked) {
-                                                    unlockedDateText ?: "Đã đạt"
-                                                } else {
-                                                    badge.hint
-                                                },
-                                                color = if (badge.unlocked) SuccessGreen else TextHint,
-                                                fontSize = 10.sp,
-                                                textAlign = TextAlign.Center,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                            if (!badge.unlocked && badge.target > 1) {
-                                                Text(
-                                                    text = "${badge.progress.coerceAtMost(badge.target)}/${badge.target}",
-                                                    color = GoldAccent.copy(alpha = 0.85f),
-                                                    fontSize = 10.sp,
-                                                    fontWeight = FontWeight.SemiBold
-                                                )
-                                            }
-                                        }
-                                    }
+                                items(sortedPreview.take(12), key = { it.id }) { badge ->
+                                    AchievementBadgeCard(
+                                        badge = badge,
+                                        grayscaleFilter = grayscaleFilter,
+                                        onClick = { showAllAchievementsDialog = true },
+                                        modifier = Modifier.width(128.dp)
+                                    )
                                 }
                             }
                         }
@@ -1206,6 +1232,14 @@ fun ProfileScreen(
         }
     }
 
+    if (showAllAchievementsDialog) {
+        AllAchievementsDialog(
+            achievements = achievements,
+            grayscaleFilter = grayscaleFilter,
+            onDismiss = { showAllAchievementsDialog = false }
+        )
+    }
+
     if (showSignOutDialog) {
         AlertDialog(
             onDismissRequest = { showSignOutDialog = false },
@@ -1406,5 +1440,291 @@ fun ProfileDetailItem(
             fontWeight = FontWeight.Medium,
             fontFamily = NotoSansJP
         )
+    }
+}
+
+@Composable
+private fun AchievementBadgeCard(
+    badge: UserAchievementRecord,
+    grayscaleFilter: ColorFilter,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tier = resolveAchievementTier(badge)
+    val accent = tierColor(tier)
+    val unlockedDateText = badge.unlockedAt?.let { ts ->
+        if (ts > 0L) {
+            "Đạt " + SimpleDateFormat("dd/MM", Locale.getDefault()).format(Date(ts))
+        } else null
+    }
+    val pct = if (badge.target > 0) {
+        (badge.progress.toFloat() / badge.target.toFloat()).coerceIn(0f, 1f)
+    } else 0f
+
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = if (badge.unlocked) InkDark else InkMedium.copy(alpha = 0.55f),
+        border = BorderStroke(
+            width = if (badge.unlocked) 1.dp else 0.7.dp,
+            color = if (badge.unlocked) accent.copy(alpha = 0.52f) else CardBorder.copy(alpha = 0.65f)
+        ),
+        modifier = modifier
+            .alpha(if (badge.unlocked) 1f else 0.72f)
+            .clickable(onClick = onClick)
+    ) {
+        Column(
+            modifier = Modifier.padding(vertical = 12.dp, horizontal = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            // Clean rimless emblem floating over a soft tier-tinted glow (NO circular border!)
+            Box(
+                modifier = Modifier.size(66.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                if (badge.unlocked) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.radialGradient(
+                                    listOf(
+                                        accent.copy(alpha = 0.28f),
+                                        Color.Transparent
+                                    )
+                                )
+                            )
+                    )
+                }
+                Image(
+                    painter = painterResource(achievementDrawableRes(badge.id)),
+                    contentDescription = badge.title,
+                    contentScale = ContentScale.Fit,
+                    colorFilter = if (badge.unlocked) null else grayscaleFilter,
+                    modifier = Modifier.size(62.dp)
+                )
+            }
+
+            Surface(
+                shape = RoundedCornerShape(6.dp),
+                color = accent.copy(alpha = if (badge.unlocked) 0.18f else 0.10f)
+            ) {
+                Text(
+                    text = tierLabelVi(tier),
+                    color = if (badge.unlocked) accent else TextHint,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                )
+            }
+
+            Text(
+                text = badge.title,
+                color = if (badge.unlocked) TextPrimary else TextSecondary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = if (badge.unlocked) {
+                    unlockedDateText ?: "Đã đạt"
+                } else {
+                    badge.hint
+                },
+                color = if (badge.unlocked) SuccessGreen else TextHint,
+                fontSize = 10.sp,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                lineHeight = 13.sp,
+                modifier = Modifier.heightIn(min = 26.dp)
+            )
+            if (!badge.unlocked && badge.target > 1) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    LinearProgressIndicator(
+                        progress = { pct },
+                        color = accent.copy(alpha = 0.85f),
+                        trackColor = Color.White.copy(alpha = 0.12f),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(2.dp)),
+                        gapSize = 0.dp,
+                        drawStopIndicator = {}
+                    )
+                    Text(
+                        text = "${badge.progress.coerceAtMost(badge.target)}/${badge.target}",
+                        color = accent.copy(alpha = 0.85f),
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AllAchievementsDialog(
+    achievements: List<UserAchievementRecord>,
+    grayscaleFilter: ColorFilter,
+    onDismiss: () -> Unit
+) {
+    var selectedCategory by remember { mutableStateOf("all") }
+    val unlockedTotal = achievements.count { it.unlocked }
+    val totalCount = achievements.size.coerceAtLeast(1)
+    val filtered = remember(achievements, selectedCategory) {
+        val list = if (selectedCategory == "all") {
+            achievements
+        } else {
+            achievements.filter { resolveAchievementCategory(it) == selectedCategory }
+        }
+        list.sortedWith(
+            compareByDescending<UserAchievementRecord> { it.unlocked }
+                .thenByDescending {
+                    if (it.target > 0) it.progress.toFloat() / it.target.toFloat() else 0f
+                }
+        )
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Card(
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = InkDark),
+            border = BorderStroke(1.3.dp, GoldAccent.copy(alpha = 0.55f)),
+            modifier = Modifier
+                .fillMaxWidth(0.95f)
+                .fillMaxHeight(0.86f)
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                // Header
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(InkBlack.copy(alpha = 0.55f))
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "Bộ sưu tập huy hiệu",
+                                color = GoldAccent,
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = NotoSansJP
+                            )
+                            Text(
+                                text = "Đã mở khóa $unlockedTotal / ${achievements.size} huy hiệu",
+                                color = TextSecondary,
+                                fontSize = 12.sp
+                            )
+                        }
+                        IconButton(onClick = onDismiss) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Đóng",
+                                tint = TextPrimary
+                            )
+                        }
+                    }
+
+                    LinearProgressIndicator(
+                        progress = { (unlockedTotal.toFloat() / totalCount.toFloat()).coerceIn(0f, 1f) },
+                        color = GoldAccent,
+                        trackColor = Color.White.copy(alpha = 0.14f),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(3.dp)),
+                        gapSize = 0.dp,
+                        drawStopIndicator = {}
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        ACHIEVEMENT_CATEGORIES.forEach { (key, label) ->
+                            val isSel = selectedCategory == key
+                            val countInCat = if (key == "all") {
+                                unlockedTotal
+                            } else {
+                                achievements.count { resolveAchievementCategory(it) == key && it.unlocked }
+                            }
+                            val totalInCat = if (key == "all") {
+                                achievements.size
+                            } else {
+                                achievements.count { resolveAchievementCategory(it) == key }
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = if (isSel) GoldAccent else InkMedium,
+                                border = BorderStroke(
+                                    0.8.dp,
+                                    if (isSel) GoldAccent else CardBorder
+                                ),
+                                modifier = Modifier.clickable { selectedCategory = key }
+                            ) {
+                                Text(
+                                    text = "$label ($countInCat/$totalInCat)",
+                                    color = if (isSel) InkDark else TextSecondary,
+                                    fontSize = 11.sp,
+                                    fontWeight = if (isSel) FontWeight.ExtraBold else FontWeight.Medium,
+                                    maxLines = 1,
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // 2-Column Scrollable Grid
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    filtered.chunked(2).forEach { pair ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            pair.forEach { badge ->
+                                AchievementBadgeCard(
+                                    badge = badge,
+                                    grayscaleFilter = grayscaleFilter,
+                                    onClick = {},
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            if (pair.size == 1) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }

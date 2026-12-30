@@ -3,14 +3,37 @@ package com.group02.mobile.ui.screens.curriculum
 import androidx.annotation.DrawableRes
 import com.group02.mobile.R
 
+enum class BossSkillId {
+    KITSUNE_FOXFIRE,
+    TANUKI_LEAF_GUARD,
+    SHIBA_COMBO_BLADE,
+    MANEKI_LUCKY_POT,
+    TENGU_WIND_PRESSURE,
+    DARUMA_UNYIELDING,
+    KAPPA_TIDE_CYCLE
+}
+
 data class ChapterBossMeta(
     val nameVi: String,
     val titleJp: String,
     @param:DrawableRes val drawableRes: Int,
+    @param:DrawableRes val spriteSheetRes: Int,
+    @param:DrawableRes val arenaBgRes: Int,
+    @param:DrawableRes val skillIconRes: Int,
+    val archetypeVi: String,
+    val loreVi: String,
     val introLine: String,
     val hitLine: String,
     val missLine: String,
-    val defeatLine: String
+    val defeatLine: String,
+    val skillId: BossSkillId,
+    val skillNameVi: String,
+    val skillSummaryVi: String,
+    val skillMechanicVi: String,
+    val specialAttackVi: String,
+    val counterTipVi: String,
+    val maxHpPoints: Float,
+    val groundYFraction: Float = 0.74f
 )
 
 object CurriculumJourneyMeta {
@@ -19,66 +42,159 @@ object CurriculumJourneyMeta {
             nameVi = "Kitsune Linh Hồ",
             titleJp = "狐神官",
             drawableRes = R.drawable.boss_kitsune_oracle,
+            spriteSheetRes = R.drawable.boss_sheet_kitsune,
+            arenaBgRes = R.drawable.boss_bg_kitsune,
+            skillIconRes = R.drawable.fx_kitsune_foxfire,
+            archetypeVi = "Hỏa Linh · Tích Tụ",
+            loreVi = "Linh hồ trấn giữ ngôi đền cổng Torii đỏ dưới ánh trăng rằm. Mỗi sơ hở sẽ thổi bùng ngọn lửa hồ ly xoay quanh sân đấu.",
             introLine = "Để vượt qua Chương này, hãy chứng minh bạn nhớ vững kiến thức nhé!",
             hitLine = "Ồ! Đòn đánh rất chuẩn xác!",
             missLine = "Hihi, suýt đúng rồi đó — bình tĩnh nào!",
-            defeatLine = "Tuyệt vời! Bạn đã chinh phục thành công Chương này!"
+            defeatLine = "Tuyệt vời! Bạn đã chinh phục thành công Chương này!",
+            skillId = BossSkillId.KITSUNE_FOXFIRE,
+            skillNameVi = "Hồ Hỏa Tích Tụ",
+            skillSummaryVi = "Sai tích Hồ Hỏa; đủ 3 tầng bùng nổ đốt -8 HP và Boss hồi máu. Đúng 2 câu liền dập lửa; 0 tầng gây 110% ST.",
+            skillMechanicVi = "Mỗi khi trả lời sai, Kitsune tích +1 tầng Hồ Hỏa (tối đa 3 tầng). Trả lời đúng khi đang có 0 tầng sẽ gây 110% sát thương. Đúng 2 câu liên tiếp sẽ dập tắt 1 tầng lửa.",
+            specialAttackVi = "Đại Hồ Hỏa: Khi tích đủ 3/3 tầng lửa, ngọn lửa bùng nổ đốt thêm -8 HP (cộng vào đòn đánh thường) và Kitsune hồi nhẹ máu.",
+            counterTipVi = "Giữ vững nhịp trả lời đúng 2 câu liền để dập lửa kịp thời. Không để Kitsune chạm mốc 3 tầng lửa.",
+            maxHpPoints = 100f,
+            groundYFraction = 0.72f
         ),
         ChapterBossMeta(
             nameVi = "Tanuki Học Giả",
             titleJp = "狸先生",
             drawableRes = R.drawable.boss_tanuki_scribe,
+            spriteSheetRes = R.drawable.boss_sheet_tanuki,
+            arenaBgRes = R.drawable.boss_bg_tanuki,
+            skillIconRes = R.drawable.fx_tanuki_leaf,
+            archetypeVi = "Thảo Pháp · Phòng Thủ",
+            loreVi = "Vị học giả lửng trúc ẩn mình giữa rừng tre đêm. Ông dùng những chiếc lá phép để thử thách độ chắc chắn trong trí nhớ của bạn.",
             introLine = "Sẵn sàng kiểm tra vốn tiếng Nhật của Chương này chưa?",
             hitLine = "Hay lắm! Nắm bài chắc thật đấy!",
             missLine = "Ôi chao, cẩn thận bẫy nhỏ của ta nha!",
-            defeatLine = "Khâm phục! Bạn đã làm chủ hoàn toàn Chương này!"
+            defeatLine = "Khâm phục! Bạn đã làm chủ hoàn toàn Chương này!",
+            skillId = BossSkillId.TANUKI_LEAF_GUARD,
+            skillNameVi = "Lá Phép Hộ Thân",
+            skillSummaryVi = "Mỗi 3 câu dựng Lá Phép (Combo 1 gây 65%, sai bị nổ bẫy -4 HP). Combo ≥2 xuyên lá gây 135% ST.",
+            skillMechanicVi = "Cứ mỗi câu thứ 3 (câu 3, 6, 9...), Tanuki dựng vòng Lá Phép quanh người. Nếu mới đúng câu lẻ (chuỗi 1) đòn đánh chỉ còn 65%; nhưng nếu đang có chuỗi ≥2 bạn sẽ xuyên thủng lá và gây 135% sát thương.",
+            specialAttackVi = "Bẫy Lá Phép: Trả lời sai đúng lượt Tanuki đang bật Lá Phép sẽ làm bẫy phát nổ, gây thêm -4 HP.",
+            counterTipVi = "Chú ý trả lời đúng ngay câu trước lượt lá (câu 2, 5, 8...) để bước vào lượt lá với chuỗi ≥2 và xuyên lá nhẹ nhàng.",
+            maxHpPoints = 100f,
+            groundYFraction = 0.76f
         ),
         ChapterBossMeta(
             nameVi = "Shiba Dũng Sĩ",
             titleJp = "柴勇者",
             drawableRes = R.drawable.boss_shiba_warrior,
+            spriteSheetRes = R.drawable.boss_sheet_shiba,
+            arenaBgRes = R.drawable.boss_bg_shiba,
+            skillIconRes = R.drawable.fx_shiba_shield,
+            archetypeVi = "Kiếm Sĩ · Liên Kích",
+            loreVi = "Kiếm sĩ trung nghĩa của võ đường hoàng hôn. Shiba tôn trọng tinh thần bền bỉ và thưởng giáp bảo vệ cho ai giữ vững chuỗi thắng.",
             introLine = "Giữ chuỗi đúng thật dài để hạ gục ta thật nhanh!",
             hitLine = "Chắc tay lắm! Tiếp tục tiến lên!",
             missLine = "Đừng nản, đọc kỹ rồi phản công lại nhé!",
-            defeatLine = "Chiến thắng vang dội! Mau tiếp tục Chương tiếp theo nào!"
+            defeatLine = "Chiến thắng vang dội! Mau tiếp tục Chương tiếp theo nào!",
+            skillId = BossSkillId.SHIBA_COMBO_BLADE,
+            skillNameVi = "Võ Sĩ Đạo Liên Kích",
+            skillSummaryVi = "Nhận 75% → 95% → 108% → 125% → 145% ST theo chuỗi. Mốc Combo 4 nhận +20 Giáp; đứt chuỗi ≥3 bị phản kích -7 HP.",
+            skillMechanicVi = "Sát thương Shiba nhận tăng dần theo chuỗi đúng liên tiếp: 75% → 95% → 108% → 125% → 145%. Khi đạt mốc chuỗi 4 và 8 (tối đa 2 lần/trận), bạn nhận +20 Giáp đỡ đòn trước khi trừ máu.",
+            specialAttackVi = "Nhất Kiếm Phản Kích: Nếu làm đứt chuỗi đúng từ 3 câu trở lên, Shiba lập tức vung kiếm phản đòn gây thêm -7 HP.",
+            counterTipVi = "Ưu tiên trả lời chắc chắn thay vì đoán vội. Chuỗi càng dài sát thương càng lớn và sớm nhận giáp bảo vệ.",
+            maxHpPoints = 100f,
+            groundYFraction = 0.74f
         ),
         ChapterBossMeta(
             nameVi = "Maneki Tài Lộc",
             titleJp = "招き猫",
             drawableRes = R.drawable.boss_maneki_neko,
+            spriteSheetRes = R.drawable.boss_sheet_maneki,
+            arenaBgRes = R.drawable.boss_bg_maneki,
+            skillIconRes = R.drawable.fx_maneki_koban,
+            archetypeVi = "Tài Lộc · Bùng Nổ",
+            loreVi = "Mèo thần tài ngự giữa phố lễ hội rực rỡ đèn lồng. Hũ Vàng Chiêu Tài càng đầy thì phần thưởng sát thương và hồi máu càng lớn.",
             introLine = "Meo~ Trả lời thật khéo để rước Xu vàng của Chương này nha!",
             hitLine = "Đúng rồi! May mắn đang đứng về phía bạn!",
             missLine = "Ôi, suýt chút nữa là trúng vàng rồi!",
-            defeatLine = "Tuyệt đỉnh! Rước luôn 50 Xu thưởng vượt Chương nhé!"
+            defeatLine = "Tuyệt đỉnh! Rước luôn 50 Xu thưởng vượt Chương nhé!",
+            skillId = BossSkillId.MANEKI_LUCKY_POT,
+            skillNameVi = "Hũ Vàng Chiêu Tài",
+            skillSummaryVi = "Đúng +1 đồng, sai -1 đồng (≥2 đồng bị phản phệ -7 HP). Đủ 4/4 đồng nổ Mưa Vàng và hồi +10 HP (tối đa 2 lần).",
+            skillMechanicVi = "Mỗi câu đúng gây 90% sát thương và tích +1 đồng xu vàng. Khi gom đủ 4/4 đồng, Mưa Vàng bùng nổ gây thêm sát thương lớn và hồi +10 HP cho bạn (tối đa 2 lần hồi máu).",
+            specialAttackVi = "Hũ Vàng Phản Phệ: Trả lời sai làm rơi mất 1 đồng xu; nếu trước đó đang có ≥2 đồng, bạn sẽ bị phản phệ thêm -7 HP.",
+            counterTipVi = "Khi hũ đã có 2–3 đồng xu, hãy đọc đề thật kỹ để chốt đủ 4/4 đồng vừa gây sát thương mạnh vừa hồi lại máu.",
+            maxHpPoints = 100f,
+            groundYFraction = 0.75f
         ),
         ChapterBossMeta(
             nameVi = "Tengu Phong Sư",
             titleJp = "天狗師範",
             drawableRes = R.drawable.boss_tengu_master,
+            spriteSheetRes = R.drawable.boss_sheet_tengu,
+            arenaBgRes = R.drawable.boss_bg_tengu,
+            skillIconRes = R.drawable.fx_tengu_wind,
+            archetypeVi = "Phong Sư · Tốc Độ",
+            loreVi = "Vị sư phụ trên đỉnh núi đêm gió lộng dưới trăng lưỡi liềm. Hãy bắt kịp nhịp gió để tung đòn nhanh và chính xác.",
             introLine = "Nhanh như gió nhưng phải chính xác từng chữ mới vượt qua ta!",
             hitLine = "Nhanh mắt tinh ý lắm!",
             missLine = "Gió thổi lướt qua mất rồi — tập trung nào!",
-            defeatLine = "Đệ tử xuất sắc! Chương này đã được chinh phục!"
+            defeatLine = "Đệ tử xuất sắc! Chương này đã được chinh phục!",
+            skillId = BossSkillId.TENGU_WIND_PRESSURE,
+            skillNameVi = "Phong Áp Tốc Hành",
+            skillSummaryVi = "Còn thanh gió gây 112% ST; hết gió còn 94% ST. Hết gió mà sai bị Phong Nhận chém thêm -4 HP.",
+            skillMechanicVi = "Mỗi câu hỏi có một thanh gió riêng (11 giây cho câu trắc nghiệm, 18 giây cho câu dài). Trả lời đúng khi còn gió gây 112% sát thương; hết gió vẫn được làm tiếp nhưng chỉ gây 94%.",
+            specialAttackVi = "Phong Nhận: Hết thanh gió mà còn trả lời sai sẽ bị lưỡi gió chém thêm -4 HP.",
+            counterTipVi = "Hết gió không tự động thua câu hỏi, vì vậy nếu đã lỡ hết thời gian thì cứ bình tĩnh chọn đúng để tránh bị chém thêm.",
+            maxHpPoints = 100f,
+            groundYFraction = 0.76f
         ),
         ChapterBossMeta(
             nameVi = "Daruma Bất Khuất",
             titleJp = "達磨大師",
             drawableRes = R.drawable.boss_daruma_sage,
+            spriteSheetRes = R.drawable.boss_sheet_daruma,
+            arenaBgRes = R.drawable.boss_bg_daruma,
+            skillIconRes = R.drawable.fx_daruma_seal,
+            archetypeVi = "Thiền Sư · Bất Khuất",
+            loreVi = "Bậc đại sư ý chí sắt đá trong chính điện rực lửa. Dù bị đánh xuống thấp máu, ông vẫn dựng khiên vàng kiên cường trước khi sụp đổ.",
             introLine = "Ngã bảy lần đứng dậy tám lần — hãy chinh phục Chương này!",
             hitLine = "Ý chí vững vàng! Hay lắm!",
             missLine = "Không sao, đứng dậy phản công tiếp nào!",
-            defeatLine = "Bền bỉ tuyệt vời! Chúc mừng bạn đã vượt qua Chương!"
+            defeatLine = "Bền bỉ tuyệt vời! Chúc mừng bạn đã vượt qua Chương!",
+            skillId = BossSkillId.DARUMA_UNYIELDING,
+            skillNameVi = "Thất Đảo Bát Khởi",
+            skillSummaryVi = "GĐ1 chịu 88% ST; ≤70% HP bật Khiên 3 tầng (sai lúc có khiên bị phản chấn -8 HP). Vỡ khiên hồi +10 HP và Phá Thế (128% ST).",
+            skillMechanicVi = "Giai đoạn 1 (>70% HP): Daruma chịu 88% sát thương. Khi xuống ≤70% HP, ông bật Khiên Bất Khuất 3 tầng — mỗi câu đúng làm rạn 1 tầng. Phá vỡ sạch 3 tầng sẽ gây sát thương lớn, hồi +10 HP và mở Giai đoạn Phá Thế (128% sát thương).",
+            specialAttackVi = "Phản Chấn Khiên Vàng: Trả lời sai khi Daruma đang bật Khiên 3 tầng sẽ bị sóng xung kích dội lại thêm -8 HP.",
+            counterTipVi = "Dành sự tập trung cao nhất cho 3 câu đúng để phá khiên thật nhanh — vừa ngắt phản chấn vừa được hồi thêm +10 HP.",
+            maxHpPoints = 100f,
+            groundYFraction = 0.73f
         ),
         ChapterBossMeta(
             nameVi = "Kappa Thủy Thần",
             titleJp = "河童守",
             drawableRes = R.drawable.boss_kappa_guardian,
+            spriteSheetRes = R.drawable.boss_sheet_kappa,
+            arenaBgRes = R.drawable.boss_bg_kappa,
+            skillIconRes = R.drawable.fx_kappa_wave,
+            archetypeVi = "Thủy Thần · Chu Kỳ",
+            loreVi = "Thần giữ hồ sen đêm bên chiếc cầu gỗ đỏ. Sóng nước của Kappa dâng rồi rút theo từng nhịp câu hỏi đầy thử thách.",
             introLine = "Nước chảy đá mòn — để xem trí nhớ của bạn sâu tới đâu!",
             hitLine = "Chuẩn xác như dòng nước trong!",
             missLine = "Trượt nhẹ một nhịp rồi đó, đọc kỹ lại nha!",
-            defeatLine = "Xuất sắc lắm! Mời bạn đi tiếp sang Chương kế tiếp!"
+            defeatLine = "Xuất sắc lắm! Mời bạn đi tiếp sang Chương kế tiếp!",
+            skillId = BossSkillId.KAPPA_TIDE_CYCLE,
+            skillNameVi = "Thủy Triều Lên Xuống",
+            skillSummaryVi = "2 câu Nước Lên (85% ST, sai bị xoáy nước -6 HP & Boss hồi máu) ↔ 2 câu Nước Rút (132% ST, đúng 2 câu liền hồi +12 HP).",
+            skillMechanicVi = "Thủy triều đổi đều sau mỗi 2 câu: 2 câu Nước Lên (Kappa giảm sát thương nhận còn 85%) ↔ 2 câu Nước Rút (lộ sơ hở nhận 132% sát thương). Nếu trả lời đúng cả 2 câu liên tiếp trong nhịp Nước Rút, bạn được hồi +12 HP (tối đa 2 lần/trận).",
+            specialAttackVi = "Xoáy Nước: Trả lời sai trong nhịp Nước Lên sẽ bị xoáy nước cuốn thêm -6 HP và Kappa hồi nhẹ máu.",
+            counterTipVi = "Thủ chắc trong 2 câu Nước Lên để không mất máu oan, và dứt điểm chính xác cả 2 câu Nước Rút để nhận hồi máu quý giá.",
+            maxHpPoints = 100f,
+            groundYFraction = 0.74f
         )
     )
+
+    fun allBosses(): List<ChapterBossMeta> = bosses
 
     fun bossFor(unitOrder: Int): ChapterBossMeta {
         val index = (unitOrder - 1).coerceAtLeast(0) % bosses.size

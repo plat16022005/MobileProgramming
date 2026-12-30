@@ -32,6 +32,7 @@ import com.group02.mobile.viewmodel.DictionaryViewModel
 import com.group02.mobile.viewmodel.ReviewViewModel
 import com.group02.mobile.viewmodel.GrammarViewModel
 import com.group02.mobile.data.model.alphabet.KanaType
+import com.group02.mobile.data.remote.NihonlishBackendClient
 import com.group02.mobile.data.remote.StreakCelebrationBus
 import com.group02.mobile.ui.components.StreakCelebrationHost
 import com.group02.mobile.viewmodel.NotificationViewModel
@@ -119,6 +120,7 @@ fun AuthNavGraph() {
             kanjiViewModel.clearUserSession()
             curriculumViewModel.clearUserSession()
             reviewViewModel.clearUserSession()
+            NihonlishBackendClient.clearSessionCache()
             StreakCelebrationBus.resetSession()
         }
     }
@@ -359,6 +361,7 @@ fun AuthNavGraph() {
                     kanjiViewModel.clearUserSession()
                     curriculumViewModel.clearUserSession()
                     reviewViewModel.clearUserSession()
+                    NihonlishBackendClient.clearSessionCache()
                     scope.launch {
                         userVocabularyRepository.clearLocalData()
                         authViewModel.signOut()
@@ -517,6 +520,7 @@ fun AuthNavGraph() {
                 onSignOut = {
                     dictionaryViewModel.clearUserSession()
                     reviewViewModel.clearUserSession()
+                    NihonlishBackendClient.clearSessionCache()
                     scope.launch {
                         userVocabularyRepository.clearLocalData()
                         authViewModel.signOut()
@@ -611,6 +615,7 @@ fun AuthNavGraph() {
                     kanjiViewModel.clearUserSession()
                     curriculumViewModel.clearUserSession()
                     reviewViewModel.clearUserSession()
+                    NihonlishBackendClient.clearSessionCache()
                     scope.launch {
                         userVocabularyRepository.clearLocalData()
                         authViewModel.signOut()
@@ -1054,9 +1059,13 @@ fun AuthNavGraph() {
             exitTransition = { slideOutHorizontally(targetOffsetX = { it }) + fadeOut() }
         ) { backStackEntry ->
             val unitId = backStackEntry.arguments?.getString("unitId") ?: ""
+            val authUiState by authViewModel.uiState.collectAsState()
             UnitTestScreen(
                 unitId = unitId,
                 viewModel = curriculumViewModel,
+                playerName = authUiState.userProfile?.displayName.orEmpty(),
+                playerAvatarUrl = authUiState.userProfile?.avatarUrl.orEmpty(),
+                playerLevel = authUiState.userProfile?.studyLevel.orEmpty().ifBlank { "N5" },
                 onNavigateBack = { navController.popBackStack() }
             )
         }

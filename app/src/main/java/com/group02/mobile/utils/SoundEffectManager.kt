@@ -3,13 +3,16 @@ package com.group02.mobile.utils
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.SoundPool
+import android.os.SystemClock
 import android.util.Log
 import com.group02.mobile.R
 import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
 
 object SoundEffectManager {
     private const val PREFS_NAME = "nihonlish_audio_prefs"
     private const val KEY_SFX_ENABLED = "sfx_enabled"
+    private const val DEBOUNCE_MS = 60L
 
     private var soundPool: SoundPool? = null
     private var correctSoundId: Int = 0
@@ -20,6 +23,8 @@ object SoundEffectManager {
     private var buttonClickSoundId: Int = 0
     private var initialized = false
     private val loadedSoundIds: MutableSet<Int> = Collections.synchronizedSet(mutableSetOf())
+    private val activeStreams = ConcurrentHashMap<Int, Int>()
+    private val lastPlayedAtMs = ConcurrentHashMap<Int, Long>()
 
     @Volatile
     var isSoundEnabled: Boolean = true
@@ -35,7 +40,7 @@ object SoundEffectManager {
 
         try {
             val audioAttributes = AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_GAME)
+                .setUsage(AudioAttributes.USAGE_MEDIA)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build()
 
@@ -79,11 +84,21 @@ object SoundEffectManager {
     }
 
     private fun playLoaded(soundId: Int, volume: Float = 1.0f) {
-        if (!isSoundEnabled) return
+        if (!isSoundEnabled || soundId == 0) return
         try {
+            val now = SystemClock.elapsedRealtime()
+            val last = lastPlayedAtMs[soundId] ?: 0L
+            if (now - last < DEBOUNCE_MS) return
             val sp = soundPool ?: return
-            if (soundId != 0 && loadedSoundIds.contains(soundId)) {
-                sp.play(soundId, volume, volume, 1, 0, 1.0f)
+            if (loadedSoundIds.contains(soundId)) {
+                activeStreams[soundId]?.let { prevStreamId ->
+                    sp.stop(prevStreamId)
+                }
+                lastPlayedAtMs[soundId] = now
+                val streamId = sp.play(soundId, volume, volume, 1, 0, 1.0f)
+                if (streamId != 0) {
+                    activeStreams[soundId] = streamId
+                }
             }
         } catch (e: Exception) {
             Log.e("SoundEffectManager", "Error playing soundId=$soundId: ${e.message}")
@@ -127,6 +142,8 @@ object SoundEffectManager {
             soundPool?.release()
             soundPool = null
             loadedSoundIds.clear()
+            activeStreams.clear()
+            lastPlayedAtMs.clear()
             correctSoundId = 0
             incorrectSoundId = 0
             cardFlipSoundId = 0

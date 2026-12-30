@@ -10,6 +10,8 @@ import com.group02.mobile.data.repository.UserAccount
 import com.group02.mobile.data.repository.UserProfile
 import com.group02.mobile.utils.LearnedWordMapper
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -86,6 +88,8 @@ data class UserAchievementRecord(
     val id: String,
     val title: String,
     val hint: String,
+    val category: String = "",
+    val tier: String = "",
     val unlocked: Boolean,
     val unlockedAt: Long? = null,
     val progress: Int = 0,
@@ -108,7 +112,74 @@ object NihonlishBackendClient {
     const val BASE_URL = "https://nihonlish-backend.onrender.com/api"
     const val MASTERED_NEXT_REVIEW_TIME = 4102444800000L // 2100-01-01T00:00:00Z
 
+    private const val LIST_CACHE_TTL_MS = 5 * 60_000L
+    private const val SHORT_CACHE_TTL_MS = 2 * 60_000L
+
     private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
+
+    @Volatile
+    private var cachedUid: String? = null
+    @Volatile
+    private var achievementsDirty: Boolean = true
+
+    private val learnedWordsMutex = Mutex()
+    private var cachedLearnedWords: List<SrsData>? = null
+    private var learnedWordsAt: Long = 0L
+
+    private val learnedKanjiMutex = Mutex()
+    private var cachedLearnedKanji: Map<String, KanjiSrsState>? = null
+    private var learnedKanjiAt: Long = 0L
+
+    private val curriculumMutex = Mutex()
+    private var cachedCurriculum: CurriculumProgressState? = null
+    private var curriculumAt: Long = 0L
+
+    private val progressMutex = Mutex()
+    private var cachedUserProgress: UserProgress? = null
+    private var hasCachedProgress: Boolean = false
+    private var progressAt: Long = 0L
+
+    private val profileDetailsMutex = Mutex()
+    private var cachedProfileDetails: UserProfile? = null
+    private var hasCachedProfileDetails: Boolean = false
+    private var profileDetailsAt: Long = 0L
+
+    private val profileOverviewMutex = Mutex()
+    private var cachedProfileOverview: ProfileGameOverview? = null
+    private var profileOverviewAt: Long = 0L
+
+    private val achievementsMutex = Mutex()
+    private var cachedAchievements: AchievementsSyncResponse? = null
+    private var achievementsAt: Long = 0L
+
+    fun clearSessionCache() {
+        cachedUid = null
+        achievementsDirty = true
+        cachedLearnedWords = null
+        learnedWordsAt = 0L
+        cachedLearnedKanji = null
+        learnedKanjiAt = 0L
+        cachedCurriculum = null
+        curriculumAt = 0L
+        cachedUserProgress = null
+        hasCachedProgress = false
+        progressAt = 0L
+        cachedProfileDetails = null
+        hasCachedProfileDetails = false
+        profileDetailsAt = 0L
+        cachedProfileOverview = null
+        profileOverviewAt = 0L
+        cachedAchievements = null
+        achievementsAt = 0L
+    }
+
+    private fun ensureCacheUser() {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
+        if (uid != cachedUid) {
+            clearSessionCache()
+            cachedUid = uid
+        }
+    }
 
     private val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
@@ -219,33 +290,43 @@ object NihonlishBackendClient {
     // Profile & Account
     // ===============================================================
 
-    suspend fun getProfileOverview(): ProfileGameOverview {
-        val json = executeJson("GET", listOf("profile", "me"))
-        val gold = json.optInt("gold", 0)
-        val totalPoints = json.optInt("totalPoints", 0)
-        val statsObj = json.optJSONObject("stats")
-        val statsMap = linkedMapOf<String, GameStatSummary>()
-        if (statsObj != null) {
-            val keys = statsObj.keys()
-            while (keys.hasNext()) {
-                val gameId = keys.next()
-                val item = statsObj.optJSONObject(gameId) ?: continue
-                statsMap[gameId] = GameStatSummary(
-                    gameId = gameId,
-                    highScore = item.optInt("highScore", 0),
-                    gamesPlayed = item.optInt("gamesPlayed", 0),
-                    maxCombo = item.optInt("maxCombo", 0),
-                    totalCorrect = item.optInt("totalCorrect", 0),
-                    totalGoldEarned = item.optInt("totalGoldEarned", 0)
-                )
+    suspend fun getProfileOverview(forceRefresh: Boolean = false): ProfileGameOverview =
+        profileOverviewMutex.withLock {
+            ensureCacheUser()
+            val now = System.currentTimeMillis()
+            val cached = cachedProfileOverview
+            if (!forceRefresh && cached != null && (now - profileOverviewAt) < SHORT_CACHE_TTL_MS) {
+                return@withLock cached
             }
+            val json = executeJson("GET", listOf("profile", "me"))
+            val gold = json.optInt("gold", 0)
+            val totalPoints = json.optInt("totalPoints", 0)
+            val statsObj = json.optJSONObject("stats")
+            val statsMap = linkedMapOf<String, GameStatSummary>()
+            if (statsObj != null) {
+                val keys = statsObj.keys()
+                while (keys.hasNext()) {
+                    val gameId = keys.next()
+                    val item = statsObj.optJSONObject(gameId) ?: continue
+                    statsMap[gameId] = GameStatSummary(
+                        gameId = gameId,
+                        highScore = item.optInt("highScore", 0),
+                        gamesPlayed = item.optInt("gamesPlayed", 0),
+                        maxCombo = item.optInt("maxCombo", 0),
+                        totalCorrect = item.optInt("totalCorrect", 0),
+                        totalGoldEarned = item.optInt("totalGoldEarned", 0)
+                    )
+                }
+            }
+            val fresh = ProfileGameOverview(
+                gold = gold,
+                totalPoints = totalPoints,
+                stats = statsMap
+            )
+            cachedProfileOverview = fresh
+            profileOverviewAt = System.currentTimeMillis()
+            fresh
         }
-        return ProfileGameOverview(
-            gold = gold,
-            totalPoints = totalPoints,
-            stats = statsMap
-        )
-    }
 
     private fun parseAchievementsResponse(json: JSONObject): AchievementsSyncResponse {
         val newlyArr = json.optJSONArray("newlyUnlockedIds") ?: JSONArray()
@@ -264,6 +345,8 @@ object NihonlishBackendClient {
                         id = obj.optString("id"),
                         title = obj.optString("title"),
                         hint = obj.optString("hint"),
+                        category = obj.optString("category", ""),
+                        tier = obj.optString("tier", ""),
                         unlocked = obj.optBoolean("unlocked", false),
                         unlockedAt = if (!obj.isNull("unlockedAt")) obj.optLong("unlockedAt") else null,
                         progress = obj.optInt("progress", 0),
@@ -280,15 +363,47 @@ object NihonlishBackendClient {
         )
     }
 
-    suspend fun getAchievements(): AchievementsSyncResponse {
-        val json = executeJson("GET", listOf("profile", "achievements"))
-        return parseAchievementsResponse(json)
-    }
+    suspend fun getAchievements(): AchievementsSyncResponse =
+        achievementsMutex.withLock {
+            ensureCacheUser()
+            val json = executeJson("GET", listOf("profile", "achievements"))
+            val parsed = parseAchievementsResponse(json)
+            cachedAchievements = parsed
+            achievementsAt = System.currentTimeMillis()
+            parsed
+        }
 
-    suspend fun syncAchievements(): AchievementsSyncResponse {
-        val json = executeJson("POST", listOf("profile", "achievements", "sync"), body = JSONObject())
-        return parseAchievementsResponse(json)
-    }
+    suspend fun syncAchievements(): AchievementsSyncResponse =
+        achievementsMutex.withLock {
+            ensureCacheUser()
+            val json = executeJson("POST", listOf("profile", "achievements", "sync"), body = JSONObject())
+            val parsed = parseAchievementsResponse(json)
+            cachedAchievements = parsed
+            achievementsDirty = false
+            achievementsAt = System.currentTimeMillis()
+            parsed
+        }
+
+    suspend fun getAchievementsSmart(forceSync: Boolean = false): AchievementsSyncResponse =
+        achievementsMutex.withLock {
+            ensureCacheUser()
+            val now = System.currentTimeMillis()
+            val cached = cachedAchievements
+            if (!forceSync && !achievementsDirty && cached != null && (now - achievementsAt) < LIST_CACHE_TTL_MS) {
+                return@withLock cached
+            }
+            val parsed = if (forceSync || achievementsDirty) {
+                val json = executeJson("POST", listOf("profile", "achievements", "sync"), body = JSONObject())
+                achievementsDirty = false
+                parseAchievementsResponse(json)
+            } else {
+                val json = executeJson("GET", listOf("profile", "achievements"))
+                parseAchievementsResponse(json)
+            }
+            cachedAchievements = parsed
+            achievementsAt = System.currentTimeMillis()
+            parsed
+        }
 
     suspend fun getAccount(): UserAccount? {
         val json = executeJson("GET", listOf("profile", "account"))
@@ -311,6 +426,7 @@ object NihonlishBackendClient {
             put("profileCompleted", account.profileCompleted)
         }
         val json = executeJson("PUT", listOf("profile", "account"), body = payload)
+        achievementsDirty = true
         val obj = json.optJSONObject("account") ?: return account
         return UserAccount(
             uid = obj.optString("uid", account.uid),
@@ -322,12 +438,24 @@ object NihonlishBackendClient {
         )
     }
 
-    suspend fun getProfileDetails(): UserProfile? {
-        val json = executeJson("GET", listOf("profile", "details"))
-        if (!json.optBoolean("exists", false)) return null
-        val obj = json.optJSONObject("profile") ?: return null
-        return parseProfileJson(obj)
-    }
+    suspend fun getProfileDetails(forceRefresh: Boolean = false): UserProfile? =
+        profileDetailsMutex.withLock {
+            ensureCacheUser()
+            val now = System.currentTimeMillis()
+            if (!forceRefresh && hasCachedProfileDetails && (now - profileDetailsAt) < LIST_CACHE_TTL_MS) {
+                return@withLock cachedProfileDetails
+            }
+            val json = executeJson("GET", listOf("profile", "details"))
+            val parsed = if (!json.optBoolean("exists", false)) {
+                null
+            } else {
+                json.optJSONObject("profile")?.let(::parseProfileJson)
+            }
+            cachedProfileDetails = parsed
+            hasCachedProfileDetails = true
+            profileDetailsAt = System.currentTimeMillis()
+            parsed
+        }
 
     suspend fun upsertProfileDetails(profile: UserProfile): UserProfile {
         val payload = JSONObject().apply {
@@ -342,16 +470,34 @@ object NihonlishBackendClient {
             put("lastLevelChange", profile.lastLevelChange.coerceAtLeast(0L))
         }
         val json = executeJson("PUT", listOf("profile", "details"), body = payload)
+        val obj = json.optJSONObject("profile")
+        val saved = if (obj != null) parseProfileJson(obj) else profile
+        profileDetailsMutex.withLock {
+            ensureCacheUser()
+            cachedProfileDetails = saved
+            hasCachedProfileDetails = true
+            profileDetailsAt = System.currentTimeMillis()
+        }
+        achievementsDirty = true
         StudySyncBus.emit(StudySyncEvent.PROFILE)
-        val obj = json.optJSONObject("profile") ?: return profile
-        return parseProfileJson(obj)
+        return saved
     }
 
     suspend fun updateAvatar(avatarUrl: String): String {
         val payload = JSONObject().put("avatarUrl", avatarUrl)
         val json = executeJson("PATCH", listOf("profile", "avatar"), body = payload)
+        val resolved = json.optString("avatarUrl", avatarUrl)
+        profileDetailsMutex.withLock {
+            ensureCacheUser()
+            cachedProfileDetails?.let {
+                cachedProfileDetails = it.copy(avatarUrl = resolved)
+                hasCachedProfileDetails = true
+                profileDetailsAt = System.currentTimeMillis()
+            }
+        }
+        achievementsDirty = true
         StudySyncBus.emit(StudySyncEvent.PROFILE)
-        return json.optString("avatarUrl", avatarUrl)
+        return resolved
     }
 
     private fun parseProfileJson(obj: JSONObject): UserProfile = UserProfile(
@@ -371,33 +517,43 @@ object NihonlishBackendClient {
     // Curriculum
     // ===============================================================
 
-    suspend fun getCurriculumProgress(): CurriculumProgressState {
-        val json = executeJson("GET", listOf("study", "curriculum"))
-        val lessonArr = json.optJSONArray("completedLessonIds") ?: JSONArray()
-        val unitArr = json.optJSONArray("completedUnitIds") ?: JSONArray()
-        val starsObj = json.optJSONObject("lessonStars")
-        val lessons = buildSet {
-            for (i in 0 until lessonArr.length()) {
-                lessonArr.optString(i).takeIf(String::isNotBlank)?.let(::add)
+    suspend fun getCurriculumProgress(forceRefresh: Boolean = false): CurriculumProgressState =
+        curriculumMutex.withLock {
+            ensureCacheUser()
+            val now = System.currentTimeMillis()
+            val cached = cachedCurriculum
+            if (!forceRefresh && cached != null && (now - curriculumAt) < LIST_CACHE_TTL_MS) {
+                return@withLock cached
             }
-        }
-        val units = buildSet {
-            for (i in 0 until unitArr.length()) {
-                unitArr.optString(i).takeIf(String::isNotBlank)?.let(::add)
-            }
-        }
-        val stars = buildMap {
-            if (starsObj != null) {
-                val keys = starsObj.keys()
-                while (keys.hasNext()) {
-                    val id = keys.next()
-                    val v = starsObj.optInt(id, 1).coerceIn(1, 3)
-                    put(id, v)
+            val json = executeJson("GET", listOf("study", "curriculum"))
+            val lessonArr = json.optJSONArray("completedLessonIds") ?: JSONArray()
+            val unitArr = json.optJSONArray("completedUnitIds") ?: JSONArray()
+            val starsObj = json.optJSONObject("lessonStars")
+            val lessons = buildSet {
+                for (i in 0 until lessonArr.length()) {
+                    lessonArr.optString(i).takeIf(String::isNotBlank)?.let(::add)
                 }
             }
+            val units = buildSet {
+                for (i in 0 until unitArr.length()) {
+                    unitArr.optString(i).takeIf(String::isNotBlank)?.let(::add)
+                }
+            }
+            val stars = buildMap {
+                if (starsObj != null) {
+                    val keys = starsObj.keys()
+                    while (keys.hasNext()) {
+                        val id = keys.next()
+                        val v = starsObj.optInt(id, 1).coerceIn(1, 3)
+                        put(id, v)
+                    }
+                }
+            }
+            val fresh = CurriculumProgressState(lessons, units, stars)
+            cachedCurriculum = fresh
+            curriculumAt = System.currentTimeMillis()
+            fresh
         }
-        return CurriculumProgressState(lessons, units, stars)
-    }
 
     suspend fun completeLesson(
         lessonId: String,
@@ -422,30 +578,93 @@ object NihonlishBackendClient {
             }
         }
         val json = executeJson("POST", listOf("study", "lessons", lessonId, "complete"), body = payload)
-        return CompleteLessonResult(
+        val result = CompleteLessonResult(
             lessonId = json.optString("lessonId", lessonId),
             wordsAdded = json.optInt("wordsAdded", words.size),
             kanjiAdded = json.optInt("kanjiAdded", kanji.size),
             goldEarned = json.optInt("goldEarned", 0),
             stars = json.optInt("stars", stars).coerceIn(1, 3)
         )
+        curriculumMutex.withLock {
+            ensureCacheUser()
+            cachedCurriculum?.let { prev ->
+                val prevStars = prev.lessonStars[result.lessonId] ?: 0
+                val bestStars = maxOf(prevStars, result.stars)
+                cachedCurriculum = prev.copy(
+                    completedLessonIds = prev.completedLessonIds + result.lessonId,
+                    lessonStars = prev.lessonStars + (result.lessonId to bestStars)
+                )
+                curriculumAt = System.currentTimeMillis()
+            }
+        }
+        if (result.goldEarned > 0) {
+            profileOverviewMutex.withLock {
+                ensureCacheUser()
+                cachedProfileOverview?.let { prev ->
+                    cachedProfileOverview = prev.copy(gold = prev.gold + result.goldEarned)
+                    profileOverviewAt = System.currentTimeMillis()
+                }
+            }
+        }
+        if (words.isNotEmpty()) {
+            learnedWordsMutex.withLock {
+                ensureCacheUser()
+                cachedLearnedWords?.let { prev ->
+                    val merged = LinkedHashMap<String, SrsData>(prev.size + words.size)
+                    prev.forEach { merged[it.wordId] = it }
+                    words.forEach { w ->
+                        val item = LearnedWordMapper.srsFromJson(w)
+                        if (item.wordId.isNotBlank()) merged[item.wordId] = item
+                    }
+                    cachedLearnedWords = merged.values.toList()
+                    learnedWordsAt = System.currentTimeMillis()
+                }
+            }
+        }
+        if (kanji.isNotEmpty()) {
+            learnedKanjiMutex.withLock {
+                ensureCacheUser()
+                cachedLearnedKanji?.let { prev ->
+                    val merged = LinkedHashMap(prev)
+                    kanji.forEach { k ->
+                        val item = parseKanjiSrsJson(k)
+                        if (item.kanji.isNotBlank()) merged[item.kanji] = item
+                    }
+                    cachedLearnedKanji = merged
+                    learnedKanjiAt = System.currentTimeMillis()
+                }
+            }
+        }
+        if (activityCount > 0) {
+            progressAt = 0L
+        }
+        achievementsDirty = true
+        return result
     }
 
     suspend fun submitUnitTestResult(
         unitId: String,
         level: String,
         score: Int,
-        total: Int
+        total: Int,
+        bossRemainingHpPct: Int? = null,
+        playerRemainingHp: Int? = null
     ): UnitTestResultResponse {
         val payload = JSONObject().apply {
             put("level", level)
             put("score", score)
             put("total", total)
+            if (bossRemainingHpPct != null) {
+                put("bossRemainingHpPct", bossRemainingHpPct.coerceIn(0, 100))
+            }
+            if (playerRemainingHp != null) {
+                put("playerRemainingHp", playerRemainingHp.coerceIn(0, 200))
+            }
             put("dateKey", todayDateKey())
         }
         val json = executeJson("POST", listOf("study", "units", unitId, "test-result"), body = payload)
         val weekArr = parseWeekDaysActive(json, emptyList(), json.optInt("newStreak", 0))
-        return UnitTestResultResponse(
+        val response = UnitTestResultResponse(
             unitId = json.optString("unitId", unitId),
             passed = json.optBoolean("passed", false),
             bestScore = json.optInt("bestScore", score),
@@ -457,22 +676,54 @@ object NihonlishBackendClient {
             newStreak = json.optInt("newStreak", 0),
             weekDaysActive = weekArr
         )
+        if (response.passed) {
+            curriculumMutex.withLock {
+                ensureCacheUser()
+                cachedCurriculum?.let { prev ->
+                    cachedCurriculum = prev.copy(
+                        completedUnitIds = prev.completedUnitIds + response.unitId
+                    )
+                    curriculumAt = System.currentTimeMillis()
+                }
+            }
+            if (response.goldEarned > 0) {
+                profileOverviewMutex.withLock {
+                    ensureCacheUser()
+                    cachedProfileOverview?.let { prev ->
+                        cachedProfileOverview = prev.copy(gold = prev.gold + response.goldEarned)
+                        profileOverviewAt = System.currentTimeMillis()
+                    }
+                }
+            }
+        }
+        progressAt = 0L
+        achievementsDirty = true
+        return response
     }
 
     // ===============================================================
     // Learned Words
     // ===============================================================
 
-    suspend fun getLearnedWords(): List<SrsData> {
-        val json = executeJson("GET", listOf("study", "learned-words"))
-        val arr = json.optJSONArray("items") ?: JSONArray()
-        val out = ArrayList<SrsData>(arr.length())
-        for (i in 0 until arr.length()) {
-            val obj = arr.optJSONObject(i) ?: continue
-            out.add(LearnedWordMapper.srsFromJson(obj))
+    suspend fun getLearnedWords(forceRefresh: Boolean = false): List<SrsData> =
+        learnedWordsMutex.withLock {
+            ensureCacheUser()
+            val now = System.currentTimeMillis()
+            val cached = cachedLearnedWords
+            if (!forceRefresh && cached != null && (now - learnedWordsAt) < LIST_CACHE_TTL_MS) {
+                return@withLock cached
+            }
+            val json = executeJson("GET", listOf("study", "learned-words"))
+            val arr = json.optJSONArray("items") ?: JSONArray()
+            val out = ArrayList<SrsData>(arr.length())
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                out.add(LearnedWordMapper.srsFromJson(obj))
+            }
+            cachedLearnedWords = out
+            learnedWordsAt = System.currentTimeMillis()
+            out
         }
-        return out
-    }
 
     suspend fun upsertLearnedWord(
         wordId: String,
@@ -483,33 +734,65 @@ object NihonlishBackendClient {
         }
         val json = executeJson("PUT", listOf("study", "learned-words", wordId), body = body)
         val obj = json.optJSONObject("item")
-        return if (obj != null) {
+        val saved = if (obj != null) {
             LearnedWordMapper.srsFromJson(obj)
         } else {
             SrsData(wordId = wordId)
         }
+        val normalized = if (saved.wordId.isBlank()) saved.copy(wordId = wordId) else saved
+        learnedWordsMutex.withLock {
+            ensureCacheUser()
+            cachedLearnedWords?.let { prev ->
+                cachedLearnedWords = prev.filterNot {
+                    it.wordId == wordId || it.wordId == normalized.wordId
+                } + normalized
+                learnedWordsAt = System.currentTimeMillis()
+            }
+        }
+        if (body.optBoolean("recordActivity", false)) {
+            progressAt = 0L
+        }
+        achievementsDirty = true
+        return normalized
     }
 
     suspend fun deleteLearnedWord(wordId: String) {
         executeJson("DELETE", listOf("study", "learned-words", wordId))
+        learnedWordsMutex.withLock {
+            ensureCacheUser()
+            cachedLearnedWords?.let { prev ->
+                cachedLearnedWords = prev.filterNot { it.wordId == wordId }
+                learnedWordsAt = System.currentTimeMillis()
+            }
+        }
+        achievementsDirty = true
     }
 
     // ===============================================================
     // Learned Kanji
     // ===============================================================
 
-    suspend fun getLearnedKanji(): Map<String, KanjiSrsState> {
-        val json = executeJson("GET", listOf("study", "learned-kanji"))
-        val arr = json.optJSONArray("items") ?: JSONArray()
-        val map = LinkedHashMap<String, KanjiSrsState>(arr.length())
-        for (i in 0 until arr.length()) {
-            val obj = arr.optJSONObject(i) ?: continue
-            val kanji = obj.optString("kanji").trim()
-            if (kanji.isEmpty()) continue
-            map[kanji] = parseKanjiSrsJson(obj)
+    suspend fun getLearnedKanji(forceRefresh: Boolean = false): Map<String, KanjiSrsState> =
+        learnedKanjiMutex.withLock {
+            ensureCacheUser()
+            val now = System.currentTimeMillis()
+            val cached = cachedLearnedKanji
+            if (!forceRefresh && cached != null && (now - learnedKanjiAt) < LIST_CACHE_TTL_MS) {
+                return@withLock cached
+            }
+            val json = executeJson("GET", listOf("study", "learned-kanji"))
+            val arr = json.optJSONArray("items") ?: JSONArray()
+            val map = LinkedHashMap<String, KanjiSrsState>(arr.length())
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val kanji = obj.optString("kanji").trim()
+                if (kanji.isEmpty()) continue
+                map[kanji] = parseKanjiSrsJson(obj)
+            }
+            cachedLearnedKanji = map
+            learnedKanjiAt = System.currentTimeMillis()
+            map
         }
-        return map
-    }
 
     suspend fun upsertLearnedKanji(
         kanji: String,
@@ -520,11 +803,33 @@ object NihonlishBackendClient {
         }
         val json = executeJson("PUT", listOf("study", "learned-kanji", kanji), body = body)
         val obj = json.optJSONObject("item")
-        return if (obj != null) parseKanjiSrsJson(obj) else KanjiSrsState(kanji = kanji)
+        val saved = if (obj != null) parseKanjiSrsJson(obj) else KanjiSrsState(kanji = kanji)
+        val key = saved.kanji.ifBlank { kanji }
+        val normalized = saved.copy(kanji = key)
+        learnedKanjiMutex.withLock {
+            ensureCacheUser()
+            cachedLearnedKanji?.let { prev ->
+                cachedLearnedKanji = prev + (key to normalized)
+                learnedKanjiAt = System.currentTimeMillis()
+            }
+        }
+        if (body.optBoolean("recordActivity", false)) {
+            progressAt = 0L
+        }
+        achievementsDirty = true
+        return normalized
     }
 
     suspend fun deleteLearnedKanji(kanji: String) {
         executeJson("DELETE", listOf("study", "learned-kanji", kanji))
+        learnedKanjiMutex.withLock {
+            ensureCacheUser()
+            cachedLearnedKanji?.let { prev ->
+                cachedLearnedKanji = prev - kanji
+                learnedKanjiAt = System.currentTimeMillis()
+            }
+        }
+        achievementsDirty = true
     }
 
     private fun parseKanjiSrsJson(obj: JSONObject): KanjiSrsState = KanjiSrsState(
@@ -581,15 +886,26 @@ object NihonlishBackendClient {
     // User Progress
     // ===============================================================
 
-    suspend fun getUserProgress(): UserProgress? {
-        val json = executeJson("GET", listOf("study", "progress"))
-        val exists = json.optBoolean("exists", false)
-        val obj = json.optJSONObject("progress") ?: return null
-        if (!exists && obj.optJSONObject("activityLog")?.length() == 0 && obj.optInt("totalReviews", 0) == 0) {
-            return null
+    suspend fun getUserProgress(forceRefresh: Boolean = false): UserProgress? =
+        progressMutex.withLock {
+            ensureCacheUser()
+            val now = System.currentTimeMillis()
+            if (!forceRefresh && hasCachedProgress && (now - progressAt) < SHORT_CACHE_TTL_MS) {
+                return@withLock cachedUserProgress
+            }
+            val json = executeJson("GET", listOf("study", "progress"))
+            val exists = json.optBoolean("exists", false)
+            val obj = json.optJSONObject("progress")
+            val parsed = if (obj == null || (!exists && obj.optJSONObject("activityLog")?.length() == 0 && obj.optInt("totalReviews", 0) == 0)) {
+                null
+            } else {
+                parseProgressJson(obj)
+            }
+            cachedUserProgress = parsed
+            hasCachedProgress = true
+            progressAt = System.currentTimeMillis()
+            parsed
         }
-        return parseProgressJson(obj)
-    }
 
     suspend fun recordActivity(
         isReview: Boolean,
@@ -620,6 +936,13 @@ object NihonlishBackendClient {
             (newStreak - 1).coerceAtLeast(0)
         }
         val weekDaysActive = parseWeekDaysActive(json, progress.streakDates, newStreak)
+        progressMutex.withLock {
+            ensureCacheUser()
+            cachedUserProgress = progress
+            hasCachedProgress = true
+            progressAt = System.currentTimeMillis()
+        }
+        achievementsDirty = true
         return RecordActivityResult(
             progress = progress,
             streakUpdated = streakUpdated,
@@ -635,7 +958,14 @@ object NihonlishBackendClient {
         }
         val json = executeJson("POST", listOf("study", "progress", "reconstruct"), body = payload)
         val obj = json.optJSONObject("progress")
-        return if (obj != null) parseProgressJson(obj) else UserProgress()
+        val progress = if (obj != null) parseProgressJson(obj) else UserProgress()
+        progressMutex.withLock {
+            ensureCacheUser()
+            cachedUserProgress = progress
+            hasCachedProgress = true
+            progressAt = System.currentTimeMillis()
+        }
+        return progress
     }
 
     private fun parseWeekDaysActive(

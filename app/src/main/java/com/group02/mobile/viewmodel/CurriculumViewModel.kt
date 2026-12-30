@@ -15,6 +15,7 @@ import com.group02.mobile.data.remote.StudySyncBus
 import com.group02.mobile.data.remote.StudySyncEvent
 import com.group02.mobile.data.repository.ContentRepository
 import com.group02.mobile.data.repository.DashboardRepository
+import com.group02.mobile.utils.LearnedWordMapper
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -147,6 +148,10 @@ class CurriculumViewModel(application: Application) : AndroidViewModel(applicati
         _lastBossFirstClear.value = false
     }
 
+    fun clearLessonRewardGold() {
+        _lastLessonRewardGold.value = 0
+    }
+
     fun isUnitUnlocked(unit: CurriculumUnit): Boolean {
         if (unit.unitOrder <= 1) return true
         val prevUnit = _units.value.firstOrNull { it.unitOrder == unit.unitOrder - 1 } ?: return true
@@ -172,10 +177,20 @@ class CurriculumViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    fun submitUnitTestResult(unitId: String, score: Int, total: Int) {
+    fun submitUnitTestResult(
+        unitId: String,
+        score: Int,
+        total: Int,
+        bossRemainingHpPct: Int? = null,
+        playerRemainingHp: Int? = null
+    ) {
         if (total <= 0) return
         val userId = auth.currentUser?.uid
-        val passedLocally = score * 100 >= total * 70
+        val passedLocally = if (bossRemainingHpPct != null) {
+            (playerRemainingHp ?: 1) > 0 && bossRemainingHpPct <= 30 && score * 100 >= total * 50
+        } else {
+            score * 100 >= total * 70
+        }
         _lastBossRewardGold.value = 0
         _lastBossFirstClear.value = false
         if (passedLocally) {
@@ -189,7 +204,9 @@ class CurriculumViewModel(application: Application) : AndroidViewModel(applicati
                     unitId = unitId,
                     level = unitLevel,
                     score = score,
-                    total = total
+                    total = total,
+                    bossRemainingHpPct = bossRemainingHpPct,
+                    playerRemainingHp = playerRemainingHp
                 )
                 if (result.passed) {
                     _completedUnitIds.value = _completedUnitIds.value + unitId
@@ -225,6 +242,7 @@ class CurriculumViewModel(application: Application) : AndroidViewModel(applicati
             _isLessonLoading.value = true
             _currentLessonContent.value = null
             _completionMessage.value = null
+            _lastLessonRewardGold.value = 0
             try {
                 _currentLessonContent.value = contentRepository.getLessonContent(lessonId)
             } catch (e: Exception) {
@@ -267,6 +285,89 @@ class CurriculumViewModel(application: Application) : AndroidViewModel(applicati
         return cal.timeInMillis
     }
 
+    fun saveLessonSectionLearned(
+        content: LessonContent,
+        section: String,
+        onSaved: (Int) -> Unit = {}
+    ) {
+        if (auth.currentUser == null) return
+        if (section != "word" && section != "kanji") return
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            val nextReview = nextReviewTimeAt6AM(1)
+            when (section) {
+                "word" -> {
+                    val existing = runCatching { NihonlishBackendClient.getLearnedWords() }
+                        .getOrDefault(emptyList())
+                    val toSave = content.words.filter { w ->
+                        w.id.isNotBlank() && existing.none {
+                            LearnedWordMapper.isLearnedMatch(w.id, w.kanji, w.kana, it)
+                        }
+                    }
+                    if (toSave.isEmpty()) return@launch
+                    var savedCount = 0
+                    for (word in toSave) {
+                        val payload = JSONObject().apply {
+                            put("level", word.jlpt ?: content.lesson.level)
+                            put("word", word.kanji)
+                            put("hiragana", word.kana)
+                            put("romaji", "")
+                            put("meanings", word.meaningsVi)
+                            put("timestamp", now)
+                            put("repetition", 0)
+                            put("interval", 1)
+                            put("easeFactor", 2.5)
+                            put("nextReviewTime", nextReview)
+                            put("isMastered", false)
+                            put("onlyIfAbsent", true)
+                            put("recordActivity", false)
+                            put("isReview", false)
+                            put("isCorrect", false)
+                        }
+                        if (runCatching { NihonlishBackendClient.upsertLearnedWord(word.id, payload) }.isSuccess) {
+                            savedCount++
+                        }
+                    }
+                    if (savedCount > 0) {
+                        StudySyncBus.emit(StudySyncEvent.LEARNED_WORDS)
+                        onSaved(savedCount)
+                    }
+                }
+
+                "kanji" -> {
+                    val existingMap = runCatching { NihonlishBackendClient.getLearnedKanji() }
+                        .getOrDefault(emptyMap())
+                    val toSave = content.kanji.filter { k ->
+                        k.kanji.isNotBlank() && k.kanji !in existingMap
+                    }
+                    if (toSave.isEmpty()) return@launch
+                    var savedCount = 0
+                    for (k in toSave) {
+                        val payload = JSONObject().apply {
+                            put("level", k.jlpt?.let { "N$it" } ?: content.lesson.level)
+                            put("timestamp", now)
+                            put("repetition", 0)
+                            put("interval", 1)
+                            put("easeFactor", 2.5)
+                            put("nextReviewTime", nextReview)
+                            put("isMastered", false)
+                            put("recordActivity", false)
+                            put("isReview", false)
+                            put("isCorrect", false)
+                        }
+                        if (runCatching { NihonlishBackendClient.upsertLearnedKanji(k.kanji, payload) }.isSuccess) {
+                            savedCount++
+                        }
+                    }
+                    if (savedCount > 0) {
+                        StudySyncBus.emit(StudySyncEvent.LEARNED_KANJI)
+                        onSaved(savedCount)
+                    }
+                }
+            }
+        }
+    }
+
     fun completeLesson(content: LessonContent, markItemsLearned: Boolean = true, stars: Int = 1) {
         if (auth.currentUser == null) {
             _completionMessage.value = "Bạn cần đăng nhập để lưu tiến độ bài học."
@@ -280,8 +381,15 @@ class CurriculumViewModel(application: Application) : AndroidViewModel(applicati
                 val now = System.currentTimeMillis()
                 val nextReview = nextReviewTimeAt6AM(1)
 
+                val existingWords = if (markItemsLearned && content.words.isNotEmpty()) {
+                    runCatching { NihonlishBackendClient.getLearnedWords() }.getOrDefault(emptyList())
+                } else {
+                    emptyList()
+                }
                 val wordPayloads = if (markItemsLearned) {
-                    content.words.map { word ->
+                    content.words.filter { word ->
+                        existingWords.none { LearnedWordMapper.isLearnedMatch(word.id, word.kanji, word.kana, it) }
+                    }.map { word ->
                         JSONObject().apply {
                             put("wordId", word.id)
                             put("level", word.jlpt ?: content.lesson.level)
@@ -301,8 +409,13 @@ class CurriculumViewModel(application: Application) : AndroidViewModel(applicati
                     emptyList()
                 }
 
+                val existingKanji = if (markItemsLearned && content.kanji.isNotEmpty()) {
+                    runCatching { NihonlishBackendClient.getLearnedKanji() }.getOrDefault(emptyMap())
+                } else {
+                    emptyMap()
+                }
                 val kanjiPayloads = if (markItemsLearned) {
-                    content.kanji.map { k ->
+                    content.kanji.filter { k -> k.kanji !in existingKanji }.map { k ->
                         JSONObject().apply {
                             put("kanji", k.kanji)
                             put("level", k.jlpt?.let { "N$it" } ?: content.lesson.level)
@@ -321,7 +434,7 @@ class CurriculumViewModel(application: Application) : AndroidViewModel(applicati
                 val count = if (content.kana.isNotEmpty()) {
                     content.kana.size.coerceAtMost(15)
                 } else {
-                    content.words.size + content.kanji.size
+                    wordPayloads.size + kanjiPayloads.size
                 }
 
                 val result = NihonlishBackendClient.completeLesson(
@@ -358,10 +471,10 @@ class CurriculumViewModel(application: Application) : AndroidViewModel(applicati
                 _completionMessage.value = when {
                     content.kana.isNotEmpty() ->
                         "Đã hoàn thành bài bảng chữ cái (${content.kana.size} ký tự)$rewardSuffix"
-                    markItemsLearned ->
-                        "Đã hoàn thành bài học! Đã thêm ${content.words.size} từ và ${content.kanji.size} Kanji vào lịch ôn tập$rewardSuffix"
+                    markItemsLearned && (wordPayloads.isNotEmpty() || kanjiPayloads.isNotEmpty()) ->
+                        "Đã hoàn thành bài học! Đã thêm ${wordPayloads.size} từ và ${kanjiPayloads.size} Kanji mới vào lịch ôn tập$rewardSuffix"
                     else ->
-                        "Đã đánh dấu hoàn thành bài học$rewardSuffix"
+                        "Đã hoàn thành bài học!$rewardSuffix"
                 }
             } catch (e: Exception) {
                 _completionMessage.value = "Không thể lưu tiến độ: ${e.message}"

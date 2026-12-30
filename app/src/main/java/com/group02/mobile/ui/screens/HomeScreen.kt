@@ -62,7 +62,6 @@ fun HomeScreen(
     totalLessonsCount: Int = 79,
     onNavigateToCurriculum: () -> Unit = {}
 ) {
-    val reviewViewModel: com.group02.mobile.viewmodel.ReviewViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
     val dashboardViewModel: com.group02.mobile.viewmodel.DashboardViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
     val wordsToReview by reviewViewModel.wordsToReview.collectAsState()
     val newWordsToday by reviewViewModel.newWordsToday.collectAsState()
@@ -77,12 +76,13 @@ fun HomeScreen(
     val userProfile = uiState.userProfile
     var menuExpanded by remember { mutableStateOf(false) }
 
-    // Fetch user profile when entering home
+    // Fetch user profile when entering home (avoid refetching when already loaded)
     LaunchedEffect(Unit) {
-        viewModel.fetchUserProfile()
+        if (userAccount == null || userProfile == null) {
+            viewModel.fetchUserProfile()
+        }
         reviewViewModel.startLearnedWordsSync()
         reviewViewModel.fetchDailyPlan()
-        reviewViewModel.fetchDailyNewWords()
         dashboardViewModel.loadStats()
     }
 

@@ -21,7 +21,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogProperties
 import com.group02.mobile.data.model.content.CurriculumExercise
+import com.group02.mobile.data.repository.ExerciseDraft
+import com.group02.mobile.data.repository.ExerciseDraftStore
 import com.group02.mobile.data.repository.ExerciseSampler
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.SoundEffectManager
@@ -34,17 +37,25 @@ fun CurriculumExerciseDialog(
     exercises: List<CurriculumExercise>,
     onDismiss: () -> Unit,
     onComplete: (score: Int, total: Int) -> Unit = { _, _ -> },
-    onRetryNewSet: (() -> List<CurriculumExercise>)? = null
+    onRetryNewSet: (() -> List<CurriculumExercise>)? = null,
+    sessionKey: String? = null,
+    initialIndex: Int = 0,
+    initialScore: Int = 0,
+    initialMistakes: List<CurriculumExercise> = emptyList(),
+    initialRetryMode: Boolean = false
 ) {
     val context = LocalContext.current
-    var activeList by remember(exercises) { mutableStateOf(exercises) }
-    var isRetryMode by remember(exercises) { mutableStateOf(false) }
-    var idx by remember(activeList) { mutableIntStateOf(0) }
-    var score by remember(activeList) { mutableIntStateOf(0) }
+    var activeList by remember(exercises, sessionKey) { mutableStateOf(exercises) }
+    var isRetryMode by remember(exercises, sessionKey) { mutableStateOf(initialRetryMode) }
+    var idx by remember(exercises, sessionKey) { mutableIntStateOf(initialIndex.coerceIn(0, exercises.size)) }
+    var score by remember(exercises, sessionKey) { mutableIntStateOf(initialScore.coerceAtLeast(0)) }
     var selected by remember(activeList, idx) { mutableStateOf<String?>(null) }
     var lastAnswerOk by remember(activeList, idx) { mutableStateOf<Boolean?>(null) }
-    val mistakes = remember(activeList) { mutableStateListOf<CurriculumExercise>() }
-    var reportedRun by remember(activeList) { mutableStateOf(false) }
+    val mistakes = remember(exercises, sessionKey) {
+        mutableStateListOf<CurriculumExercise>().apply { addAll(initialMistakes) }
+    }
+    var reportedRun by remember(exercises, sessionKey) { mutableStateOf(false) }
+    var showExitConfirm by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         TtsManager.init(context)
@@ -52,12 +63,61 @@ fun CurriculumExerciseDialog(
     }
 
     val isFinished = idx >= activeList.size
+
+    fun saveProgressNow() {
+        val key = sessionKey?.takeIf { it.isNotBlank() } ?: return
+        if (activeList.isEmpty()) return
+        if (isFinished) {
+            ExerciseDraftStore.clear(context, key)
+            return
+        }
+        val resumeIdx = if (selected != null) idx + 1 else idx
+        if (resumeIdx in 1 until activeList.size) {
+            ExerciseDraftStore.save(
+                context,
+                key,
+                ExerciseDraft(
+                    exerciseIds = activeList.map { it.id },
+                    nextIndex = resumeIdx,
+                    score = score,
+                    mistakeIds = mistakes.map { it.id },
+                    isRetryMode = isRetryMode
+                )
+            )
+        } else if (resumeIdx >= activeList.size) {
+            ExerciseDraftStore.clear(context, key)
+        }
+    }
+
+    fun requestDismiss() {
+        if (!isFinished && (idx > 0 || selected != null)) {
+            if (selected != null && idx == activeList.lastIndex) {
+                idx++
+            } else {
+                saveProgressNow()
+                showExitConfirm = true
+            }
+        } else {
+            onDismiss()
+        }
+    }
+
+    LaunchedEffect(activeList, idx, selected, score, isFinished) {
+        val key = sessionKey?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
+        if (isFinished) {
+            ExerciseDraftStore.clear(context, key)
+        } else if (idx > 0 || selected != null) {
+            saveProgressNow()
+        }
+    }
+
     LaunchedEffect(isFinished) {
         if (isFinished && activeList.isNotEmpty() && !reportedRun) {
             reportedRun = true
+            sessionKey?.takeIf { it.isNotBlank() }?.let { ExerciseDraftStore.clear(context, it) }
             val pct = (score * 100) / activeList.size
             if (pct >= 60) {
-                SoundEffectManager.playCollectSound()
+                SoundEffectManager.playCorrectSound()
             } else {
                 SoundEffectManager.playIncorrectSound()
             }
@@ -66,7 +126,8 @@ fun CurriculumExerciseDialog(
     }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { requestDismiss() },
+        properties = DialogProperties(dismissOnClickOutside = false, dismissOnBackPress = true),
         containerColor = InkDark,
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -162,8 +223,15 @@ fun CurriculumExerciseDialog(
                         Button(
                             onClick = {
                                 val missed = mistakes.toList()
+                                sessionKey?.takeIf { it.isNotBlank() }?.let { ExerciseDraftStore.clear(context, it) }
                                 isRetryMode = true
                                 activeList = missed
+                                idx = 0
+                                score = 0
+                                selected = null
+                                lastAnswerOk = null
+                                mistakes.clear()
+                                reportedRun = false
                             },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(10.dp),
@@ -182,6 +250,7 @@ fun CurriculumExerciseDialog(
                     }
                     OutlinedButton(
                         onClick = {
+                            sessionKey?.takeIf { it.isNotBlank() }?.let { ExerciseDraftStore.clear(context, it) }
                             isRetryMode = false
                             val nextSet = onRetryNewSet?.invoke()?.takeIf { it.isNotEmpty() }
                                 ?: exercises.map { it.copy(options = it.options.shuffled()) }.shuffled()
@@ -425,11 +494,79 @@ fun CurriculumExerciseDialog(
                         fontWeight = FontWeight.Bold
                     )
                 }
+            } else if (!isFinished) {
+                TextButton(onClick = { requestDismiss() }) {
+                    Text(
+                        text = if (idx > 0) "Tạm dừng" else "Đóng",
+                        color = SakuraPink
+                    )
+                }
             } else {
                 TextButton(onClick = onDismiss) {
                     Text("Đóng", color = SakuraPink)
                 }
             }
+        },
+        dismissButton = if (!isFinished && selected != null) {
+            {
+                TextButton(onClick = { requestDismiss() }) {
+                    Text("Tạm dừng", color = SakuraPink)
+                }
+            }
+        } else {
+            null
         }
     )
+
+    if (showExitConfirm) {
+        val currentProgressNum = minOf((if (selected != null) idx + 1 else idx) + 1, activeList.size)
+        val hasDraftKey = !sessionKey.isNullOrBlank()
+        AlertDialog(
+            onDismissRequest = { showExitConfirm = false },
+            properties = DialogProperties(dismissOnClickOutside = false, dismissOnBackPress = true),
+            containerColor = InkDark,
+            title = {
+                Text(
+                    text = "Tạm dừng bài tập?",
+                    color = GoldAccent,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = NotoSansJP
+                )
+            },
+            text = {
+                Text(
+                    text = if (hasDraftKey) {
+                        "Bạn đang làm tới câu $currentProgressNum/${activeList.size}. Tiến độ đã được lưu lại để bạn quay lại làm tiếp."
+                    } else {
+                        "Bạn đang làm tới câu ${idx + 1}/${activeList.size}. Nếu thoát lúc này bạn sẽ cần làm lại từ đầu."
+                    },
+                    color = TextPrimary,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = { showExitConfirm = false },
+                    colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = InkDark)
+                ) {
+                    Text("Tiếp tục làm", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        saveProgressNow()
+                        showExitConfirm = false
+                        onDismiss()
+                    }
+                ) {
+                    Text(
+                        text = if (hasDraftKey) "Lưu & thoát" else "Thoát",
+                        color = SakuraPink
+                    )
+                }
+            }
+        )
+    }
 }

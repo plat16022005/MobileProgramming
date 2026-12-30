@@ -69,7 +69,6 @@ import com.group02.mobile.ui.theme.SakuraPink
 import com.group02.mobile.ui.theme.TextHint
 import com.group02.mobile.ui.theme.TextPrimary
 import com.group02.mobile.ui.theme.TextSecondary
-import com.group02.mobile.utils.SoundEffectManager
 import com.group02.mobile.utils.TtsManager
 import com.group02.mobile.utils.TtsVoicePreset
 import kotlinx.coroutines.Job
@@ -82,6 +81,7 @@ fun LessonKaiwaTab(
     kaiwaExerciseCount: Int = 0,
     isPracticed: Boolean = false,
     onStartKaiwaExercises: (() -> Unit)? = null,
+    resumeLabel: String? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -157,7 +157,6 @@ fun LessonKaiwaTab(
             item {
                 Button(
                     onClick = {
-                        SoundEffectManager.playSelectSound()
                         onStartKaiwaExercises()
                     },
                     shape = RoundedCornerShape(14.dp),
@@ -183,7 +182,11 @@ fun LessonKaiwaTab(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
-                                text = if (isPracticed) "Đã luyện thêm Hội thoại" else "Luyện thêm bài tập Hội thoại",
+                                text = when {
+                                    resumeLabel != null -> resumeLabel
+                                    isPracticed -> "Đã luyện thêm Hội thoại"
+                                    else -> "Luyện thêm bài tập Hội thoại"
+                                },
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp,
                                 fontFamily = NotoSansJP,
@@ -306,7 +309,6 @@ fun LessonKaiwaTab(
 
                         Button(
                             onClick = {
-                                SoundEffectManager.playSelectSound()
                                 playDialogue(dialogue)
                             },
                             shape = RoundedCornerShape(12.dp),

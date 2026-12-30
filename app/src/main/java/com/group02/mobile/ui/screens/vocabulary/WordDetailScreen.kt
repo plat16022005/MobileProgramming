@@ -31,6 +31,7 @@ import com.group02.mobile.ui.components.JlptBadge
 import com.group02.mobile.ui.components.PitchAccentVisualizer
 import com.group02.mobile.ui.components.SentenceWithVocabCard
 import com.group02.mobile.ui.theme.*
+import com.group02.mobile.utils.LearnedWordMapper
 import com.group02.mobile.utils.TtsManager
 import com.group02.mobile.viewmodel.DictionaryViewModel
 
@@ -47,7 +48,8 @@ fun WordDetailScreen(
     val context = LocalContext.current
     val detail by viewModel.selectedWordDetail.collectAsState()
     val isLoading by viewModel.isDetailLoading.collectAsState()
-    val allWords by viewModel.words.collectAsState()
+    val learnedWords by viewModel.allLearnedWords.collectAsState()
+    val togglingWordId by viewModel.togglingWordId.collectAsState()
     var conjugationExpanded by remember { mutableStateOf(false) }
 
     LaunchedEffect(wordId) {
@@ -55,10 +57,11 @@ fun WordDetailScreen(
         viewModel.loadWordDetail(wordId)
     }
 
-    val isLearned = remember(detail, allWords) {
+    val isLearned = remember(detail, learnedWords) {
         val d = detail ?: return@remember false
-        allWords.firstOrNull { it.vocabId == d.id }?.isLearned
-            ?: viewModel.isWordLearnedById(d.id, d.kanji, d.kana)
+        learnedWords.any { learned ->
+            LearnedWordMapper.isLearnedMatch(d.id, d.kanji, d.kana, learned)
+        }
     }
 
     Scaffold(
@@ -211,6 +214,7 @@ fun WordDetailScreen(
 
                             Button(
                                 onClick = { viewModel.toggleLearnedRich(w) },
+                                enabled = togglingWordId != w.id,
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = if (isLearned) SuccessGreen.copy(alpha = 0.2f) else GoldAccent,

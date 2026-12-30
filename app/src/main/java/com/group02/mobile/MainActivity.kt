@@ -1,6 +1,7 @@
 package com.group02.mobile
 
 import android.content.pm.PackageManager
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -24,8 +25,10 @@ import com.group02.mobile.viewmodel.NotificationViewModel
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        volumeControlStream = AudioManager.STREAM_MUSIC
         com.group02.mobile.utils.TtsManager.init(this)
         com.group02.mobile.utils.SoundEffectManager.init(this)
+        window.decorView.isSoundEffectsEnabled = false
         enableEdgeToEdge()
         val sharedPrefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
         sharedPrefs.edit().putLong("last_time_open_app", System.currentTimeMillis()).apply()
@@ -70,6 +73,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        window.decorView.isSoundEffectsEnabled = false
     }
 
     override fun onDestroy() {

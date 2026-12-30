@@ -72,11 +72,15 @@ class DictionaryViewModel(application: Application) : AndroidViewModel(applicati
     private val _categoryFilter = MutableStateFlow(WordCategoryFilter.ALL)
     val categoryFilter: StateFlow<WordCategoryFilter> = _categoryFilter.asStateFlow()
 
-    private var learnedWords: List<SrsData> = emptyList()
+    private val _learnedWords = MutableStateFlow<List<SrsData>>(emptyList())
+    val allLearnedWords: StateFlow<List<SrsData>> = _learnedWords.asStateFlow()
 
-    val words: StateFlow<List<DictionaryWord>> = combine(_words, _learnedWordIds, _filterType) { words, _, filter ->
+    private val _togglingWordId = MutableStateFlow<String?>(null)
+    val togglingWordId: StateFlow<String?> = _togglingWordId.asStateFlow()
+
+    val words: StateFlow<List<DictionaryWord>> = combine(_words, _learnedWords, _filterType) { words, learnedList, filter ->
         val updatedWords = words.map { item ->
-            item.copy(isLearned = isItemLearned(item))
+            item.copy(isLearned = isItemLearned(item, learnedList))
         }
         when (filter) {
             FilterType.ALL -> updatedWords
@@ -118,16 +122,17 @@ class DictionaryViewModel(application: Application) : AndroidViewModel(applicati
         loadWords(isFirstPage = true)
     }
 
-    private fun isItemLearned(item: DictionaryWord): Boolean {
-        if (learnedWords.isEmpty()) return false
-        return learnedWords.any { learned ->
+    private fun isItemLearned(item: DictionaryWord, learnedList: List<SrsData> = _learnedWords.value): Boolean {
+        if (learnedList.isEmpty()) return false
+        return learnedList.any { learned ->
             LearnedWordMapper.isLearnedMatch(item.vocabId, item.word, item.hiragana, learned)
         }
     }
 
     fun isWordLearnedById(wordId: String, kanji: String = "", kana: String = ""): Boolean {
-        if (learnedWords.isEmpty()) return false
-        return learnedWords.any { learned ->
+        val learnedList = _learnedWords.value
+        if (learnedList.isEmpty()) return false
+        return learnedList.any { learned ->
             LearnedWordMapper.isLearnedMatch(wordId, kanji, kana, learned)
         }
     }
@@ -150,7 +155,7 @@ class DictionaryViewModel(application: Application) : AndroidViewModel(applicati
         if (auth.currentUser == null) return
         viewModelScope.launch {
             try {
-                learnedWords = NihonlishBackendClient.getLearnedWords()
+                _learnedWords.value = NihonlishBackendClient.getLearnedWords()
                 refreshLearnedIdsForCurrentLevel()
                 if (_filterType.value == FilterType.LEARNED) {
                     loadLearnedWords()
@@ -163,7 +168,7 @@ class DictionaryViewModel(application: Application) : AndroidViewModel(applicati
 
     private fun refreshLearnedIdsForCurrentLevel() {
         val lvl = _currentLevel.value
-        _learnedWordIds.value = learnedWords
+        _learnedWordIds.value = _learnedWords.value
             .filter { lvl == "ALL" || LearnedWordMapper.matchesLevel(it, lvl) }
             .map { it.wordId }
             .toSet()
@@ -173,8 +178,9 @@ class DictionaryViewModel(application: Application) : AndroidViewModel(applicati
         syncJob?.cancel()
         syncJob = null
         boundUserId = null
-        learnedWords = emptyList()
+        _learnedWords.value = emptyList()
         _learnedWordIds.value = emptySet()
+        _togglingWordId.value = null
     }
 
     fun setFilterType(filterType: FilterType) {
@@ -244,6 +250,12 @@ class DictionaryViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun loadWordDetail(wordId: String) {
+        auth.currentUser?.uid?.let { uid ->
+            bindToUser(uid)
+            if (_learnedWords.value.isEmpty()) {
+                refreshLearnedWords()
+            }
+        }
         viewModelScope.launch {
             _isDetailLoading.value = true
             _selectedWordDetail.value = null
@@ -268,10 +280,15 @@ class DictionaryViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun toggleLearned(dictionaryWord: DictionaryWord) {
-        if (auth.currentUser == null) return
+        val uid = auth.currentUser?.uid ?: return
+        bindToUser(uid)
+        val lockId = dictionaryWord.vocabId
+        if (lockId.isNotEmpty() && _togglingWordId.value == lockId) return
         viewModelScope.launch {
+            val prevList = _learnedWords.value
+            if (lockId.isNotEmpty()) _togglingWordId.value = lockId
             try {
-                val existing = learnedWords.firstOrNull { learned ->
+                val existing = prevList.firstOrNull { learned ->
                     LearnedWordMapper.isLearnedMatch(
                         dictionaryWord.vocabId,
                         dictionaryWord.word,
@@ -281,10 +298,17 @@ class DictionaryViewModel(application: Application) : AndroidViewModel(applicati
                 }
 
                 if (dictionaryWord.isLearned || existing != null) {
-                    val targetId = existing?.wordId ?: dictionaryWord.vocabId.ifEmpty { return@launch }
-                    NihonlishBackendClient.deleteLearnedWord(targetId)
-                    learnedWords = learnedWords.filterNot { it.wordId == targetId }
+                    val targetId = existing?.wordId?.takeIf { it.isNotBlank() }
+                        ?: dictionaryWord.vocabId.ifEmpty { return@launch }
+                    _learnedWords.value = prevList.filterNot { it.wordId == targetId }
                     refreshLearnedIdsForCurrentLevel()
+                    try {
+                        NihonlishBackendClient.deleteLearnedWord(targetId)
+                    } catch (e: Exception) {
+                        _learnedWords.value = prevList
+                        refreshLearnedIdsForCurrentLevel()
+                        throw e
+                    }
                     if (_filterType.value == FilterType.LEARNED) {
                         loadLearnedWords()
                     }
@@ -292,31 +316,62 @@ class DictionaryViewModel(application: Application) : AndroidViewModel(applicati
                 } else {
                     val vocabId = dictionaryWord.vocabId.ifEmpty { return@launch }
                     val storedLevel = dictionaryWord.jlpt ?: "OTHER"
+                    val now = System.currentTimeMillis()
+                    val nextReview = nextReviewTimeAt6AM(1)
+                    val optimistic = SrsData(
+                        wordId = vocabId,
+                        level = storedLevel,
+                        word = dictionaryWord.word,
+                        hiragana = dictionaryWord.hiragana,
+                        romaji = dictionaryWord.romaji,
+                        meanings = dictionaryWord.meanings,
+                        learned = true,
+                        timestamp = now,
+                        repetition = 0,
+                        interval = 1,
+                        easeFactor = 2.5f,
+                        nextReviewTime = nextReview,
+                        isMastered = false
+                    )
+                    _learnedWords.value = prevList.filterNot { it.wordId == vocabId } + optimistic
+                    refreshLearnedIdsForCurrentLevel()
                     val payload = JSONObject().apply {
                         put("level", storedLevel)
                         put("word", dictionaryWord.word)
                         put("hiragana", dictionaryWord.hiragana)
                         put("romaji", dictionaryWord.romaji)
                         put("meanings", dictionaryWord.meanings)
-                        put("timestamp", System.currentTimeMillis())
+                        put("timestamp", now)
                         put("repetition", 0)
                         put("interval", 1)
                         put("easeFactor", 2.5)
-                        put("nextReviewTime", nextReviewTimeAt6AM(1))
+                        put("nextReviewTime", nextReview)
                         put("isMastered", false)
                         put("onlyIfAbsent", true)
                         put("recordActivity", true)
                         put("isReview", false)
                         put("isCorrect", false)
                     }
-                    val saved = NihonlishBackendClient.upsertLearnedWord(vocabId, payload)
-                    learnedWords = learnedWords.filterNot { it.wordId == saved.wordId } + saved
+                    val saved = try {
+                        NihonlishBackendClient.upsertLearnedWord(vocabId, payload)
+                    } catch (e: Exception) {
+                        _learnedWords.value = prevList
+                        refreshLearnedIdsForCurrentLevel()
+                        throw e
+                    }
+                    val normalizedSaved = if (saved.wordId.isBlank()) saved.copy(wordId = vocabId) else saved
+                    _learnedWords.value = _learnedWords.value
+                        .filterNot { it.wordId == vocabId || it.wordId == normalizedSaved.wordId } + normalizedSaved
                     refreshLearnedIdsForCurrentLevel()
                     StudySyncBus.emit(StudySyncEvent.LEARNED_WORDS)
                     StudySyncBus.emit(StudySyncEvent.PROGRESS)
                 }
             } catch (e: Exception) {
                 _error.value = "Không thể cập nhật trạng thái: ${e.message}"
+            } finally {
+                if (lockId.isNotEmpty() && _togglingWordId.value == lockId) {
+                    _togglingWordId.value = null
+                }
             }
         }
     }
@@ -356,7 +411,7 @@ class DictionaryViewModel(application: Application) : AndroidViewModel(applicati
             _isEndReached.value = true
             try {
                 val lvl = _currentLevel.value
-                val filtered = learnedWords.filter { lvl == "ALL" || LearnedWordMapper.matchesLevel(it, lvl) }
+                val filtered = _learnedWords.value.filter { lvl == "ALL" || LearnedWordMapper.matchesLevel(it, lvl) }
                 if (filtered.isEmpty()) {
                     _words.value = emptyList()
                     return@launch

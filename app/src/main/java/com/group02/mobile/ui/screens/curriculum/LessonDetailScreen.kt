@@ -36,8 +36,10 @@ import com.group02.mobile.data.model.alphabet.KanaType
 import com.group02.mobile.data.model.content.CurriculumExercise
 import com.group02.mobile.data.model.content.KanaDbInfo
 import com.group02.mobile.data.model.content.LessonContent
+import com.group02.mobile.data.repository.ExerciseDraftStore
 import com.group02.mobile.data.repository.ExerciseSampler
 import com.group02.mobile.data.repository.KanaRepository
+import com.group02.mobile.data.repository.ResolvedExerciseDraft
 import com.group02.mobile.ui.components.CurriculumExerciseDialog
 import com.group02.mobile.ui.components.JlptBadge
 import com.group02.mobile.ui.theme.*
@@ -74,6 +76,9 @@ fun LessonDetailScreen(
     var activeExerciseBank by remember { mutableStateOf<List<CurriculumExercise>>(emptyList()) }
     var activeSessionSize by remember { mutableIntStateOf(ExerciseSampler.LESSON_TAB_SESSION_SIZE) }
     var activeExerciseTitle by remember { mutableStateOf("") }
+    var activeSessionKey by remember { mutableStateOf<String?>(null) }
+    var activeDraft by remember { mutableStateOf<ResolvedExerciseDraft?>(null) }
+    var draftRevision by remember(lessonId) { mutableIntStateOf(0) }
     var sessionStars by remember(lessonId) { mutableIntStateOf(0) }
 
     LaunchedEffect(lessonId) {
@@ -85,6 +90,7 @@ fun LessonDetailScreen(
     LaunchedEffect(lastRewardGold) {
         if (lastRewardGold > 0) {
             SoundEffectManager.playCollectSound()
+            viewModel.clearLessonRewardGold()
         }
     }
 
@@ -136,12 +142,26 @@ fun LessonDetailScreen(
     ) {
         if (bank.isEmpty()) return
         val safeSize = minOf(sessionSize, bank.size)
+        val key = ExerciseDraftStore.sessionKey(lessonId, section, grammarId)
+        val resolved = ExerciseDraftStore.resolveSession(context, key, bank)
         activeExerciseSection = section
         activeGrammarId = grammarId
         activeExerciseTitle = title
         activeExerciseBank = bank
         activeSessionSize = safeSize
-        activeExercises = ExerciseSampler.sampleDiverse(bank, safeSize)
+        activeSessionKey = key
+        activeDraft = resolved
+        activeExercises = resolved?.exercises ?: ExerciseSampler.sampleDiverse(bank, safeSize)
+    }
+
+    fun draftProgress(section: String, grammarId: String? = null): String? {
+        val draft = ExerciseDraftStore.load(context, ExerciseDraftStore.sessionKey(lessonId, section, grammarId))
+            ?: return null
+        return if (draft.nextIndex in 1 until draft.exerciseIds.size) {
+            "câu ${draft.nextIndex + 1}/${draft.exerciseIds.size}"
+        } else {
+            null
+        }
     }
 
     val loadedForCalc = content
@@ -499,10 +519,12 @@ fun LessonDetailScreen(
                             }
                         }
                         if (kanaTabIdx == 0) {
+                            val kanaResume = remember(lessonId, draftRevision) { draftProgress("kana") }
                             KanaLessonContent(
                                 kanaList = loaded.kana,
                                 kanaExerciseCount = kanaExercises.size,
                                 isKanaPassed = "kana" in passedSections.value || isCompleted,
+                                resumeLabel = kanaResume?.let { "Tiếp tục bài tập khảo chữ cái ($it)" },
                                 onStartKanaExercises = {
                                     launchExercises(
                                         "kana",
@@ -515,10 +537,12 @@ fun LessonDetailScreen(
                                 onNavigateToKanaHub = onNavigateToKanaHub
                             )
                         } else {
+                            val kaiwaResume = remember(lessonId, draftRevision) { draftProgress("kaiwa") }
                             LessonKaiwaTab(
                                 dialogues = loaded.kaiwa,
                                 kaiwaExerciseCount = kaiwaExercises.size,
                                 isPracticed = isKaiwaPracticed,
+                                resumeLabel = kaiwaResume?.let { "Tiếp tục Hội thoại ($it)" },
                                 onStartKaiwaExercises = if (kaiwaExercises.isNotEmpty()) {
                                     {
                                         launchExercises(
@@ -605,6 +629,7 @@ fun LessonDetailScreen(
                                 if (wordExercises.isNotEmpty()) {
                                     val wordPassed = "word" in passedSections.value || isCompleted
                                     item {
+                                        val wordResume = remember(lessonId, draftRevision) { draftProgress("word") }
                                         Button(
                                             onClick = {
                                                 launchExercises(
@@ -631,7 +656,11 @@ fun LessonDetailScreen(
                                             Spacer(modifier = Modifier.width(8.dp))
                                             Column(horizontalAlignment = Alignment.Start) {
                                                 Text(
-                                                    text = if (wordPassed) "Đã đạt bài tập Từ vựng" else "Làm bài tập Từ vựng",
+                                                    text = when {
+                                                        wordResume != null -> "Tiếp tục bài tập Từ vựng ($wordResume)"
+                                                        wordPassed -> "Đã đạt bài tập Từ vựng"
+                                                        else -> "Làm bài tập Từ vựng"
+                                                    },
                                                     fontSize = 14.sp,
                                                     fontWeight = FontWeight.Bold
                                                 )
@@ -702,6 +731,7 @@ fun LessonDetailScreen(
                                     if (kanjiExercises.isNotEmpty()) {
                                         val kanjiPassed = "kanji" in passedSections.value || isCompleted
                                         item {
+                                            val kanjiResume = remember(lessonId, draftRevision) { draftProgress("kanji") }
                                             Button(
                                                 onClick = {
                                                     launchExercises(
@@ -728,7 +758,11 @@ fun LessonDetailScreen(
                                                 Spacer(modifier = Modifier.width(8.dp))
                                                 Column(horizontalAlignment = Alignment.Start) {
                                                     Text(
-                                                        text = if (kanjiPassed) "Đã đạt bài tập Kanji" else "Làm bài tập Kanji",
+                                                        text = when {
+                                                            kanjiResume != null -> "Tiếp tục bài tập Kanji ($kanjiResume)"
+                                                            kanjiPassed -> "Đã đạt bài tập Kanji"
+                                                            else -> "Làm bài tập Kanji"
+                                                        },
                                                         fontSize = 14.sp,
                                                         fontWeight = FontWeight.Bold
                                                     )
@@ -795,6 +829,7 @@ fun LessonDetailScreen(
                                     if (grammarExercises.isNotEmpty()) {
                                         val grammarPassed = "grammar" in passedSections.value || isCompleted
                                         item {
+                                            val grammarResume = remember(lessonId, draftRevision) { draftProgress("grammar") }
                                             Button(
                                                 onClick = {
                                                     launchExercises(
@@ -821,7 +856,11 @@ fun LessonDetailScreen(
                                                 Spacer(modifier = Modifier.width(8.dp))
                                                 Column(horizontalAlignment = Alignment.Start) {
                                                     Text(
-                                                        text = if (grammarPassed) "Đã đạt bài tập Ngữ pháp" else "Làm bài tập Ngữ pháp",
+                                                        text = when {
+                                                            grammarResume != null -> "Tiếp tục bài tập Ngữ pháp ($grammarResume)"
+                                                            grammarPassed -> "Đã đạt bài tập Ngữ pháp"
+                                                            else -> "Làm bài tập Ngữ pháp"
+                                                        },
                                                         fontSize = 14.sp,
                                                         fontWeight = FontWeight.Bold
                                                     )
@@ -866,6 +905,7 @@ fun LessonDetailScreen(
                                                 Text(g.shortExplanation, color = TextPrimary, fontSize = 14.sp)
                                                 if (perGrammar.isNotEmpty()) {
                                                     val grammarDone = g.id in passedGrammarIds || "grammar" in passedSections.value
+                                                    val pointResume = remember(lessonId, g.id, draftRevision) { draftProgress("grammar", g.id) }
                                                     OutlinedButton(
                                                         onClick = {
                                                             launchExercises(
@@ -892,10 +932,10 @@ fun LessonDetailScreen(
                                                         )
                                                         Spacer(modifier = Modifier.width(6.dp))
                                                         Text(
-                                                            text = if (grammarDone) {
-                                                                "Đã đạt bài tập"
-                                                            } else {
-                                                                "Làm bài tập riêng"
+                                                            text = when {
+                                                                pointResume != null -> "Tiếp tục ($pointResume)"
+                                                                grammarDone -> "Đã đạt bài tập"
+                                                                else -> "Làm bài tập riêng"
                                                             },
                                                             color = if (grammarDone) SuccessGreen else GoldAccent,
                                                             fontSize = 12.sp,
@@ -909,23 +949,27 @@ fun LessonDetailScreen(
                                 }
                             }
 
-                            3 -> LessonKaiwaTab(
-                                dialogues = loaded.kaiwa,
-                                kaiwaExerciseCount = kaiwaExercises.size,
-                                isPracticed = isKaiwaPracticed,
-                                onStartKaiwaExercises = if (kaiwaExercises.isNotEmpty()) {
-                                    {
-                                        launchExercises(
-                                            "kaiwa",
-                                            null,
-                                            "Luyện thêm Hội thoại",
-                                            kaiwaExercises,
-                                            ExerciseSampler.KAIWA_TAB_SESSION_SIZE
-                                        )
-                                    }
-                                } else null,
-                                modifier = Modifier.fillMaxSize()
-                            )
+                            3 -> {
+                                val kaiwaResume = remember(lessonId, draftRevision) { draftProgress("kaiwa") }
+                                LessonKaiwaTab(
+                                    dialogues = loaded.kaiwa,
+                                    kaiwaExerciseCount = kaiwaExercises.size,
+                                    isPracticed = isKaiwaPracticed,
+                                    resumeLabel = kaiwaResume?.let { "Tiếp tục Hội thoại ($it)" },
+                                    onStartKaiwaExercises = if (kaiwaExercises.isNotEmpty()) {
+                                        {
+                                            launchExercises(
+                                                "kaiwa",
+                                                null,
+                                                "Luyện thêm Hội thoại",
+                                                kaiwaExercises,
+                                                ExerciseSampler.KAIWA_TAB_SESSION_SIZE
+                                            )
+                                        }
+                                    } else null,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
                         }
                     }
                 }
@@ -938,14 +982,24 @@ fun LessonDetailScreen(
         CurriculumExerciseDialog(
             title = activeExerciseTitle.ifBlank { "Bài tập" },
             exercises = exToRun,
+            sessionKey = activeSessionKey,
+            initialIndex = activeDraft?.nextIndex ?: 0,
+            initialScore = activeDraft?.score ?: 0,
+            initialMistakes = activeDraft?.mistakes.orEmpty(),
+            initialRetryMode = activeDraft?.isRetryMode ?: false,
             onDismiss = {
                 activeExercises = null
                 activeGrammarId = null
+                activeDraft = null
+                activeSessionKey = null
+                draftRevision++
             },
             onRetryNewSet = {
                 ExerciseSampler.sampleDiverse(activeExerciseBank, activeSessionSize)
             },
             onComplete = { sc, total ->
+                activeSessionKey?.let { ExerciseDraftStore.clear(context, it) }
+                draftRevision++
                 if (total > 0) {
                     viewModel.recordLessonExerciseCompleted(sc, total)
                     val pct = (sc * 100) / total
@@ -971,6 +1025,31 @@ fun LessonDetailScreen(
                             }
                         } else {
                             markSectionPassed(activeExerciseSection)
+                            if (activeExerciseSection == "word") {
+                                content?.let { loadedContent ->
+                                    viewModel.saveLessonSectionLearned(loadedContent, "word") { count ->
+                                        if (count > 0) {
+                                            Toast.makeText(
+                                                context,
+                                                "Đã lưu $count từ vựng vào kho đã học!",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                    }
+                                }
+                            } else if (activeExerciseSection == "kanji") {
+                                content?.let { loadedContent ->
+                                    viewModel.saveLessonSectionLearned(loadedContent, "kanji") { count ->
+                                        if (count > 0) {
+                                            Toast.makeText(
+                                                context,
+                                                "Đã lưu $count chữ Kanji vào kho đã học!",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                    }
+                                }
+                            }
                         }
                         if (requiredSections.size == 1) {
                             val starsEarned = when {
@@ -1141,7 +1220,8 @@ private fun KanaLessonContent(
     kanaExerciseCount: Int,
     isKanaPassed: Boolean,
     onStartKanaExercises: () -> Unit,
-    onNavigateToKanaHub: (KanaType) -> Unit
+    onNavigateToKanaHub: (KanaType) -> Unit,
+    resumeLabel: String? = null
 ) {
     val context = LocalContext.current
     val isKatakana = kanaList.firstOrNull()?.script.equals("katakana", ignoreCase = true)
@@ -1229,7 +1309,11 @@ private fun KanaLessonContent(
                             Spacer(modifier = Modifier.width(8.dp))
                             Column(horizontalAlignment = Alignment.Start) {
                                 Text(
-                                    text = if (isKanaPassed) "Đã đạt bài tập khảo chữ cái" else "Làm bài tập khảo chữ cái",
+                                    text = when {
+                                        resumeLabel != null -> resumeLabel
+                                        isKanaPassed -> "Đã đạt bài tập khảo chữ cái"
+                                        else -> "Làm bài tập khảo chữ cái"
+                                    },
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp
                                 )

@@ -55,6 +55,9 @@ class KanjiViewModel(application: Application) : AndroidViewModel(application) {
     private val _learnedKanjiMap = MutableStateFlow<Map<String, KanjiSrsState>>(emptyMap())
     val learnedKanjiMap: StateFlow<Map<String, KanjiSrsState>> = _learnedKanjiMap
 
+    private val _togglingKanji = MutableStateFlow<String?>(null)
+    val togglingKanji: StateFlow<String?> = _togglingKanji
+
     private val _dueReviewKanji = MutableStateFlow<List<KanjiDetail>>(emptyList())
     val dueReviewKanji: StateFlow<List<KanjiDetail>> = _dueReviewKanji
 
@@ -119,6 +122,7 @@ class KanjiViewModel(application: Application) : AndroidViewModel(application) {
         boundUserId = null
         _learnedKanjiMap.value = emptyMap()
         _dueReviewKanji.value = emptyList()
+        _togglingKanji.value = null
     }
 
     fun setFilterType(filter: KanjiFilterType) {
@@ -215,6 +219,7 @@ class KanjiViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun fetchKanjiDetail(kanji: String) {
+        auth.currentUser?.uid?.let { bindToUser(it) }
         viewModelScope.launch {
             _isDetailLoading.value = true
             _detailError.value = null
@@ -262,42 +267,84 @@ class KanjiViewModel(application: Application) : AndroidViewModel(application) {
     fun markKanjiLearned(detail: KanjiDetail) {
         val userId = auth.currentUser?.uid ?: return
         bindToUser(userId)
+        if (_togglingKanji.value == detail.kanji) return
         viewModelScope.launch {
+            val prevMap = _learnedKanjiMap.value
+            _togglingKanji.value = detail.kanji
             try {
                 val lvl = detail.jlpt?.let { "N$it" } ?: _selectedLevel.value.takeIf { it != "ALL" } ?: "N5"
+                val now = System.currentTimeMillis()
+                val nextReview = nextReviewTimeAt6AM(1)
+                val optimistic = KanjiSrsState(
+                    kanji = detail.kanji,
+                    level = lvl,
+                    learned = true,
+                    timestamp = now,
+                    repetition = 0,
+                    interval = 1,
+                    easeFactor = 2.5f,
+                    nextReviewTime = nextReview,
+                    isMastered = false
+                )
+                _learnedKanjiMap.value = prevMap + (detail.kanji to optimistic)
+                refreshDueReviewList()
                 val payload = JSONObject().apply {
                     put("level", lvl)
-                    put("timestamp", System.currentTimeMillis())
+                    put("timestamp", now)
                     put("repetition", 0)
                     put("interval", 1)
                     put("easeFactor", 2.5)
-                    put("nextReviewTime", nextReviewTimeAt6AM(1))
+                    put("nextReviewTime", nextReview)
                     put("isMastered", false)
                     put("recordActivity", true)
                     put("isReview", false)
                     put("isCorrect", false)
                 }
-                val saved = NihonlishBackendClient.upsertLearnedKanji(detail.kanji, payload)
-                _learnedKanjiMap.value = _learnedKanjiMap.value + (saved.kanji to saved)
+                val saved = try {
+                    NihonlishBackendClient.upsertLearnedKanji(detail.kanji, payload)
+                } catch (e: Exception) {
+                    _learnedKanjiMap.value = prevMap
+                    refreshDueReviewList()
+                    throw e
+                }
+                val key = saved.kanji.ifBlank { detail.kanji }
+                _learnedKanjiMap.value = _learnedKanjiMap.value + (key to saved.copy(kanji = key))
                 refreshDueReviewList()
                 StudySyncBus.emit(StudySyncEvent.LEARNED_KANJI)
                 StudySyncBus.emit(StudySyncEvent.PROGRESS)
             } catch (e: Exception) {
                 _error.value = "Không thể lưu Kanji đã học: ${e.message}"
+            } finally {
+                if (_togglingKanji.value == detail.kanji) {
+                    _togglingKanji.value = null
+                }
             }
         }
     }
 
     fun unmarkKanjiLearned(kanji: String) {
         if (auth.currentUser == null) return
+        if (_togglingKanji.value == kanji) return
         viewModelScope.launch {
+            val prevMap = _learnedKanjiMap.value
+            _togglingKanji.value = kanji
             try {
-                NihonlishBackendClient.deleteLearnedKanji(kanji)
-                _learnedKanjiMap.value = _learnedKanjiMap.value - kanji
+                _learnedKanjiMap.value = prevMap - kanji
                 refreshDueReviewList()
+                try {
+                    NihonlishBackendClient.deleteLearnedKanji(kanji)
+                } catch (e: Exception) {
+                    _learnedKanjiMap.value = prevMap
+                    refreshDueReviewList()
+                    throw e
+                }
                 StudySyncBus.emit(StudySyncEvent.LEARNED_KANJI)
             } catch (e: Exception) {
                 _error.value = "Không thể bỏ đánh dấu Kanji: ${e.message}"
+            } finally {
+                if (_togglingKanji.value == kanji) {
+                    _togglingKanji.value = null
+                }
             }
         }
     }
@@ -345,21 +392,30 @@ class KanjiViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
 
+                val autoMastered = quality >= 4 && newRep >= 3 && newInterval >= 14
                 val payload = JSONObject().apply {
                     put("level", lvl)
                     put("timestamp", existing?.timestamp?.takeIf { it > 0L } ?: System.currentTimeMillis())
                     put("repetition", newRep)
-                    put("interval", newInterval)
+                    put("interval", if (autoMastered) 365 else newInterval)
                     put("easeFactor", newEase.toDouble())
-                    put("nextReviewTime", nextReviewTimeAt6AM(newInterval))
-                    put("isMastered", false)
+                    put(
+                        "nextReviewTime",
+                        if (autoMastered) {
+                            NihonlishBackendClient.MASTERED_NEXT_REVIEW_TIME
+                        } else {
+                            nextReviewTimeAt6AM(newInterval)
+                        }
+                    )
+                    put("isMastered", autoMastered)
                     put("recordActivity", true)
                     put("isReview", true)
                     put("isCorrect", quality >= 3)
                 }
 
                 val saved = NihonlishBackendClient.upsertLearnedKanji(detail.kanji, payload)
-                _learnedKanjiMap.value = _learnedKanjiMap.value + (saved.kanji to saved)
+                val key = saved.kanji.ifBlank { detail.kanji }
+                _learnedKanjiMap.value = _learnedKanjiMap.value + (key to saved.copy(kanji = key))
                 refreshDueReviewList()
                 StudySyncBus.emit(StudySyncEvent.LEARNED_KANJI)
                 StudySyncBus.emit(StudySyncEvent.PROGRESS)
@@ -372,31 +428,125 @@ class KanjiViewModel(application: Application) : AndroidViewModel(application) {
     fun markKanjiMastered(detail: KanjiDetail) {
         val userId = auth.currentUser?.uid ?: return
         bindToUser(userId)
+        if (_togglingKanji.value == detail.kanji) return
         viewModelScope.launch {
+            val prevMap = _learnedKanjiMap.value
+            _togglingKanji.value = detail.kanji
             try {
-                val existing = _learnedKanjiMap.value[detail.kanji]
+                val existing = prevMap[detail.kanji]
                 val lvl = existing?.level?.ifEmpty { null }
                     ?: detail.jlpt?.let { "N$it" }
+                    ?: _selectedLevel.value.takeIf { it != "ALL" }
                     ?: "N5"
+                val ts = existing?.timestamp?.takeIf { it > 0L } ?: System.currentTimeMillis()
+                val newRep = (existing?.repetition ?: 0) + 1
+                val ease = existing?.easeFactor ?: 2.5f
+                val optimistic = KanjiSrsState(
+                    kanji = detail.kanji,
+                    level = lvl,
+                    learned = true,
+                    timestamp = ts,
+                    repetition = newRep,
+                    interval = 365,
+                    easeFactor = ease,
+                    nextReviewTime = NihonlishBackendClient.MASTERED_NEXT_REVIEW_TIME,
+                    isMastered = true
+                )
+                _learnedKanjiMap.value = prevMap + (detail.kanji to optimistic)
+                refreshDueReviewList()
                 val payload = JSONObject().apply {
                     put("level", lvl)
-                    put("timestamp", existing?.timestamp?.takeIf { it > 0L } ?: System.currentTimeMillis())
-                    put("repetition", (existing?.repetition ?: 0) + 1)
+                    put("timestamp", ts)
+                    put("repetition", newRep)
                     put("interval", 365)
-                    put("easeFactor", (existing?.easeFactor ?: 2.5f).toDouble())
+                    put("easeFactor", ease.toDouble())
                     put("nextReviewTime", NihonlishBackendClient.MASTERED_NEXT_REVIEW_TIME)
                     put("isMastered", true)
                     put("recordActivity", true)
                     put("isReview", true)
                     put("isCorrect", true)
                 }
-                val saved = NihonlishBackendClient.upsertLearnedKanji(detail.kanji, payload)
-                _learnedKanjiMap.value = _learnedKanjiMap.value + (saved.kanji to saved)
+                val saved = try {
+                    NihonlishBackendClient.upsertLearnedKanji(detail.kanji, payload)
+                } catch (e: Exception) {
+                    _learnedKanjiMap.value = prevMap
+                    refreshDueReviewList()
+                    throw e
+                }
+                val key = saved.kanji.ifBlank { detail.kanji }
+                _learnedKanjiMap.value = _learnedKanjiMap.value + (key to saved.copy(kanji = key))
                 refreshDueReviewList()
                 StudySyncBus.emit(StudySyncEvent.LEARNED_KANJI)
                 StudySyncBus.emit(StudySyncEvent.PROGRESS)
             } catch (e: Exception) {
                 _error.value = "Không thể đánh dấu thuộc lòng Kanji: ${e.message}"
+            } finally {
+                if (_togglingKanji.value == detail.kanji) {
+                    _togglingKanji.value = null
+                }
+            }
+        }
+    }
+
+    fun unmarkKanjiMastered(detail: KanjiDetail) {
+        val userId = auth.currentUser?.uid ?: return
+        bindToUser(userId)
+        if (_togglingKanji.value == detail.kanji) return
+        viewModelScope.launch {
+            val prevMap = _learnedKanjiMap.value
+            _togglingKanji.value = detail.kanji
+            try {
+                val existing = prevMap[detail.kanji]
+                val lvl = existing?.level?.ifEmpty { null }
+                    ?: detail.jlpt?.let { "N$it" }
+                    ?: _selectedLevel.value.takeIf { it != "ALL" }
+                    ?: "N5"
+                val ts = existing?.timestamp?.takeIf { it > 0L } ?: System.currentTimeMillis()
+                val rep = existing?.repetition ?: 0
+                val ease = existing?.easeFactor ?: 2.5f
+                val nextReview = nextReviewTimeAt6AM(7)
+                val optimistic = KanjiSrsState(
+                    kanji = detail.kanji,
+                    level = lvl,
+                    learned = true,
+                    timestamp = ts,
+                    repetition = rep,
+                    interval = 7,
+                    easeFactor = ease,
+                    nextReviewTime = nextReview,
+                    isMastered = false
+                )
+                _learnedKanjiMap.value = prevMap + (detail.kanji to optimistic)
+                refreshDueReviewList()
+                val payload = JSONObject().apply {
+                    put("level", lvl)
+                    put("timestamp", ts)
+                    put("repetition", rep)
+                    put("interval", 7)
+                    put("easeFactor", ease.toDouble())
+                    put("nextReviewTime", nextReview)
+                    put("isMastered", false)
+                    put("recordActivity", false)
+                    put("isReview", false)
+                    put("isCorrect", false)
+                }
+                val saved = try {
+                    NihonlishBackendClient.upsertLearnedKanji(detail.kanji, payload)
+                } catch (e: Exception) {
+                    _learnedKanjiMap.value = prevMap
+                    refreshDueReviewList()
+                    throw e
+                }
+                val key = saved.kanji.ifBlank { detail.kanji }
+                _learnedKanjiMap.value = _learnedKanjiMap.value + (key to saved.copy(kanji = key))
+                refreshDueReviewList()
+                StudySyncBus.emit(StudySyncEvent.LEARNED_KANJI)
+            } catch (e: Exception) {
+                _error.value = "Không thể bỏ đánh dấu thuộc lòng Kanji: ${e.message}"
+            } finally {
+                if (_togglingKanji.value == detail.kanji) {
+                    _togglingKanji.value = null
+                }
             }
         }
     }

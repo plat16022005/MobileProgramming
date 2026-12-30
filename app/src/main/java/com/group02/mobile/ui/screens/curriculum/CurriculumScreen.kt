@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -48,7 +49,6 @@ import com.group02.mobile.R
 import com.group02.mobile.data.model.content.CurriculumLesson
 import com.group02.mobile.data.model.content.CurriculumUnit
 import com.group02.mobile.ui.theme.*
-import com.group02.mobile.utils.SoundEffectManager
 import com.group02.mobile.viewmodel.CurriculumViewModel
 import kotlinx.coroutines.launch
 
@@ -168,6 +168,8 @@ fun CurriculumScreen(
     var expandedUnitId by remember(units, completedUnitIds) {
         mutableStateOf(activeUnit?.id)
     }
+    var inspectingBoss by remember { mutableStateOf<ChapterBossMeta?>(null) }
+    var inspectingUnitForBattle by remember { mutableStateOf<CurriculumUnit?>(null) }
 
     val nextActionLabel = remember(activeUnit, completedIds, completedUnitIds) {
         val u = activeUnit ?: return@remember "Khám phá lộ trình"
@@ -180,7 +182,6 @@ fun CurriculumScreen(
     }
 
     fun handleContinueJourney() {
-        SoundEffectManager.playButtonClickSound()
         val u = activeUnit ?: return
         val nextLesson = u.lessons.firstOrNull { it.id !in completedIds }
         if (u.id !in completedUnitIds && nextLesson != null) {
@@ -219,6 +220,37 @@ fun CurriculumScreen(
                     }
                 },
                 actions = {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = InkMedium,
+                        border = BorderStroke(1.dp, SakuraPink.copy(alpha = 0.55f)),
+                        modifier = Modifier
+                            .padding(end = 6.dp)
+                            .clickable {
+                                inspectingBoss = CurriculumJourneyMeta.bossFor(activeUnit?.unitOrder ?: 1)
+                                inspectingUnitForBattle = null
+                            }
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Info,
+                                contentDescription = "Hồ sơ Boss",
+                                tint = SakuraPink,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Text(
+                                text = "Hồ sơ Boss",
+                                color = SakuraPink,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
+                            )
+                        }
+                    }
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = InkMedium,
@@ -307,18 +339,15 @@ fun CurriculumScreen(
                                 )
                             }
                         } else {
-                            SoundEffectManager.playButtonClickSound()
                             expandedUnitId = if (expandedUnitId == unit.id) null else unit.id
                         }
                     },
                     onLessonClick = { lessonId ->
-                        SoundEffectManager.playButtonClickSound()
                         onLessonClick(lessonId)
                     },
                     onUnitTestClick = {
                         val allLessonsDone = unit.lessons.isNotEmpty() && unit.lessons.all { it.id in completedIds }
                         if (allLessonsDone || unitPassed) {
-                            SoundEffectManager.playButtonClickSound()
                             onUnitTestClick(unit.id)
                         } else {
                             scope.launch {
@@ -327,6 +356,11 @@ fun CurriculumScreen(
                                 )
                             }
                         }
+                    },
+                    onBossInfoClick = {
+                        val allLessonsDone = unit.lessons.isNotEmpty() && unit.lessons.all { it.id in completedIds }
+                        inspectingBoss = boss
+                        inspectingUnitForBattle = if (allLessonsDone || unitPassed) unit else null
                     }
                 )
 
@@ -342,6 +376,20 @@ fun CurriculumScreen(
                 Spacer(modifier = Modifier.height(24.dp))
             }
         }
+    }
+
+    inspectingBoss?.let { bossToShow ->
+        val readyUnit = inspectingUnitForBattle
+        BossInfoDialog(
+            initialBoss = bossToShow,
+            allowBrowseAll = true,
+            primaryActionLabel = if (readyUnit != null) "Vào đấu Boss" else null,
+            onPrimaryAction = readyUnit?.let { u -> { onUnitTestClick(u.id) } },
+            onDismiss = {
+                inspectingBoss = null
+                inspectingUnitForBattle = null
+            }
+        )
     }
 }
 
@@ -556,7 +604,8 @@ private fun JourneyChapterItem(
     expanded: Boolean,
     onToggle: () -> Unit,
     onLessonClick: (String) -> Unit,
-    onUnitTestClick: () -> Unit
+    onUnitTestClick: () -> Unit,
+    onBossInfoClick: () -> Unit
 ) {
     val doneInUnit = unit.lessons.count { it.id in completedIds }
     val allLessonsDone = unit.lessons.isNotEmpty() && doneInUnit == unit.lessons.size
@@ -754,7 +803,7 @@ private fun JourneyChapterItem(
                         ) {
                             Image(
                                 painter = painterResource(id = boss.drawableRes),
-                                contentDescription = boss.nameVi,
+                                contentDescription = "Xem thông tin ${boss.nameVi}",
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .size(50.dp)
@@ -764,6 +813,7 @@ private fun JourneyChapterItem(
                                         if (isUnitPassed) SuccessGreen else GoldAccent.copy(alpha = 0.7f),
                                         CircleShape
                                     )
+                                    .clickable { onBossInfoClick() }
                             )
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
@@ -778,13 +828,32 @@ private fun JourneyChapterItem(
                                     fontFamily = NotoSansJP
                                 )
                                 Text(
+                                    text = "Kỹ năng: ${boss.skillNameVi}",
+                                    color = GoldAccent.copy(alpha = 0.85f),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
                                     text = when {
                                         isUnitPassed -> "Đã hạ Boss · Chạm để đấu lại"
-                                        allLessonsDone -> "Đạt từ 70% để vượt Chương"
+                                        allLessonsDone -> "Hạ máu Boss ≤30% để vượt Chương"
                                         else -> "Hoàn thành $doneInUnit/${unit.lessons.size} bài để thách đấu"
                                     },
                                     color = TextSecondary,
                                     fontSize = 11.sp
+                                )
+                            }
+                            IconButton(
+                                onClick = onBossInfoClick,
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Info,
+                                    contentDescription = "Xem hồ sơ Boss",
+                                    tint = GoldAccent,
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
                             if (!isUnitPassed) {

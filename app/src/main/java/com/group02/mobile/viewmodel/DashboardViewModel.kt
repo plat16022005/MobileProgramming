@@ -11,6 +11,7 @@ import com.group02.mobile.data.remote.StudySyncEvent
 import com.group02.mobile.data.repository.DashboardRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -51,6 +52,8 @@ class DashboardViewModel : ViewModel() {
     val error: StateFlow<String?> = _error
 
     private var syncJob: Job? = null
+    private var refreshJob: Job? = null
+    private var hasLoadedOnce = false
 
     init {
         startListening()
@@ -58,11 +61,11 @@ class DashboardViewModel : ViewModel() {
 
     fun startListening() {
         if (auth.currentUser == null) return
-        refreshAll(reconstructIfEmpty = false)
         if (syncJob == null) {
             syncJob = viewModelScope.launch {
                 StudySyncBus.events.collect { event ->
                     if (event == StudySyncEvent.PROGRESS || event == StudySyncEvent.LEARNED_WORDS) {
+                        delay(120)
                         refreshAll(reconstructIfEmpty = false)
                     }
                 }
@@ -72,7 +75,8 @@ class DashboardViewModel : ViewModel() {
 
     private fun refreshAll(reconstructIfEmpty: Boolean) {
         val uid = auth.currentUser?.uid ?: return
-        viewModelScope.launch {
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
             _isLoading.value = true
             _error.value = null
             try {
@@ -90,6 +94,7 @@ class DashboardViewModel : ViewModel() {
                 val resolved = progress ?: UserProgress(uid = uid)
                 _userProgress.value = resolved
                 updateActivityAndAccuracy(resolved)
+                hasLoadedOnce = true
             } catch (e: Exception) {
                 _error.value = e.message ?: "Không thể đồng bộ thống kê học tập."
             } finally {
@@ -120,7 +125,7 @@ class DashboardViewModel : ViewModel() {
         _retentionData.value = RetentionStats(
             learning = learning,
             reviewing = reviewing,
-            mastered = 0,
+            mastered = mastered,
             retentionIndex = retentionIndex
         )
     }
@@ -150,7 +155,7 @@ class DashboardViewModel : ViewModel() {
     }
 
     fun loadStats() {
-        refreshAll(reconstructIfEmpty = true)
+        refreshAll(reconstructIfEmpty = !hasLoadedOnce)
     }
 
     fun forceReconstructHistory() {
@@ -170,6 +175,8 @@ class DashboardViewModel : ViewModel() {
 
     override fun onCleared() {
         super.onCleared()
+        refreshJob?.cancel()
+        refreshJob = null
         syncJob?.cancel()
         syncJob = null
     }

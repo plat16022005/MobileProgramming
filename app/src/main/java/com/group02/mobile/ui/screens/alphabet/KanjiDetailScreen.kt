@@ -50,6 +50,7 @@ fun KanjiDetailScreen(
     val kanjiDetail by viewModel.kanjiDetail.collectAsState()
     val confusableDetails by viewModel.confusableDetails.collectAsState()
     val learnedMap by viewModel.learnedKanjiMap.collectAsState()
+    val togglingKanji by viewModel.togglingKanji.collectAsState()
     val isLoading by viewModel.isDetailLoading.collectAsState()
     val error by viewModel.detailError.collectAsState()
 
@@ -58,7 +59,7 @@ fun KanjiDetailScreen(
         viewModel.fetchKanjiDetail(kanji)
     }
 
-    val srsState = learnedMap[kanji]
+    val srsState = learnedMap[kanji] ?: kanjiDetail?.let { learnedMap[it.kanji] }
     val isLearned = srsState != null
     val isMastered = srsState?.isMastered == true
 
@@ -257,6 +258,7 @@ fun KanjiDetailScreen(
                                 if (isLearned) viewModel.unmarkKanjiLearned(detail.kanji)
                                 else viewModel.markKanjiLearned(detail)
                             },
+                            enabled = togglingKanji != detail.kanji,
                             modifier = Modifier.weight(1.2f),
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
@@ -266,17 +268,13 @@ fun KanjiDetailScreen(
                             border = if (isLearned) BorderStroke(1.dp, SuccessGreen) else null
                         ) {
                             Icon(
-                                imageVector = if (isMastered) Icons.Default.Star else if (isLearned) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                                imageVector = if (isLearned) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = when {
-                                    isMastered -> "Thuộc lòng"
-                                    isLearned -> "Đã học"
-                                    else -> "Đánh dấu học"
-                                },
+                                text = if (isLearned) "Đã học" else "Đánh dấu học",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1
@@ -297,6 +295,39 @@ fun KanjiDetailScreen(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("Luyện viết", fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Button(
+                        onClick = {
+                            if (isMastered) viewModel.unmarkKanjiMastered(detail)
+                            else viewModel.markKanjiMastered(detail)
+                        },
+                        enabled = togglingKanji != detail.kanji,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (isMastered) GoldAccent.copy(alpha = 0.22f) else InkDark,
+                            contentColor = GoldAccent
+                        ),
+                        border = BorderStroke(
+                            1.dp,
+                            if (isMastered) GoldAccent else GoldAccent.copy(alpha = 0.65f)
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Star,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (isMastered) "Đã thuộc lòng (nhấn để bỏ)" else "Đánh dấu thuộc lòng Kanji",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
