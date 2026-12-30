@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.group02.mobile.data.model.practice.SmartPracticeMode
+import com.group02.mobile.ui.components.*
 import com.group02.mobile.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -82,10 +83,8 @@ fun PracticeSelectionScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Level / Scope & Session length selectors
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = InkDark),
-                border = BorderStroke(1.dp, CardBorder),
+            NihonStyleCard(
+                accentStripeColor = SakuraPink,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -116,7 +115,7 @@ fun PracticeSelectionScreen(
                                 },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = NihonRedLight,
-                                    selectedLabelColor = TextPrimary,
+                                    selectedLabelColor = OnAccentLight,
                                     containerColor = InkMedium,
                                     labelColor = TextSecondary
                                 ),
@@ -140,7 +139,7 @@ fun PracticeSelectionScreen(
                                 },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = GoldAccent,
-                                    selectedLabelColor = InkDark,
+                                    selectedLabelColor = OnAccent,
                                     containerColor = InkMedium,
                                     labelColor = TextSecondary
                                 ),
@@ -157,15 +156,14 @@ fun PracticeSelectionScreen(
             }
 
             // Hero Mode: Mixed Challenge
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        onNavigateToSmartPractice(SmartPracticeMode.MIXED.name, selectedLevel, selectedCount)
-                    },
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = InkDark),
-                border = BorderStroke(1.5.dp, GoldAccent.copy(alpha = 0.75f))
+            NihonStyleCard(
+                large = true,
+                borderColor = GoldAccent.copy(alpha = 0.75f),
+                accentStripeColor = GoldAccent,
+                onClick = {
+                    onNavigateToSmartPractice(SmartPracticeMode.MIXED.name, selectedLevel, selectedCount)
+                },
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
                     modifier = Modifier
@@ -209,12 +207,9 @@ fun PracticeSelectionScreen(
             }
 
             // Specialized Active-Recall Modes (2-column grid)
-            Text(
-                text = "Luyện tập theo kỹ năng",
-                color = TextPrimary,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = NotoSansJP
+            NihonStyleSectionHeader(
+                title = "Luyện tập theo kỹ năng",
+                jpCaption = "技能"
             )
 
             val gridModes = listOf(
@@ -246,12 +241,9 @@ fun PracticeSelectionScreen(
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            Text(
-                text = "Công cụ luyện nâng cao",
-                color = TextPrimary,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = NotoSansJP
+            NihonStyleSectionHeader(
+                title = "Công cụ luyện nâng cao",
+                jpCaption = "練習"
             )
 
             PracticeCard(
@@ -290,13 +282,13 @@ private fun PracticeModeTile(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    Card(
-        modifier = modifier
-            .height(136.dp)
-            .clickable { onClick() },
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = InkDark),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.45f))
+    val uiStyle = NihonlishThemeState.uiStyle
+    NihonStyleCard(
+        borderColor = accent.copy(alpha = if (uiStyle == NihonlishUiStyle.PLAYFUL_3D) 0.72f else 0.45f),
+        ledgeColor = if (uiStyle == NihonlishUiStyle.PLAYFUL_3D) darkenFor3DLedge(accent, 0.72f) else null,
+        accentStripeColor = accent,
+        onClick = onClick,
+        modifier = modifier.height(136.dp)
     ) {
         Column(
             modifier = Modifier
@@ -304,19 +296,7 @@ private fun PracticeModeTile(
                 .padding(14.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = accent.copy(alpha = 0.16f)
-            ) {
-                Text(
-                    text = mode.jpBadge,
-                    color = accent,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = NotoSansJP,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                )
-            }
+            NihonStyleBadge(text = mode.jpBadge, accent = accent)
             Column {
                 Text(
                     text = mode.titleVi,
@@ -350,13 +330,10 @@ fun PracticeCard(
     onClick: () -> Unit,
     accentColor: Color = SakuraPink
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() },
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = InkDark),
-        border = BorderStroke(1.dp, CardBorder)
+    NihonStyleCard(
+        accentStripeColor = accentColor,
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier

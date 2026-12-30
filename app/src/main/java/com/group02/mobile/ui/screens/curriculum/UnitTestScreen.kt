@@ -550,9 +550,9 @@ fun UnitTestScreen(
                                 .background(
                                     Brush.verticalGradient(
                                         if (passed) {
-                                            listOf(Color(0xFF2B1C22), InkDark)
+                                            listOf(HeroGradientStart, InkDark)
                                         } else {
-                                            listOf(Color(0xFF291418), InkDark)
+                                            listOf(HeroGradientMid, InkDark)
                                         }
                                     )
                                 )
@@ -745,7 +745,7 @@ fun UnitTestScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(50.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = InkDark),
+                            colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = OnAccent),
                             shape = RoundedCornerShape(12.dp)
                         ) {
                             Icon(Icons.Default.Refresh, contentDescription = null)
@@ -1036,8 +1036,10 @@ fun UnitTestScreen(
                                 Brush.verticalGradient(
                                     if (hudDangerFlash.value > 0.01f) {
                                         listOf(Color(0xAA3B1118), Color(0x99220E14), Color(0xEE100B12))
-                                    } else {
+                                    } else if (NihonlishThemeState.isDarkMode) {
                                         listOf(Color(0x4D120E18), Color(0x14120E18), Color(0x7A100B12))
+                                    } else {
+                                        listOf(Color(0x33F6F1E7), Color(0x0DF6F1E7), Color(0x55F6F1E7))
                                     }
                                 )
                             )
@@ -1203,7 +1205,7 @@ fun UnitTestScreen(
                                                 .fillMaxWidth()
                                                 .height(10.dp)
                                                 .clip(RoundedCornerShape(5.dp))
-                                                .background(Color.White.copy(alpha = 0.16f))
+                                                .background(InkLight)
                                         ) {
                                             Box(
                                                 modifier = Modifier
@@ -1315,7 +1317,7 @@ fun UnitTestScreen(
                                     onClick = { peekStage = false },
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = GoldAccent,
-                                        contentColor = InkDark
+                                        contentColor = OnAccent
                                     ),
                                     shape = RoundedCornerShape(999.dp),
                                     contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp)
@@ -1434,7 +1436,7 @@ fun UnitTestScreen(
                                                 .height(44.dp),
                                             colors = ButtonDefaults.buttonColors(
                                                 containerColor = GoldAccent,
-                                                contentColor = InkDark
+                                                contentColor = OnAccent
                                             ),
                                             shape = RoundedCornerShape(10.dp)
                                         ) {
@@ -1622,7 +1624,7 @@ fun UnitTestScreen(
                                         LinearProgressIndicator(
                                             progress = { frac },
                                             color = if (frac > 0.35f) Color(0xFF64B5F6) else Color(0xFFFFB74D),
-                                            trackColor = Color.White.copy(alpha = 0.14f),
+                                            trackColor = InkLight,
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .height(4.dp)
@@ -1637,7 +1639,7 @@ fun UnitTestScreen(
                                                 onClick = { TtsManager.speak(context, q.speakText, "", 1.0f) },
                                                 colors = ButtonDefaults.buttonColors(
                                                     containerColor = SakuraPink,
-                                                    contentColor = InkDark
+                                                    contentColor = OnAccent
                                                 ),
                                                 shape = RoundedCornerShape(10.dp)
                                             ) {
@@ -1819,7 +1821,7 @@ fun UnitTestScreen(
                     },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = GoldAccent,
-                        contentColor = InkDark
+                        contentColor = OnAccent
                     ),
                     shape = RoundedCornerShape(10.dp)
                 ) {
@@ -2060,7 +2062,7 @@ private fun BossSkillStatusStrip(
                 LinearProgressIndicator(
                     progress = { frac },
                     color = if (frac > 0.35f) Color(0xFF64B5F6) else Color(0xFFFFB74D),
-                    trackColor = Color.White.copy(alpha = 0.14f),
+                    trackColor = InkLight,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(4.dp)

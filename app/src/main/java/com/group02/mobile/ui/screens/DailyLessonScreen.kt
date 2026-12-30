@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.group02.mobile.data.model.srs.SrsData
+import com.group02.mobile.ui.components.*
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.SoundEffectManager
 import com.group02.mobile.utils.TtsManager
@@ -52,7 +53,6 @@ fun DailyLessonScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
                 .navigationBarsPadding()
         ) {
             // ── Top Bar ────────────────────────────────────────────────────────
@@ -93,11 +93,11 @@ fun DailyLessonScreen(
 
             // ── Progress Bar ───────────────────────────────────────────────────
             if (totalCount > 0) {
-                LinearProgressIndicator(
-                    progress = { learnedCount.toFloat() / totalCount },
-                    modifier = Modifier.fillMaxWidth(),
+                NihonStyleProgressBar(
+                    progress = learnedCount.toFloat() / totalCount,
                     color = GoldAccent,
-                    trackColor = InkLight
+                    trackColor = InkLight,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
 
@@ -149,11 +149,11 @@ fun DailyLessonScreen(
                         if (learnedCount == totalCount && totalCount > 0) {
                             item {
                                 Spacer(modifier = Modifier.height(8.dp))
-                                Card(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(16.dp),
-                                    colors = CardDefaults.cardColors(containerColor = InkDark),
-                                    border = androidx.compose.foundation.BorderStroke(1.dp, GoldAccent)
+                                NihonStyleCard(
+                                    large = true,
+                                    borderColor = GoldAccent,
+                                    accentStripeColor = GoldAccent,
+                                    modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Column(
                                         modifier = Modifier
@@ -180,12 +180,12 @@ fun DailyLessonScreen(
                                             fontFamily = NotoSansJP
                                         )
                                         Spacer(modifier = Modifier.height(16.dp))
-                                        Button(
+                                        NihonStyleButton(
                                             onClick = onNavigateBack,
-                                            colors = ButtonDefaults.buttonColors(containerColor = GoldAccent),
-                                            shape = RoundedCornerShape(12.dp)
+                                            containerColor = GoldAccent,
+                                            contentColor = OnAccent
                                         ) {
-                                            Text("Hoàn thành", color = InkDark, fontWeight = FontWeight.Bold)
+                                            Text("Hoàn thành", fontWeight = FontWeight.Bold)
                                         }
                                     }
                                 }
@@ -205,9 +205,9 @@ private fun DailyWordItem(
     onToggleLearned: () -> Unit,
     onSpeak: () -> Unit
 ) {
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = InkDark),
+    NihonStyleCard(
+        borderColor = if (isLearned) GoldAccent.copy(alpha = 0.6f) else CardBorder,
+        accentStripeColor = if (isLearned) GoldAccent else SakuraPink,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {

@@ -28,6 +28,7 @@ import com.group02.mobile.data.model.content.ConjugationLabels
 import com.group02.mobile.data.model.content.PosLabels
 import com.group02.mobile.ui.components.FuriganaText
 import com.group02.mobile.ui.components.JlptBadge
+import com.group02.mobile.ui.components.NihonStyleCard
 import com.group02.mobile.ui.components.PitchAccentVisualizer
 import com.group02.mobile.ui.components.SentenceWithVocabCard
 import com.group02.mobile.ui.theme.*
@@ -114,10 +115,10 @@ fun WordDetailScreen(
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     // ── Hero Card ───────────────────────────────────────────
-                    Card(
-                        shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = InkDark),
-                        border = BorderStroke(1.dp, if (isLearned) SuccessGreen else CardBorder),
+                    NihonStyleCard(
+                        large = true,
+                        borderColor = if (isLearned) SuccessGreen else CardBorder,
+                        accentStripeColor = if (isLearned) SuccessGreen else SakuraPink,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(

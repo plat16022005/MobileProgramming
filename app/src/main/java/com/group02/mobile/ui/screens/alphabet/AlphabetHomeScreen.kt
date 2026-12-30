@@ -87,7 +87,6 @@ fun AlphabetHomeScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
                 .navigationBarsPadding()
         ) {
             CenterAlignedTopAppBar(
@@ -134,8 +133,8 @@ fun AlphabetHomeScreen(
                             .background(
                                 Brush.linearGradient(
                                     listOf(
-                                        Color(0xFF3A1219),
-                                        Color(0xFF23131A),
+                                        HeroGradientStart,
+                                        HeroGradientMid,
                                         InkDark
                                     )
                                 )
@@ -206,7 +205,7 @@ fun AlphabetHomeScreen(
                                     if (totalCombined > 0) (totalPracticed.toFloat() / totalCombined).coerceIn(0f, 1f) else 0f
                                 },
                                 color = SakuraPink,
-                                trackColor = Color.White.copy(alpha = 0.12f),
+                                trackColor = InkLight,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(7.dp)
@@ -324,7 +323,7 @@ fun AlphabetHomeScreen(
                                 val isSpoken = lastSpokenKey == ch.hiragana
                                 Surface(
                                     shape = RoundedCornerShape(14.dp),
-                                    color = if (isSpoken) Color(0xFF2B1B22) else InkDark,
+                                    color = if (isSpoken) HeroGradientStart else InkDark,
                                     border = BorderStroke(
                                         width = if (isSpoken) 1.5.dp else 1.dp,
                                         color = if (isSpoken) SakuraPink else CardBorder
@@ -637,7 +636,7 @@ fun KanaTypeCard(
                 LinearProgressIndicator(
                     progress = { pct },
                     color = accent,
-                    trackColor = Color.White.copy(alpha = 0.1f),
+                    trackColor = InkLight,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(5.dp)

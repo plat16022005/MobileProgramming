@@ -35,6 +35,7 @@ import com.group02.mobile.data.model.alphabet.KanjiFilterType
 import com.group02.mobile.data.model.alphabet.KanjiPracticeMode
 import com.group02.mobile.data.model.alphabet.KanjiSortMode
 import com.group02.mobile.data.model.alphabet.KanjiSrsState
+import com.group02.mobile.ui.components.*
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.viewmodel.KanjiViewModel
 import java.text.Normalizer
@@ -335,7 +336,7 @@ fun KanjiListScreen(
                             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = GoldAccent,
-                                contentColor = InkDark
+                                contentColor = OnAccent
                             )
                         ) {
                             Icon(Icons.Default.Quiz, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -549,13 +550,12 @@ private fun KanjiStudyTile(
         else -> CardBorder
     }
 
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = InkDark),
-        border = BorderStroke(1.dp, borderColor),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() }
+    val uiStyle = NihonlishThemeState.uiStyle
+    NihonStyleCard(
+        borderColor = borderColor,
+        accentStripeColor = dotColor ?: CardBorder,
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth()
     ) {
         Box(
             modifier = Modifier

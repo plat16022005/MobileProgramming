@@ -8,9 +8,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
@@ -18,7 +18,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.google.firebase.auth.FirebaseAuth
 import com.group02.mobile.navigation.AuthNavGraph
-import com.group02.mobile.ui.theme.InkBlack
+import com.group02.mobile.ui.components.NihonWallpaperBackdrop
 import com.group02.mobile.ui.theme.SakumiTheme
 import com.group02.mobile.viewmodel.NotificationViewModel
 
@@ -26,6 +26,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         volumeControlStream = AudioManager.STREAM_MUSIC
+        com.group02.mobile.ui.theme.NihonlishThemeState.init(this)
         com.group02.mobile.utils.TtsManager.init(this)
         com.group02.mobile.utils.SoundEffectManager.init(this)
         window.decorView.isSoundEffectsEnabled = false
@@ -58,18 +59,19 @@ class MainActivity : ComponentActivity() {
         setContent {
             SakumiTheme {
                 val focusManager = LocalFocusManager.current
-                Surface(
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .imePadding()
                         .pointerInput(Unit) {
                             detectTapGestures(onTap = {
                                 focusManager.clearFocus()
                             })
-                        },
-                    color = InkBlack
+                        }
                 ) {
-                    AuthNavGraph()
+                    NihonWallpaperBackdrop(modifier = Modifier.fillMaxSize())
+                    Box(modifier = Modifier.fillMaxSize().imePadding()) {
+                        AuthNavGraph()
+                    }
                 }
             }
         }

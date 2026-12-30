@@ -14,6 +14,7 @@ sealed class AuthScreen(val route: String) {
         fun createRoute(retake: Boolean = false) = "placement_test?retake=$retake"
     }
     object Profile : AuthScreen("profile")
+    object Settings : AuthScreen("settings")
     object ChangePassword : AuthScreen("change_password")
     object KanjiList : AuthScreen("kanji_list?level={level}") {
         fun createRoute(level: String? = null) = "kanji_list?level=${level ?: ""}"

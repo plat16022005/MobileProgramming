@@ -59,10 +59,13 @@ import com.group02.mobile.data.model.content.KaiwaLine
 import com.group02.mobile.data.model.content.LessonKaiwaDialogue
 import com.group02.mobile.ui.theme.CardBorder
 import com.group02.mobile.ui.theme.GoldAccent
+import com.group02.mobile.ui.theme.HeroGradientStart
 import com.group02.mobile.ui.theme.InkBlack
 import com.group02.mobile.ui.theme.InkDark
 import com.group02.mobile.ui.theme.InkMedium
 import com.group02.mobile.ui.theme.NihonRed
+import com.group02.mobile.ui.theme.OnAccent
+import com.group02.mobile.ui.theme.OnAccentLight
 import com.group02.mobile.ui.theme.NihonRedLight
 import com.group02.mobile.ui.theme.NotoSansJP
 import com.group02.mobile.ui.theme.SakuraPink
@@ -162,7 +165,7 @@ fun LessonKaiwaTab(
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = GoldAccent,
-                        contentColor = InkBlack
+                        contentColor = OnAccent
                     ),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -315,7 +318,7 @@ fun LessonKaiwaTab(
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = if (isPlaying) NihonRedLight else GoldAccent,
-                                contentColor = if (isPlaying) Color.White else InkBlack
+                                contentColor = if (isPlaying) OnAccentLight else OnAccent
                             ),
                             modifier = Modifier.height(38.dp)
                         ) {
@@ -543,7 +546,7 @@ private fun KaiwaSpeechBubble(
     onSpeak: () -> Unit
 ) {
     val accent = if (isLeft) SakuraPink else GoldAccent
-    val bgColor = if (isLeft) Color(0xFF23181A) else Color(0xFF211E14)
+    val bgColor = if (isLeft) HeroGradientStart else InkMedium
     val borderColor = when {
         isActive -> accent
         isLeft -> NihonRed.copy(alpha = 0.45f)

@@ -94,7 +94,7 @@ fun CustomPracticeSetupScreen(
                         Button(
                             onClick = { viewModel.loadAllMyVocabularies() },
                             modifier = Modifier.weight(1f).height(48.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = SakuraPink, contentColor = InkDark),
+                            colors = ButtonDefaults.buttonColors(containerColor = SakuraPink, contentColor = OnAccent),
                             shape = RoundedCornerShape(12.dp)
                         ) {
                             Text("Từ kho của tôi", fontWeight = FontWeight.Bold, fontFamily = NotoSansJP)
@@ -222,7 +222,7 @@ fun CustomPracticeSetupScreen(
                 enabled = isReady,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = SakuraPink,
-                    contentColor = InkDark,
+                    contentColor = OnAccent,
                     disabledContainerColor = CardBorder,
                     disabledContentColor = TextSecondary
                 ),

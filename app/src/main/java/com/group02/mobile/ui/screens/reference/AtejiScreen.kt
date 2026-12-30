@@ -22,6 +22,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.group02.mobile.ui.components.JlptBadge
+import com.group02.mobile.ui.components.NihonStyleCard
+import com.group02.mobile.ui.components.nihonStyleShape
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.TtsManager
 import com.group02.mobile.viewmodel.ReferenceViewModel
@@ -67,10 +69,8 @@ fun AtejiScreen(
         containerColor = InkBlack
     ) { innerPadding ->
         Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = InkDark,
-                border = BorderStroke(1.dp, CardBorder),
+            NihonStyleCard(
+                accentStripeColor = NihonRedLight,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
                 Text(
@@ -96,14 +96,14 @@ fun AtejiScreen(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(12.dp),
+                shape = nihonStyleShape(false),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = TextPrimary,
                     unfocusedTextColor = TextPrimary,
                     focusedBorderColor = SakuraPink,
                     unfocusedBorderColor = CardBorder,
-                    focusedContainerColor = InkDark,
-                    unfocusedContainerColor = InkDark
+                    focusedContainerColor = InkDarkSolid,
+                    unfocusedContainerColor = InkDarkSolid
                 )
             )
 
@@ -151,13 +151,12 @@ fun AtejiScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(items, key = { "${it.wordId}_${it.text}" }) { item ->
-                        Card(
-                            shape = RoundedCornerShape(12.dp),
-                            colors = CardDefaults.cardColors(containerColor = InkDark),
-                            border = BorderStroke(1.dp, CardBorder),
-                            modifier = Modifier.fillMaxWidth().clickable {
+                        NihonStyleCard(
+                            accentStripeColor = NihonRedLight,
+                            onClick = {
                                 if (item.wordId.isNotBlank()) onWordClick(item.wordId)
-                            }
+                            },
+                            modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
                                 modifier = Modifier.padding(14.dp),

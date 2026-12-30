@@ -196,7 +196,6 @@ fun ChallengeContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
                 .navigationBarsPadding()
         ) {
             CenterAlignedTopAppBar(

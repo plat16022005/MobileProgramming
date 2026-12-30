@@ -22,6 +22,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.group02.mobile.ui.components.JlptBadge
+import com.group02.mobile.ui.components.NihonStyleCard
+import com.group02.mobile.ui.components.NihonStyleSectionHeader
+import com.group02.mobile.ui.components.nihonStyleShape
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.viewmodel.ReferenceViewModel
 
@@ -81,14 +84,14 @@ fun RadicalExplorerScreen(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(12.dp),
+                shape = nihonStyleShape(false),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = TextPrimary,
                     unfocusedTextColor = TextPrimary,
                     focusedBorderColor = SakuraPink,
                     unfocusedBorderColor = CardBorder,
-                    focusedContainerColor = InkDark,
-                    unfocusedContainerColor = InkDark
+                    focusedContainerColor = InkDarkSolid,
+                    unfocusedContainerColor = InkDarkSolid
                 )
             )
 
@@ -105,22 +108,19 @@ fun RadicalExplorerScreen(
                     grouped.forEach { (strokes, list) ->
                         item(key = "stroke_$strokes") {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(
-                                    text = "$strokes nét (${list.size} bộ)",
-                                    color = GoldAccent,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold
+                                NihonStyleSectionHeader(
+                                    title = "$strokes nét (${list.size} bộ)",
+                                    jpCaption = "画"
                                 )
                                 FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     list.forEach { r ->
-                                        Surface(
-                                            shape = RoundedCornerShape(10.dp),
-                                            color = InkDark,
-                                            border = BorderStroke(1.dp, CardBorder),
-                                            modifier = Modifier.width(82.dp).clickable { viewModel.selectRadical(r) }
+                                        NihonStyleCard(
+                                            accentStripeColor = SakuraPink,
+                                            onClick = { viewModel.selectRadical(r) },
+                                            modifier = Modifier.width(82.dp)
                                         ) {
                                             Column(
                                                 modifier = Modifier.padding(8.dp),

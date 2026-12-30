@@ -299,7 +299,7 @@ fun KanjiWritingScreen(
                 },
                 modifier = Modifier.fillMaxWidth().height(48.dp),
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = SakuraPink, contentColor = InkBlack)
+                colors = ButtonDefaults.buttonColors(containerColor = SakuraPink, contentColor = OnAccent)
             ) {
                 Text("Kiểm tra nét viết", fontWeight = FontWeight.Bold)
             }

@@ -368,7 +368,7 @@ object NihonlishBackendClient {
             ensureCacheUser()
             val json = executeJson("GET", listOf("profile", "achievements"))
             val parsed = parseAchievementsResponse(json)
-            cachedAchievements = parsed
+            cachedAchievements = parsed.copy(newlyUnlockedIds = emptyList())
             achievementsAt = System.currentTimeMillis()
             parsed
         }
@@ -378,7 +378,7 @@ object NihonlishBackendClient {
             ensureCacheUser()
             val json = executeJson("POST", listOf("profile", "achievements", "sync"), body = JSONObject())
             val parsed = parseAchievementsResponse(json)
-            cachedAchievements = parsed
+            cachedAchievements = parsed.copy(newlyUnlockedIds = emptyList())
             achievementsDirty = false
             achievementsAt = System.currentTimeMillis()
             parsed
@@ -390,7 +390,7 @@ object NihonlishBackendClient {
             val now = System.currentTimeMillis()
             val cached = cachedAchievements
             if (!forceSync && !achievementsDirty && cached != null && (now - achievementsAt) < LIST_CACHE_TTL_MS) {
-                return@withLock cached
+                return@withLock cached.copy(newlyUnlockedIds = emptyList())
             }
             val parsed = if (forceSync || achievementsDirty) {
                 val json = executeJson("POST", listOf("profile", "achievements", "sync"), body = JSONObject())
@@ -400,7 +400,7 @@ object NihonlishBackendClient {
                 val json = executeJson("GET", listOf("profile", "achievements"))
                 parseAchievementsResponse(json)
             }
-            cachedAchievements = parsed
+            cachedAchievements = parsed.copy(newlyUnlockedIds = emptyList())
             achievementsAt = System.currentTimeMillis()
             parsed
         }

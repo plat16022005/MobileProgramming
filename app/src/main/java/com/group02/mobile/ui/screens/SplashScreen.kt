@@ -2,7 +2,9 @@ package com.group02.mobile.ui.screens
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,10 +32,9 @@ fun SplashScreen(
     onNavigateToHome: () -> Unit,
     onNavigateToSetupProfile: () -> Unit
 ) {
-    // Animations
     val logoScale by rememberInfiniteTransition(label = "logo").animateFloat(
-        initialValue = 0.95f,
-        targetValue = 1.05f,
+        initialValue = 0.96f,
+        targetValue = 1.04f,
         animationSpec = infiniteRepeatable(
             animation = tween(2000, easing = EaseInOutSine),
             repeatMode = RepeatMode.Reverse
@@ -42,30 +43,25 @@ fun SplashScreen(
     )
 
     val alphaAnim = remember { Animatable(0f) }
-    val slideAnim = remember { Animatable(60f) }
+    val slideAnim = remember { Animatable(48f) }
 
     var minAnimDone by remember { mutableStateOf(false) }
 
-    // Chạy animation tối thiểu
     LaunchedEffect(Unit) {
-        alphaAnim.animateTo(1f, animationSpec = tween(800))
-        slideAnim.animateTo(0f, animationSpec = tween(800, easing = FastOutSlowInEasing))
-        delay(600)
-        android.util.Log.d("AUTH_DEBUG", "SplashScreen: minAnimDone=true, isLoggedIn=$isLoggedIn, isAuthReady=$isAuthReady")
+        alphaAnim.animateTo(1f, animationSpec = tween(750))
+        slideAnim.animateTo(0f, animationSpec = tween(750, easing = FastOutSlowInEasing))
+        delay(550)
         minAnimDone = true
     }
 
-    // Đảm bảo hồ sơ được tải trước khi rời màn hình chờ
     LaunchedEffect(isAuthReady, isLoggedIn, isProfileLoaded) {
         if (isAuthReady && isLoggedIn && !isProfileLoaded) {
             onEnsureProfileLoaded()
         }
     }
 
-    // Navigate chỉ khi CẢ HAI: animation xong VÀ Firebase đã xác định auth state (+ tải xong hồ sơ nếu đã đăng nhập)
     LaunchedEffect(minAnimDone, isAuthReady, isLoggedIn, isProfileLoaded, isProfileCompleted) {
         if (minAnimDone && isAuthReady) {
-            android.util.Log.d("AUTH_DEBUG", "SplashScreen navigate: isLoggedIn=$isLoggedIn, isProfileLoaded=$isProfileLoaded, isProfileCompleted=$isProfileCompleted")
             when {
                 !isLoggedIn -> onNavigateToLogin()
                 isProfileLoaded -> {
@@ -75,36 +71,38 @@ fun SplashScreen(
         }
     }
 
-
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(
                 Brush.radialGradient(
                     colors = listOf(
-                        Color(0xFF3D0000),
-                        Color(0xFF1A0000),
+                        SplashGlowCenter,
+                        SplashGlowMid,
                         InkBlack
                     ),
-                    center = Offset(0.5f, 0.4f),
+                    center = Offset(0.5f, 0.38f),
                     radius = 1200f
                 )
             ),
         contentAlignment = Alignment.Center
     ) {
-        // Decorative circles (sakura glow)
+        // Soft Washi sunrise rings
         Box(
             modifier = Modifier
                 .size(320.dp)
-                .align(Alignment.Center)
-                .alpha(0.08f)
                 .scale(logoScale)
                 .background(
                     Brush.radialGradient(
-                        colors = listOf(NihonRedLight, Color.Transparent)
+                        colors = listOf(NihonRedLight.copy(alpha = 0.11f), Color.Transparent)
                     ),
-                    shape = androidx.compose.foundation.shape.CircleShape
+                    shape = CircleShape
                 )
+        )
+        Box(
+            modifier = Modifier
+                .size(210.dp)
+                .border(1.dp, GoldAccent.copy(alpha = 0.18f), CircleShape)
         )
 
         Column(
@@ -113,48 +111,48 @@ fun SplashScreen(
                 .alpha(alphaAnim.value),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // App icon / logo area
+            // Hanko Vermilion Stamp Seal
             Box(
                 modifier = Modifier
-                    .size(110.dp)
+                    .size(112.dp)
                     .scale(logoScale)
+                    .border(2.dp, NihonRed.copy(alpha = 0.25f), CircleShape)
+                    .padding(6.dp)
                     .background(
                         Brush.radialGradient(
                             colors = listOf(NihonRedLight, NihonRedDark)
                         ),
-                        shape = androidx.compose.foundation.shape.CircleShape
+                        shape = CircleShape
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                // Kanji character for Japanese
                 Text(
                     text = "日",
-                    fontSize = 52.sp,
-                    color = Color.White,
+                    fontSize = 50.sp,
+                    color = OnAccentLight,
                     fontWeight = FontWeight.Bold,
                     fontFamily = NotoSansJP
                 )
             }
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(26.dp))
 
-            // App name
             Text(
                 text = "Nihonlish",
-                fontSize = 40.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = 38.sp,
+                fontWeight = FontWeight.ExtraBold,
                 color = TextPrimary,
                 fontFamily = NotoSansJP,
-                letterSpacing = 2.sp
+                letterSpacing = 1.5.sp
             )
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Japanese subtitle
             Text(
                 text = "日本語を学ぼう",
                 fontSize = 18.sp,
                 color = SakuraPink,
+                fontWeight = FontWeight.SemiBold,
                 fontFamily = NotoSansJP,
                 letterSpacing = 3.sp
             )
@@ -162,24 +160,22 @@ fun SplashScreen(
             Spacer(modifier = Modifier.height(6.dp))
 
             Text(
-                text = "Học tiếng Nhật thông minh",
+                text = "Học tiếng Nhật nhẹ nhàng mỗi ngày",
                 fontSize = 13.sp,
-                color = TextHint,
+                color = TextSecondary,
                 fontFamily = NotoSansJP,
                 textAlign = TextAlign.Center
             )
 
-            Spacer(modifier = Modifier.height(60.dp))
+            Spacer(modifier = Modifier.height(52.dp))
 
-            // Loading dots
             LoadingDots()
         }
 
-        // Bottom tagline
         Text(
             text = "✦ Nihonlish v1.0 ✦",
             fontSize = 11.sp,
-            color = TextHint.copy(alpha = 0.6f),
+            color = TextHint,
             fontFamily = NotoSansJP,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -195,7 +191,7 @@ private fun LoadingDots() {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         repeat(3) { index ->
             val alpha by infiniteTransition.animateFloat(
-                initialValue = 0.2f,
+                initialValue = 0.25f,
                 targetValue = 1f,
                 animationSpec = infiniteRepeatable(
                     animation = tween(600, delayMillis = index * 200, easing = EaseInOutSine),
@@ -205,9 +201,9 @@ private fun LoadingDots() {
             )
             Box(
                 modifier = Modifier
-                    .size(7.dp)
+                    .size(8.dp)
                     .alpha(alpha)
-                    .background(NihonRedLight, shape = androidx.compose.foundation.shape.CircleShape)
+                    .background(NihonRedLight, shape = CircleShape)
             )
         }
     }

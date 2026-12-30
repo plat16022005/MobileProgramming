@@ -176,7 +176,6 @@ fun StudyContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
                 .navigationBarsPadding()
         ) {
             CenterAlignedTopAppBar(
@@ -341,7 +340,7 @@ fun StudyContent(
                             Button(
                                 onClick = onPlayMainAudio,
                                 shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = InkBlack)
+                                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = OnAccent)
                             ) {
                                 Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -513,7 +512,7 @@ fun StudyContent(
                         onClick = onNext,
                         enabled = currentIndex < totalItems - 1,
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = NihonRedLight, contentColor = TextPrimary)
+                        colors = ButtonDefaults.buttonColors(containerColor = NihonRedLight, contentColor = OnAccentLight)
                     ) {
                         Text("Tiếp ▶", fontWeight = FontWeight.Bold)
                     }

@@ -176,8 +176,8 @@ fun BossInfoDialog(
                             .background(
                                 Brush.verticalGradient(
                                     listOf(
-                                        Color(0x660E0A14),
-                                        Color(0xCC120D18),
+                                        InkBlack.copy(alpha = 0.45f),
+                                        InkDark.copy(alpha = 0.88f),
                                         InkDark
                                     )
                                 )
@@ -341,7 +341,7 @@ fun BossInfoDialog(
                                 LinearProgressIndicator(
                                     progress = { (bossPct / 100f).coerceIn(0f, 1f) },
                                     color = if (bossPct <= 30) ErrorRed else NihonRedLight,
-                                    trackColor = Color.White.copy(alpha = 0.14f),
+                                    trackColor = InkLight,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(8.dp)
@@ -511,7 +511,7 @@ fun BossInfoDialog(
                                 ) {
                                     Text(
                                         text = "Đòn đặc biệt của Boss",
-                                        color = Color(0xFFFF8A80),
+                                        color = NihonRedLight,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.ExtraBold
                                     )
@@ -581,7 +581,7 @@ fun BossInfoDialog(
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = GoldAccent,
-                                contentColor = InkDark
+                                contentColor = OnAccent
                             ),
                             modifier = Modifier
                                 .weight(1.25f)

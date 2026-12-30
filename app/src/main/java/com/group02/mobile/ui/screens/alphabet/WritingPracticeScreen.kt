@@ -107,7 +107,6 @@ fun WritingPracticeScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
                 .navigationBarsPadding()
         ) {
             CenterAlignedTopAppBar(
@@ -467,7 +466,7 @@ fun WritingPracticeScreen(
                         .fillMaxWidth()
                         .height(50.dp),
                     shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = InkBlack)
+                    colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = OnAccent)
                 ) {
                     Text("Kiểm tra kết quả", fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 }
@@ -506,7 +505,7 @@ fun WritingPracticeScreen(
                         },
                         enabled = currentIndex < row.characters.size - 1,
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = NihonRedLight, contentColor = TextPrimary)
+                        colors = ButtonDefaults.buttonColors(containerColor = NihonRedLight, contentColor = OnAccentLight)
                     ) {
                         Text("Tiếp ▶", fontWeight = FontWeight.Bold)
                     }

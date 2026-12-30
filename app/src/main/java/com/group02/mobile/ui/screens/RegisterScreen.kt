@@ -1,7 +1,6 @@
 package com.group02.mobile.ui.screens
 
 import androidx.compose.animation.*
-import androidx.compose.runtime.collectAsState
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -10,6 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -17,7 +17,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Brush
@@ -26,7 +25,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.*
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.group02.mobile.ui.theme.*
@@ -54,12 +52,12 @@ fun RegisterScreen(
     val scrollState = rememberScrollState()
 
     val alphaAnim = remember { Animatable(0f) }
-    val slideAnim = remember { Animatable(40f) }
+    val slideAnim = remember { Animatable(36f) }
     LaunchedEffect(Unit) {
         viewModel.clearError()
         viewModel.resetSuccess()
-        alphaAnim.animateTo(1f, animationSpec = tween(600))
-        slideAnim.animateTo(0f, animationSpec = tween(600, easing = FastOutSlowInEasing))
+        alphaAnim.animateTo(1f, animationSpec = tween(550))
+        slideAnim.animateTo(0f, animationSpec = tween(550, easing = FastOutSlowInEasing))
     }
 
     LaunchedEffect(uiState.isLoggedIn, uiState.isSuccess, uiState.isProfileLoaded) {
@@ -82,52 +80,67 @@ fun RegisterScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(InkBlack)
+            .background(
+                Brush.verticalGradient(
+                    listOf(GradientStart, InkBlack, GradientEnd)
+                )
+            )
     ) {
-        // Background blobs
         Box(
             modifier = Modifier
-                .size(250.dp)
+                .size(260.dp)
                 .align(Alignment.TopEnd)
-                .offset(x = 60.dp, y = (-40).dp)
-                .blur(80.dp)
-                .background(SakuraPinkDark.copy(alpha = 0.2f), shape = CircleShape)
+                .offset(x = 70.dp, y = (-50).dp)
+                .background(
+                    Brush.radialGradient(
+                        listOf(SakuraPink.copy(alpha = 0.09f), Color.Transparent)
+                    ),
+                    shape = CircleShape
+                )
         )
         Box(
             modifier = Modifier
-                .size(300.dp)
+                .size(280.dp)
                 .align(Alignment.BottomStart)
-                .offset(x = (-80).dp, y = 60.dp)
-                .blur(80.dp)
-                .background(NihonRedDark.copy(alpha = 0.35f), shape = CircleShape)
+                .offset(x = (-80).dp, y = 70.dp)
+                .background(
+                    Brush.radialGradient(
+                        listOf(GoldAccent.copy(alpha = 0.11f), Color.Transparent)
+                    ),
+                    shape = CircleShape
+                )
         )
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
                 .verticalScroll(scrollState)
-                .padding(horizontal = 28.dp)
+                .padding(horizontal = 24.dp)
                 .offset(y = slideAnim.value.dp)
                 .alpha(alphaAnim.value),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(60.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
-            // Header
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 IconButton(onClick = onNavigateToLogin) {
                     Icon(
-                        Icons.Filled.ArrowBack,
+                        Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Quay lại",
-                        tint = TextSecondary
+                        tint = TextPrimary
                     )
                 }
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(6.dp))
                 Column {
                     Text(
                         text = "Tạo tài khoản",
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontSize = 23.sp,
+                        fontWeight = FontWeight.ExtraBold,
                         color = TextPrimary,
                         fontFamily = NotoSansJP
                     )
@@ -135,6 +148,7 @@ fun RegisterScreen(
                         text = "はじめましょう • Bắt đầu thôi!",
                         fontSize = 12.sp,
                         color = SakuraPink,
+                        fontWeight = FontWeight.Medium,
                         fontFamily = NotoSansJP,
                         letterSpacing = 1.sp
                     )
@@ -143,16 +157,14 @@ fun RegisterScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Card
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
                 color = CardSurface,
-                border = BorderStroke(1.dp, CardBorder)
+                border = BorderStroke(1.dp, CardBorder),
+                shadowElevation = 3.dp
             ) {
                 Column(modifier = Modifier.padding(24.dp)) {
-
-                    // Email
                     NihonTextField(
                         value = email,
                         onValueChange = { email = it },
@@ -170,7 +182,6 @@ fun RegisterScreen(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    // Password
                     NihonTextField(
                         value = password,
                         onValueChange = { password = it },
@@ -189,7 +200,6 @@ fun RegisterScreen(
                         )
                     )
 
-                    // Password strength indicator
                     if (password.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(8.dp))
                         PasswordStrengthBar(password = password)
@@ -197,7 +207,6 @@ fun RegisterScreen(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    // Confirm Password
                     NihonTextField(
                         value = confirmPassword,
                         onValueChange = { confirmPassword = it },
@@ -217,9 +226,8 @@ fun RegisterScreen(
                         )
                     )
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
-                    // Terms checkbox
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth()
@@ -230,10 +238,9 @@ fun RegisterScreen(
                             colors = CheckboxDefaults.colors(
                                 checkedColor = NihonRedLight,
                                 uncheckedColor = TextHint,
-                                checkmarkColor = Color.White
+                                checkmarkColor = OnAccentLight
                             )
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = "Tôi đồng ý với ",
                             color = TextSecondary,
@@ -244,7 +251,7 @@ fun RegisterScreen(
                             text = "Điều khoản sử dụng",
                             color = NihonRedLight,
                             fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
+                            fontWeight = FontWeight.Bold,
                             fontFamily = NotoSansJP,
                             modifier = Modifier.clickable {
                                 showTermsDialog = true
@@ -252,39 +259,39 @@ fun RegisterScreen(
                         )
                     }
 
-                    // Error message
                     AnimatedVisibility(visible = uiState.errorMessage != null) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = ErrorRed.copy(alpha = 0.12f),
-                            border = BorderStroke(1.dp, ErrorRed.copy(alpha = 0.3f)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                        Column {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = ErrorRed.copy(alpha = 0.08f),
+                                border = BorderStroke(1.dp, ErrorRed.copy(alpha = 0.35f)),
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Icon(
-                                    Icons.Filled.Warning,
-                                    contentDescription = null,
-                                    tint = ErrorRed,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    text = uiState.errorMessage ?: "",
-                                    color = ErrorRed,
-                                    fontSize = 12.sp,
-                                    fontFamily = NotoSansJP
-                                )
+                                Row(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        Icons.Filled.Warning,
+                                        contentDescription = null,
+                                        tint = ErrorRed,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = uiState.errorMessage ?: "",
+                                        color = ErrorRed,
+                                        fontSize = 12.sp,
+                                        fontFamily = NotoSansJP
+                                    )
+                                }
                             }
                         }
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // Register button
                     NihonPrimaryButton(
                         text = "Đăng ký",
                         isLoading = uiState.isLoading,
@@ -302,9 +309,9 @@ fun RegisterScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Divider(modifier = Modifier.weight(1f), color = CardBorder)
+                        HorizontalDivider(modifier = Modifier.weight(1f), color = CardBorder)
                         Text("  hoặc  ", color = TextHint, fontSize = 12.sp, fontFamily = NotoSansJP)
-                        Divider(modifier = Modifier.weight(1f), color = CardBorder)
+                        HorizontalDivider(modifier = Modifier.weight(1f), color = CardBorder)
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
@@ -322,7 +329,7 @@ fun RegisterScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -336,96 +343,56 @@ fun RegisterScreen(
                         text = "Đăng nhập",
                         color = NihonRedLight,
                         fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         fontFamily = NotoSansJP
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(40.dp))
+            Spacer(modifier = Modifier.height(32.dp))
         }
     }
+
     if (showTermsDialog) {
         AlertDialog(
-            onDismissRequest = {
-                showTermsDialog = false
-            },
+            onDismissRequest = { showTermsDialog = false },
+            containerColor = InkDark,
             title = {
-                Text("Điều khoản sử dụng")
+                Text(
+                    text = "Điều khoản sử dụng",
+                    color = TextPrimary,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = NotoSansJP
+                )
             },
             text = {
                 Text(
-                    """
-                1. Người dùng cần cung cấp thông tin chính xác khi đăng ký tài khoản.
+                    text = """
+                        1. Người dùng cần cung cấp thông tin chính xác khi đăng ký tài khoản.
 
-                2. Ứng dụng chỉ sử dụng thông tin người dùng cho mục đích học tập và quản lý tài khoản.
+                        2. Ứng dụng chỉ sử dụng thông tin người dùng cho mục đích học tập và quản lý tài khoản.
 
-                3. Người dùng không được sử dụng ứng dụng cho các mục đích vi phạm pháp luật.
+                        3. Người dùng không được sử dụng ứng dụng cho các mục đích vi phạm pháp luật.
 
-                4. Nội dung bài học, từ vựng và câu hỏi chỉ phục vụ mục đích học tiếng Nhật.
-                """.trimIndent()
+                        4. Nội dung bài học, từ vựng và câu hỏi chỉ phục vụ mục đích học tiếng Nhật.
+                    """.trimIndent(),
+                    color = TextSecondary,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp
                 )
             },
             confirmButton = {
                 Button(
-                    onClick = {
-                        showTermsDialog = false
-                    }
+                    onClick = { showTermsDialog = false },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = NihonRedLight,
+                        contentColor = OnAccentLight
+                    )
                 ) {
-                    Text("Đồng ý")
+                    Text("Đồng ý", fontWeight = FontWeight.Bold)
                 }
             }
         )
-    }
-}
-
-@Composable
-private fun LevelSelectorRow() {
-    val levels = listOf(
-        "N5" to "Sơ cấp",
-        "N4" to "Cơ bản",
-        "N3" to "Trung cấp",
-        "N2" to "Cao cấp",
-        "N1" to "Thành thạo"
-    )
-    var selectedLevel by remember { mutableStateOf(0) }
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = "Mục tiêu của bạn",
-            color = TextSecondary,
-            fontSize = 12.sp,
-            fontFamily = NotoSansJP
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            levels.forEachIndexed { index, (level, _) ->
-                val isSelected = index == selectedLevel
-                Surface(
-                    onClick = { selectedLevel = index },
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (isSelected) NihonRedDark else InkMedium,
-                    border = BorderStroke(
-                        1.dp,
-                        if (isSelected) NihonRedLight else CardBorder
-                    )
-                ) {
-                    Text(
-                        text = level,
-                        color = if (isSelected) Color.White else TextHint,
-                        fontSize = 12.sp,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                        fontFamily = NotoSansJP,
-                        modifier = Modifier.padding(vertical = 8.dp),
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                    )
-                }
-            }
-        }
     }
 }
 
@@ -454,17 +421,18 @@ private fun PasswordStrengthBar(password: String) {
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(3.dp)
+                        .height(4.dp)
                         .clip(RoundedCornerShape(2.dp))
                         .background(if (i <= strength) color else InkLight)
                 )
             }
         }
-        Spacer(modifier = Modifier.height(2.dp))
+        Spacer(modifier = Modifier.height(3.dp))
         Text(
             text = "Độ mạnh: $label",
             color = color,
             fontSize = 10.sp,
+            fontWeight = FontWeight.Medium,
             fontFamily = NotoSansJP
         )
     }

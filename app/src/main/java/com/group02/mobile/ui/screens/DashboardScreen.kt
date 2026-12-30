@@ -12,7 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Refresh
@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.group02.mobile.ui.components.*
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.viewmodel.DashboardViewModel
 
@@ -72,7 +73,7 @@ fun DashboardScreen(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
-                            imageVector = Icons.Default.ArrowBack,
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Quay lại",
                             tint = TextPrimary
                         )
@@ -119,11 +120,12 @@ fun DashboardScreen(
                             fontSize = 16.sp
                         )
                         Spacer(modifier = Modifier.height(16.dp))
-                        Button(
+                        NihonStyleButton(
                             onClick = { viewModel.loadStats() },
-                            colors = ButtonDefaults.buttonColors(containerColor = NihonRedLight)
+                            containerColor = NihonRedLight,
+                            contentColor = OnAccentLight
                         ) {
-                            Text("Thử lại", color = TextPrimary)
+                            Text("Thử lại")
                         }
                     }
                 }
@@ -173,11 +175,9 @@ fun DashboardScreen(
                     }
 
                     // ── DAILY ACTIVITY CHART (3.4.2) ─────────────────────────────
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = InkDark),
-                        border = BorderStroke(1.dp, CardBorder)
+                    NihonStyleCard(
+                        accentStripeColor = NihonRedLight,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
                             modifier = Modifier.padding(20.dp)
@@ -206,11 +206,9 @@ fun DashboardScreen(
                     }
 
                     // ── RETENTION RATE CHART (3.4.2) ──────────────────────────────
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = InkDark),
-                        border = BorderStroke(1.dp, CardBorder)
+                    NihonStyleCard(
+                        accentStripeColor = GoldAccent,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
                             modifier = Modifier.padding(20.dp)
@@ -285,12 +283,12 @@ fun DashboardScreen(
                     }
 
                     // ── UTILITIES & RECONSTRUCTION ────────────────────────────────
-                    Button(
+                    NihonStyleOutlinedButton(
                         onClick = { viewModel.forceReconstructHistory() },
-                        colors = ButtonDefaults.buttonColors(containerColor = InkMedium),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                        border = BorderStroke(1.dp, CardBorder)
+                        containerColor = InkMedium,
+                        borderColor = CardBorder,
+                        contentColor = TextSecondary,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
@@ -322,11 +320,9 @@ fun StatCard(
     accentColor: Color,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        modifier = modifier.aspectRatio(0.9f),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = InkDark),
-        border = BorderStroke(1.dp, CardBorder)
+    NihonStyleCard(
+        accentStripeColor = accentColor,
+        modifier = modifier.aspectRatio(0.9f)
     ) {
         Column(
             modifier = Modifier

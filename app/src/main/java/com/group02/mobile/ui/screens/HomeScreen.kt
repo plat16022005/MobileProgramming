@@ -21,10 +21,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Leaderboard
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -50,6 +48,7 @@ import com.group02.mobile.R
 import com.group02.mobile.data.model.content.DailyKaiwaSpotlight
 import com.group02.mobile.data.model.srs.SrsData
 import com.group02.mobile.data.repository.ContentRepository
+import com.group02.mobile.ui.components.*
 import com.group02.mobile.ui.screens.curriculum.CurriculumJourneyMeta
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.SoundEffectManager
@@ -68,7 +67,7 @@ private data class HomeGameShortcut(
     val accent: Color
 )
 
-private val HOME_GAME_SHORTCUTS = listOf(
+private fun homeGameShortcuts(): List<HomeGameShortcut> = listOf(
     HomeGameShortcut(R.drawable.game_kana_dash, "Kana Dash", "Bắt chữ siêu tốc", GoldAccent),
     HomeGameShortcut(R.drawable.game_mochi_merge, "Mochi Hợp Số", "Ghép số Nhật", SakuraPink),
     HomeGameShortcut(R.drawable.game_karuta_match, "Đấu Bài Karuta", "Nhanh tay tìm thẻ", SuccessGreen),
@@ -133,6 +132,7 @@ fun HomeScreen(
     reviewViewModel: ReviewViewModel,
     onNavigateToSetupProfile: () -> Unit,
     onNavigateToProfile: () -> Unit,
+    onNavigateToSettings: () -> Unit = {},
     onNavigateToAlphabet: () -> Unit,
     onNavigateToKanjiList: (String?) -> Unit,
     onNavigateToDictionary: (String?) -> Unit,
@@ -170,7 +170,7 @@ fun HomeScreen(
     val uiState by viewModel.uiState.collectAsState()
     val userAccount = uiState.userAccount
     val userProfile = uiState.userProfile
-    var menuExpanded by remember { mutableStateOf(false) }
+    val uiStyle = NihonlishThemeState.uiStyle
 
     var dailyKaiwaPool by remember { mutableStateOf<List<DailyKaiwaSpotlight>>(emptyList()) }
     var phraseOffset by remember { mutableIntStateOf(0) }
@@ -270,50 +270,146 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxSize()
             ) {
                 // ── 1. COMPACT DYNAMIC TOP BAR ─────────────────────────────────
+                val hasWp = NihonlishThemeState.hasActiveWallpaper
+                Surface(
+                    color = if (hasWp) InkDarkSolid.copy(alpha = if (NihonlishThemeState.isDarkMode) 0.90f else 0.94f) else Color.Transparent,
+                    shadowElevation = if (hasWp) 3.dp else 0.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .statusBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                        .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(
+                    val rankTitleVi = remember(userAccount.totalPoints) {
+                        when {
+                            userAccount.totalPoints < 200 -> "Tân binh"
+                            userAccount.totalPoints < 600 -> "Tập sự"
+                            userAccount.totalPoints < 1500 -> "Học giả"
+                            userAccount.totalPoints < 3000 -> "Cao thủ Kanji"
+                            userAccount.totalPoints < 6000 -> "Kiếm sĩ"
+                            else -> "Bậc thầy"
+                        }
+                    }
+                    val avatarShape = when (uiStyle) {
+                        NihonlishUiStyle.WASHI_EDITORIAL -> RoundedCornerShape(6.dp)
+                        NihonlishUiStyle.PLAYFUL_3D -> RoundedCornerShape(14.dp)
+                        NihonlishUiStyle.CLASSIC -> CircleShape
+                    }
+                    Row(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text(
-                            text = greetingJp,
-                            color = SakuraPink,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            fontFamily = NotoSansJP
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        Box(
+                            modifier = Modifier
+                                .size(46.dp)
+                                .clip(avatarShape)
+                                .background(InkDark)
+                                .border(
+                                    width = if (uiStyle == NihonlishUiStyle.PLAYFUL_3D) 2.2.dp else 1.4.dp,
+                                    color = if (uiStyle == NihonlishUiStyle.PLAYFUL_3D) GoldAccent else NihonRedLight,
+                                    shape = avatarShape
+                                ),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = userAccount.displayName,
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = TextPrimary,
-                                fontFamily = NotoSansJP,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false)
-                            )
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = GoldAccent.copy(alpha = 0.18f),
-                                border = BorderStroke(0.8.dp, GoldAccent.copy(alpha = 0.55f))
+                            when {
+                                userProfile.avatarUrl.isNotEmpty() -> {
+                                    AsyncImage(
+                                        model = userProfile.avatarUrl,
+                                        contentDescription = "Ảnh đại diện",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .clip(avatarShape)
+                                    )
+                                }
+                                userProfile.photoUrl.isBlank() || userProfile.photoUrl == "👤" -> {
+                                    Image(
+                                        painter = painterResource(id = R.drawable.avatar_default_nihonlish),
+                                        contentDescription = "Ảnh đại diện mặc định",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .clip(avatarShape)
+                                    )
+                                }
+                                else -> {
+                                    Text(
+                                        text = safeAvatar(userProfile.photoUrl),
+                                        fontSize = 24.sp
+                                    )
+                                }
+                            }
+                        }
+
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Text(
-                                    text = jlptLevel,
-                                    color = GoldAccent,
-                                    fontSize = 10.sp,
+                                    text = userAccount.displayName.ifBlank { "Học viên" },
+                                    fontSize = 17.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    color = TextPrimary,
+                                    fontFamily = NotoSansJP,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                                val badgeShape = when (uiStyle) {
+                                    NihonlishUiStyle.WASHI_EDITORIAL -> RoundedCornerShape(2.dp)
+                                    NihonlishUiStyle.PLAYFUL_3D -> RoundedCornerShape(999.dp)
+                                    NihonlishUiStyle.CLASSIC -> RoundedCornerShape(6.dp)
+                                }
+                                Surface(
+                                    shape = badgeShape,
+                                    color = if (uiStyle == NihonlishUiStyle.WASHI_EDITORIAL) Color.Transparent else GoldAccent.copy(alpha = 0.18f),
+                                    border = BorderStroke(
+                                        if (uiStyle == NihonlishUiStyle.PLAYFUL_3D) 1.4.dp else 0.9.dp,
+                                        GoldAccent.copy(alpha = 0.7f)
+                                    )
+                                ) {
+                                    Text(
+                                        text = jlptLevel,
+                                        color = GoldAccent,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = greetingJp,
+                                    color = SakuraPink,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    fontFamily = NotoSansJP
+                                )
+                                Text(
+                                    text = "·",
+                                    color = TextHint,
+                                    fontSize = 11.sp
+                                )
+                                Text(
+                                    text = rankTitleVi,
+                                    color = GoldAccent,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontFamily = NotoSansJP,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
@@ -325,110 +421,127 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = InkDark,
-                            border = BorderStroke(1.dp, WarningOrange.copy(alpha = 0.5f)),
-                            modifier = Modifier.clickable { onNavigateToDashboard() }
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Image(
-                                    painter = painterResource(id = R.drawable.streak_flame_hero),
-                                    contentDescription = "Chuỗi học",
-                                    contentScale = ContentScale.Fit,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Text(
-                                    text = "$streak",
-                                    color = WarningOrange,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontFamily = NotoSansJP
-                                )
-                            }
+                        val streakShape = if (uiStyle == NihonlishUiStyle.WASHI_EDITORIAL) {
+                            RoundedCornerShape(4.dp)
+                        } else {
+                            RoundedCornerShape(999.dp)
                         }
-
-                        Box(modifier = Modifier.wrapContentSize()) {
+                        if (uiStyle == NihonlishUiStyle.PLAYFUL_3D) {
                             Box(
                                 modifier = Modifier
-                                    .size(42.dp)
-                                    .clip(CircleShape)
-                                    .background(InkDark)
-                                    .border(1.5.dp, NihonRedLight, CircleShape)
-                                    .clickable { menuExpanded = true },
-                                contentAlignment = Alignment.Center
+                                    .clip(streakShape)
+                                    .background(darkenFor3DLedge(WarningOrange, 0.72f), streakShape)
+                                    .padding(bottom = 2.5.dp)
+                                    .clickable { onNavigateToDashboard() }
                             ) {
-                                if (userProfile.avatarUrl.isNotEmpty()) {
-                                    AsyncImage(
-                                        model = userProfile.avatarUrl,
-                                        contentDescription = "Avatar",
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .clip(CircleShape)
+                                Surface(
+                                    shape = streakShape,
+                                    color = InkDark,
+                                    border = BorderStroke(1.8.dp, WarningOrange.copy(alpha = 0.75f))
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Image(
+                                            painter = painterResource(id = R.drawable.streak_flame_hero),
+                                            contentDescription = "Chuỗi học",
+                                            contentScale = ContentScale.Fit,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Text(
+                                            text = "$streak",
+                                            color = WarningOrange,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontFamily = NotoSansJP
+                                        )
+                                    }
+                                }
+                            }
+                        } else {
+                            Surface(
+                                shape = streakShape,
+                                color = InkDark,
+                                border = BorderStroke(1.dp, WarningOrange.copy(alpha = 0.55f)),
+                                modifier = Modifier.clickable { onNavigateToDashboard() }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Image(
+                                        painter = painterResource(id = R.drawable.streak_flame_hero),
+                                        contentDescription = "Chuỗi học",
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier.size(18.dp)
                                     )
-                                } else {
                                     Text(
-                                        text = safeAvatar(userProfile.photoUrl),
-                                        fontSize = 22.sp
+                                        text = "$streak",
+                                        color = WarningOrange,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontFamily = NotoSansJP
                                     )
                                 }
                             }
+                        }
 
-                            DropdownMenu(
-                                expanded = menuExpanded,
-                                onDismissRequest = { menuExpanded = false },
+                        val settingsShape = when (uiStyle) {
+                            NihonlishUiStyle.WASHI_EDITORIAL -> RoundedCornerShape(4.dp)
+                            NihonlishUiStyle.PLAYFUL_3D -> RoundedCornerShape(14.dp)
+                            NihonlishUiStyle.CLASSIC -> CircleShape
+                        }
+                        if (uiStyle == NihonlishUiStyle.PLAYFUL_3D) {
+                            Box(
                                 modifier = Modifier
-                                    .background(InkDark)
-                                    .border(1.dp, CardBorder, RoundedCornerShape(8.dp))
+                                    .clip(settingsShape)
+                                    .background(darkenFor3DLedge(CardBorder, 0.72f), settingsShape)
+                                    .padding(bottom = 2.5.dp)
+                                    .clickable { onNavigateToSettings() }
                             ) {
-                                DropdownMenuItem(
-                                    text = { Text("Xem thông tin", color = TextPrimary, fontFamily = NotoSansJP) },
-                                    leadingIcon = {
-                                        Icon(Icons.Default.Person, contentDescription = null, tint = SakuraPink)
-                                    },
-                                    onClick = {
-                                        menuExpanded = false
-                                        onNavigateToProfile()
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Tiến trình học tập", color = TextPrimary, fontFamily = NotoSansJP) },
-                                    leadingIcon = {
-                                        Icon(Icons.Default.Leaderboard, contentDescription = null, tint = SakuraPink)
-                                    },
-                                    onClick = {
-                                        menuExpanded = false
-                                        onNavigateToDashboard()
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Nhắc nhở học tập", color = NihonRedLight, fontFamily = NotoSansJP) },
-                                    leadingIcon = {
-                                        Icon(Icons.Default.Notifications, contentDescription = null, tint = SakuraPink)
-                                    },
-                                    onClick = {
-                                        menuExpanded = false
-                                        onNavigateToNotificationSetting()
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Đăng xuất", color = NihonRedLight, fontFamily = NotoSansJP) },
-                                    leadingIcon = {
-                                        Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null, tint = NihonRedLight)
-                                    },
-                                    onClick = {
-                                        menuExpanded = false
-                                        onSignOut()
-                                    }
+                                Box(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(settingsShape)
+                                        .background(InkDark, settingsShape)
+                                        .border(1.8.dp, CardBorder, settingsShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Settings,
+                                        contentDescription = "Cài đặt",
+                                        tint = TextPrimary,
+                                        modifier = Modifier.size(21.dp)
+                                    )
+                                }
+                            }
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(settingsShape)
+                                    .background(InkDark, settingsShape)
+                                    .border(1.dp, CardBorder, settingsShape)
+                                    .clickable { onNavigateToSettings() },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Settings,
+                                    contentDescription = "Cài đặt",
+                                    tint = TextPrimary,
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
                         }
                     }
+                }
+                }
+
+                if (uiStyle == NihonlishUiStyle.WASHI_EDITORIAL || hasWp) {
+                    HorizontalDivider(color = CardBorder, thickness = 0.8.dp)
                 }
 
                 // ── SCROLLABLE HOME BODY ───────────────────────────────────────
@@ -437,17 +550,14 @@ fun HomeScreen(
                         .fillMaxWidth()
                         .weight(1f)
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     // ── 1b. 7-DAY WEEKLY STREAK STRIP ──────────────────────────
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = InkDark,
-                        border = BorderStroke(1.dp, CardBorder),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onNavigateToDashboard() }
+                    NihonStyleCard(
+                        accentStripeColor = WarningOrange,
+                        onClick = onNavigateToDashboard,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -474,6 +584,11 @@ fun HomeScreen(
                                 )
                             }
 
+                            val dayShape = when (uiStyle) {
+                                NihonlishUiStyle.WASHI_EDITORIAL -> RoundedCornerShape(3.dp)
+                                NihonlishUiStyle.PLAYFUL_3D -> RoundedCornerShape(10.dp)
+                                NihonlishUiStyle.CLASSIC -> CircleShape
+                            }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
@@ -485,23 +600,28 @@ fun HomeScreen(
                                     ) {
                                         Box(
                                             modifier = Modifier
-                                                .size(32.dp)
-                                                .clip(CircleShape)
+                                                .size(if (uiStyle == NihonlishUiStyle.PLAYFUL_3D) 34.dp else 32.dp)
+                                                .clip(dayShape)
                                                 .background(
                                                     when {
+                                                        day.isActive && uiStyle == NihonlishUiStyle.PLAYFUL_3D -> WarningOrange
                                                         day.isActive -> WarningOrange.copy(alpha = 0.25f)
                                                         day.isToday -> GoldAccent.copy(alpha = 0.1f)
                                                         else -> InkMedium
                                                     }
                                                 )
                                                 .border(
-                                                    width = if (day.isToday || day.isActive) 1.4.dp else 0.7.dp,
+                                                    width = when {
+                                                        uiStyle == NihonlishUiStyle.PLAYFUL_3D && (day.isToday || day.isActive) -> 2.dp
+                                                        day.isToday || day.isActive -> 1.4.dp
+                                                        else -> 0.7.dp
+                                                    },
                                                     color = when {
-                                                        day.isActive -> WarningOrange
+                                                        day.isActive -> if (uiStyle == NihonlishUiStyle.PLAYFUL_3D) darkenFor3DLedge(WarningOrange, 0.78f) else WarningOrange
                                                         day.isToday -> GoldAccent
                                                         else -> CardBorder
                                                     },
-                                                    shape = CircleShape
+                                                    shape = dayShape
                                                 ),
                                             contentAlignment = Alignment.Center
                                         ) {
@@ -509,14 +629,14 @@ fun HomeScreen(
                                                 Icon(
                                                     imageVector = Icons.Default.Check,
                                                     contentDescription = "Đã học",
-                                                    tint = WarningOrange,
+                                                    tint = if (uiStyle == NihonlishUiStyle.PLAYFUL_3D) Color.White else WarningOrange,
                                                     modifier = Modifier.size(16.dp)
                                                 )
                                             } else if (day.isToday) {
                                                 Box(
                                                     modifier = Modifier
                                                         .size(8.dp)
-                                                        .clip(CircleShape)
+                                                        .clip(dayShape)
                                                         .background(GoldAccent)
                                                 )
                                             }
@@ -538,13 +658,12 @@ fun HomeScreen(
                     }
 
                     // ── 2. HERO CURRICULUM CARD WITH ACTIVE BOSS ───────────────
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = InkDark,
-                        border = BorderStroke(1.3.dp, GoldAccent.copy(alpha = 0.65f)),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onNavigateToCurriculum() }
+                    NihonStyleCard(
+                        borderColor = GoldAccent.copy(alpha = 0.6f),
+                        accentStripeColor = NihonRedLight,
+                        large = true,
+                        onClick = onNavigateToCurriculum,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Box(
                             modifier = Modifier
@@ -552,8 +671,8 @@ fun HomeScreen(
                                 .background(
                                     Brush.linearGradient(
                                         listOf(
-                                            Color(0xFF3A141A),
-                                            Color(0xFF23151B),
+                                            HeroGradientStart,
+                                            HeroGradientMid,
                                             InkDark
                                         )
                                     )
@@ -566,21 +685,32 @@ fun HomeScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Surface(
-                                        shape = RoundedCornerShape(999.dp),
-                                        color = GoldAccent.copy(alpha = 0.16f),
-                                        border = BorderStroke(0.8.dp, GoldAccent.copy(alpha = 0.55f))
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        modifier = Modifier.weight(1f, fill = false)
                                     ) {
-                                        Text(
+                                        if (uiStyle == NihonlishUiStyle.WASHI_EDITORIAL) {
+                                            Surface(
+                                                shape = RoundedCornerShape(2.dp),
+                                                color = NihonRedLight
+                                            ) {
+                                                Text(
+                                                    text = "道",
+                                                    color = Color.White,
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontFamily = NotoSansJP,
+                                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                                                )
+                                            }
+                                        }
+                                        NihonStyleBadge(
                                             text = "Chương $currentUnitOrder • ${activeBoss.nameVi}",
-                                            color = GoldAccent,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                                            accent = GoldAccent
                                         )
                                     }
+                                    Spacer(modifier = Modifier.width(6.dp))
                                     Text(
                                         text = "$completedLessonsCount/$totalLessonsCount bài",
                                         color = TextPrimary,
@@ -597,10 +727,10 @@ fun HomeScreen(
                                 ) {
                                     Column(
                                         modifier = Modifier.weight(1f),
-                                        verticalArrangement = Arrangement.spacedBy(7.dp)
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         Text(
-                                            text = "Lộ trình học N5",
+                                            text = "Lộ trình học $jlptLevel",
                                             color = TextPrimary,
                                             fontSize = 20.sp,
                                             fontWeight = FontWeight.ExtraBold,
@@ -616,46 +746,40 @@ fun HomeScreen(
                                             overflow = TextOverflow.Ellipsis,
                                             fontFamily = NotoSansJP
                                         )
-                                        LinearProgressIndicator(
-                                            progress = { currProgress },
+                                        NihonStyleProgressBar(
+                                            progress = currProgress,
                                             color = GoldAccent,
-                                            trackColor = Color.White.copy(alpha = 0.14f),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(6.dp)
-                                                .clip(RoundedCornerShape(3.dp)),
-                                            gapSize = 0.dp,
-                                            drawStopIndicator = {}
+                                            trackColor = InkLight
                                         )
-                                        Surface(
-                                            shape = RoundedCornerShape(10.dp),
-                                            color = GoldAccent
+                                        NihonStyleButton(
+                                            onClick = onNavigateToCurriculum,
+                                            containerColor = NihonRedLight,
+                                            contentColor = OnAccentLight,
+                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                                         ) {
-                                            Row(
-                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                            ) {
-                                                Text(
-                                                    text = "Tiếp tục học",
-                                                    color = InkBlack,
-                                                    fontSize = 12.sp,
-                                                    fontWeight = FontWeight.ExtraBold
-                                                )
-                                                Icon(
-                                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                                    contentDescription = null,
-                                                    tint = InkBlack,
-                                                    modifier = Modifier.size(14.dp)
-                                                )
-                                            }
+                                            Text(
+                                                text = "Tiếp tục học",
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.ExtraBold
+                                            )
+                                            Spacer(modifier = Modifier.width(5.dp))
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(14.dp)
+                                            )
                                         }
                                     }
 
+                                    val bossShape = when (uiStyle) {
+                                        NihonlishUiStyle.WASHI_EDITORIAL -> RoundedCornerShape(6.dp)
+                                        NihonlishUiStyle.PLAYFUL_3D -> RoundedCornerShape(22.dp)
+                                        NihonlishUiStyle.CLASSIC -> CircleShape
+                                    }
                                     Box(
                                         modifier = Modifier
                                             .size(86.dp)
-                                            .clip(CircleShape)
+                                            .clip(bossShape)
                                             .background(
                                                 Brush.radialGradient(
                                                     listOf(
@@ -664,7 +788,11 @@ fun HomeScreen(
                                                     )
                                                 )
                                             )
-                                            .border(1.2.dp, GoldAccent.copy(alpha = 0.45f), CircleShape),
+                                            .border(
+                                                if (uiStyle == NihonlishUiStyle.PLAYFUL_3D) 2.2.dp else 1.2.dp,
+                                                GoldAccent.copy(alpha = 0.55f),
+                                                bossShape
+                                            ),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Image(
@@ -673,7 +801,7 @@ fun HomeScreen(
                                             contentScale = ContentScale.Crop,
                                             modifier = Modifier
                                                 .size(78.dp)
-                                                .clip(CircleShape)
+                                                .clip(bossShape)
                                         )
                                     }
                                 }
@@ -682,13 +810,10 @@ fun HomeScreen(
                     }
 
                     // ── 3b. 2-TAB SPOTLIGHT: MINI FLASHCARD & DAILY KAIWA ──────
-                    Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = InkDark,
-                        border = BorderStroke(
-                            1.dp,
-                            if (spotlightTab == 0) GoldAccent.copy(alpha = 0.42f) else SakuraPink.copy(alpha = 0.38f)
-                        ),
+                    NihonStyleCard(
+                        borderColor = if (spotlightTab == 0) GoldAccent.copy(alpha = 0.45f) else SakuraPink.copy(alpha = 0.42f),
+                        accentStripeColor = if (spotlightTab == 0) GoldAccent else SakuraPink,
+                        large = true,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -783,7 +908,7 @@ fun HomeScreen(
                                         Button(
                                             onClick = onNavigateToDailyLesson,
                                             shape = RoundedCornerShape(10.dp),
-                                            colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = InkBlack)
+                                            colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = OnAccentLight)
                                         ) {
                                             Text("Học từ mới ngay", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                         }
@@ -997,23 +1122,21 @@ fun HomeScreen(
                                             modifier = Modifier.fillMaxWidth(),
                                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                                         ) {
-                                            OutlinedButton(
+                                            NihonStyleOutlinedButton(
                                                 onClick = {
                                                     reviewViewModel.processReview(currentCard, 0)
                                                     SoundEffectManager.playIncorrectSound()
                                                     isCardFlipped = false
                                                     skipOffset++
                                                 },
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .height(42.dp),
-                                                shape = RoundedCornerShape(10.dp),
-                                                border = BorderStroke(1.dp, NihonRedLight),
-                                                colors = ButtonDefaults.outlinedButtonColors(contentColor = NihonRedLight)
+                                                modifier = Modifier.weight(1f),
+                                                borderColor = NihonRedLight,
+                                                contentColor = NihonRedLight,
+                                                contentPadding = PaddingValues(vertical = 10.dp)
                                             ) {
                                                 Text("Chưa nhớ ↺", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                             }
-                                            Button(
+                                            NihonStyleButton(
                                                 onClick = {
                                                     reviewViewModel.processReview(currentCard, 4)
                                                     SoundEffectManager.playCorrectSound()
@@ -1021,14 +1144,10 @@ fun HomeScreen(
                                                     quickReviewedCount++
                                                     isCardFlipped = false
                                                 },
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .height(42.dp),
-                                                shape = RoundedCornerShape(10.dp),
-                                                colors = ButtonDefaults.buttonColors(
-                                                    containerColor = SuccessGreen,
-                                                    contentColor = InkBlack
-                                                )
+                                                modifier = Modifier.weight(1f),
+                                                containerColor = SuccessGreen,
+                                                contentColor = OnAccentLight,
+                                                contentPadding = PaddingValues(vertical = 10.dp)
                                             ) {
                                                 Text("Nhớ rồi ✓", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                             }
@@ -1145,10 +1264,8 @@ fun HomeScreen(
                     }
 
                     // ── 3. DAILY PLAN CARD (CIRCULAR PROGRESS RING) ────────────
-                    Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = InkDark,
-                        border = BorderStroke(1.dp, CardBorder),
+                    NihonStyleCard(
+                        accentStripeColor = GoldAccent,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -1169,7 +1286,7 @@ fun HomeScreen(
                                         val inset = strokeWidth / 2f
                                         val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
                                         drawArc(
-                                            color = Color.White.copy(alpha = 0.12f),
+                                            color = InkLight,
                                             startAngle = 0f,
                                             sweepAngle = 360f,
                                             useCenter = false,
@@ -1225,20 +1342,13 @@ fun HomeScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Button(
+                                NihonStyleButton(
                                     onClick = onNavigateToDailyLesson,
                                     enabled = dailyNewWords.isNotEmpty(),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(44.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = GoldAccent,
-                                        contentColor = InkDark,
-                                        disabledContainerColor = InkLight,
-                                        disabledContentColor = TextSecondary
-                                    ),
-                                    shape = RoundedCornerShape(10.dp),
-                                    contentPadding = PaddingValues(horizontal = 8.dp)
+                                    modifier = Modifier.weight(1f),
+                                    containerColor = GoldAccent,
+                                    contentColor = OnAccentLight,
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 11.dp)
                                 ) {
                                     Text(
                                         text = "Học từ mới ($remainingCount)",
@@ -1247,20 +1357,13 @@ fun HomeScreen(
                                         maxLines = 1
                                     )
                                 }
-                                Button(
+                                NihonStyleButton(
                                     onClick = onNavigateToReview,
                                     enabled = wordsToReview.isNotEmpty(),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(44.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = NihonRedLight,
-                                        contentColor = TextPrimary,
-                                        disabledContainerColor = InkLight,
-                                        disabledContentColor = TextSecondary
-                                    ),
-                                    shape = RoundedCornerShape(10.dp),
-                                    contentPadding = PaddingValues(horizontal = 8.dp)
+                                    modifier = Modifier.weight(1f),
+                                    containerColor = NihonRedLight,
+                                    contentColor = OnAccentLight,
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 11.dp)
                                 ) {
                                     Text(
                                         text = "Ôn tập (${wordsToReview.size})",
@@ -1273,101 +1376,116 @@ fun HomeScreen(
                         }
                     }
 
-                    // ── 4. 2x2 STUDY HUB GRID + PRACTICE BANNER ────────────────
-                    Text(
-                        text = "Kho học tập",
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
-                        fontFamily = NotoSansJP
+                    // ── 4. STUDY HUB (Grid in Classic/3D, Book Index in Editorial) ──
+                    NihonStyleSectionHeader(
+                        title = "Kho học tập",
+                        jpCaption = "学習"
                     )
 
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val hubItems = remember(jlptLevel, learnedWordsCount) {
                         if (jlptLevel == "N5") {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            listOf(
+                                Triple("Bảng chữ cái", "Hiragana & Katakana", "あア") to (SakuraPink to onNavigateToAlphabet),
+                                Triple("Từ vựng N5", "$learnedWordsCount từ đã học", "語彙") to (GoldAccent to { onNavigateToDictionary(jlptLevel) }),
+                                Triple("Hán tự N5", "Tra cứu & luyện viết", "漢字") to (NihonRedLight to { onNavigateToKanjiList(jlptLevel) }),
+                                Triple("Ngữ pháp N5", "Mẫu câu & bài tập", "文法") to (AizomeIndigo to { onNavigateToGrammarLevel(jlptLevel) })
+                            )
+                        } else {
+                            listOf(
+                                Triple("Từ vựng $jlptLevel", "$learnedWordsCount từ đã học", "語彙") to (GoldAccent to { onNavigateToDictionary(jlptLevel) }),
+                                Triple("Hán tự $jlptLevel", "Tra cứu & luyện viết", "漢字") to (NihonRedLight to { onNavigateToKanjiList(jlptLevel) }),
+                                Triple("Ngữ pháp $jlptLevel", "Mẫu câu & bài tập", "文法") to (AizomeIndigo to { onNavigateToGrammarLevel(jlptLevel) }),
+                                Triple("Đọc hiểu", "Luyện đọc theo cấp độ", "読解") to (SakuraPink to onNavigateToReadingPractice)
+                            )
+                        }
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (uiStyle == NihonlishUiStyle.WASHI_EDITORIAL) {
+                            NihonStyleCard(
+                                accentStripeColor = AizomeIndigo,
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                HomeHubTile(
-                                    title = "Bảng chữ cái",
-                                    subtitle = "Hiragana & Katakana",
-                                    jpMark = "あア",
-                                    accent = SakuraPink,
-                                    onClick = onNavigateToAlphabet,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                HomeHubTile(
-                                    title = "Từ vựng N5",
-                                    subtitle = "$learnedWordsCount từ đã học",
-                                    jpMark = "語彙",
-                                    accent = GoldAccent,
-                                    onClick = { onNavigateToDictionary(jlptLevel) },
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                HomeHubTile(
-                                    title = "Hán tự N5",
-                                    subtitle = "Tra cứu & luyện viết",
-                                    jpMark = "漢字",
-                                    accent = NihonRedLight,
-                                    onClick = { onNavigateToKanjiList(jlptLevel) },
-                                    modifier = Modifier.weight(1f)
-                                )
-                                HomeHubTile(
-                                    title = "Ngữ pháp N5",
-                                    subtitle = "Mẫu câu & bài tập",
-                                    jpMark = "文法",
-                                    accent = Color(0xFF64B5F6),
-                                    onClick = { onNavigateToGrammarLevel(jlptLevel) },
-                                    modifier = Modifier.weight(1f)
-                                )
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    hubItems.forEachIndexed { idx, (info, styleAction) ->
+                                        val (title, subtitle, jpMark) = info
+                                        val (accent, action) = styleAction
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable(onClick = action)
+                                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                        ) {
+                                            Surface(
+                                                shape = RoundedCornerShape(2.dp),
+                                                color = accent.copy(alpha = 0.12f),
+                                                border = BorderStroke(1.dp, accent.copy(alpha = 0.65f))
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier.size(width = 48.dp, height = 38.dp),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Text(
+                                                        text = jpMark,
+                                                        color = accent,
+                                                        fontSize = 14.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontFamily = NotoSansJP
+                                                    )
+                                                }
+                                            }
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = title,
+                                                    color = TextPrimary,
+                                                    fontSize = 15.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontFamily = NotoSansJP
+                                                )
+                                                Text(
+                                                    text = subtitle,
+                                                    color = TextSecondary,
+                                                    fontSize = 12.sp
+                                                )
+                                            }
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                                contentDescription = null,
+                                                tint = TextHint,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                        if (idx < hubItems.lastIndex) {
+                                            HorizontalDivider(
+                                                color = CardBorder,
+                                                thickness = 0.8.dp,
+                                                modifier = Modifier.padding(horizontal = 14.dp)
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         } else {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                HomeHubTile(
-                                    title = "Từ vựng $jlptLevel",
-                                    subtitle = "$learnedWordsCount từ đã học",
-                                    jpMark = "語彙",
-                                    accent = GoldAccent,
-                                    onClick = { onNavigateToDictionary(jlptLevel) },
-                                    modifier = Modifier.weight(1f)
-                                )
-                                HomeHubTile(
-                                    title = "Hán tự $jlptLevel",
-                                    subtitle = "Tra cứu & luyện viết",
-                                    jpMark = "漢字",
-                                    accent = NihonRedLight,
-                                    onClick = { onNavigateToKanjiList(jlptLevel) },
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                HomeHubTile(
-                                    title = "Ngữ pháp $jlptLevel",
-                                    subtitle = "Mẫu câu & bài tập",
-                                    jpMark = "文法",
-                                    accent = Color(0xFF64B5F6),
-                                    onClick = { onNavigateToGrammarLevel(jlptLevel) },
-                                    modifier = Modifier.weight(1f)
-                                )
-                                HomeHubTile(
-                                    title = "Đọc hiểu",
-                                    subtitle = "Luyện đọc theo cấp độ",
-                                    jpMark = "読解",
-                                    accent = SakuraPink,
-                                    onClick = onNavigateToReadingPractice,
-                                    modifier = Modifier.weight(1f)
-                                )
+                            hubItems.chunked(2).forEach { pair ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    pair.forEach { (info, styleAction) ->
+                                        val (title, subtitle, jpMark) = info
+                                        val (accent, action) = styleAction
+                                        HomeHubTile(
+                                            title = title,
+                                            subtitle = subtitle,
+                                            jpMark = jpMark,
+                                            accent = accent,
+                                            onClick = action,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
                             }
                         }
 
@@ -1375,45 +1493,36 @@ fun HomeScreen(
                             title = "Luyện tập & Đọc hiểu",
                             subtitle = "Ôn tập thông minh, sổ từ & đọc hiểu",
                             jpText = "練習",
-                            color = Color(0xFF81C784),
+                            color = SuccessGreen,
                             onClick = onNavigateToPractice
                         )
                     }
 
                     // ── 5. QUICK ENTERTAINMENT STRIP (4 UNITY GAMES) ───────────
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Giải trí nhanh",
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TextPrimary,
-                            fontFamily = NotoSansJP
-                        )
-                        Text(
-                            text = "Mở sảnh game →",
-                            color = GoldAccent,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.clickable { onLaunchEntertainment() }
-                        )
-                    }
+                    NihonStyleSectionHeader(
+                        title = "Giải trí nhanh",
+                        jpCaption = "遊戯",
+                        trailing = {
+                            Text(
+                                text = "Mở sảnh →",
+                                color = GoldAccent,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.clickable { onLaunchEntertainment() }
+                            )
+                        }
+                    )
 
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         contentPadding = PaddingValues(end = 4.dp)
                     ) {
-                        items(HOME_GAME_SHORTCUTS) { game ->
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = InkDark,
-                                border = BorderStroke(1.dp, game.accent.copy(alpha = 0.35f)),
-                                modifier = Modifier
-                                    .width(136.dp)
-                                    .clickable { onLaunchEntertainment() }
+                        items(homeGameShortcuts()) { game ->
+                            NihonStyleCard(
+                                borderColor = game.accent.copy(alpha = if (uiStyle == NihonlishUiStyle.PLAYFUL_3D) 0.7f else 0.35f),
+                                accentStripeColor = game.accent,
+                                onClick = onLaunchEntertainment,
+                                modifier = Modifier.width(136.dp)
                             ) {
                                 Column(
                                     modifier = Modifier.padding(10.dp),
@@ -1426,7 +1535,11 @@ fun HomeScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .height(82.dp)
-                                            .clip(RoundedCornerShape(12.dp))
+                                            .clip(
+                                                RoundedCornerShape(
+                                                    if (uiStyle == NihonlishUiStyle.WASHI_EDITORIAL) 3.dp else 12.dp
+                                                )
+                                            )
                                     )
                                     Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                         Text(
@@ -1467,13 +1580,13 @@ private fun HomeHubTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = InkDark,
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
-        modifier = modifier
-            .height(110.dp)
-            .clickable { onClick() }
+    val uiStyle = NihonlishThemeState.uiStyle
+    NihonStyleCard(
+        borderColor = accent.copy(alpha = if (uiStyle == NihonlishUiStyle.PLAYFUL_3D) 0.72f else 0.35f),
+        ledgeColor = if (uiStyle == NihonlishUiStyle.PLAYFUL_3D) darkenFor3DLedge(accent, 0.72f) else null,
+        accentStripeColor = accent,
+        onClick = onClick,
+        modifier = modifier.height(if (uiStyle == NihonlishUiStyle.PLAYFUL_3D) 116.dp else 110.dp)
     ) {
         Box(
             modifier = Modifier
@@ -1481,7 +1594,7 @@ private fun HomeHubTile(
                 .background(
                     Brush.linearGradient(
                         listOf(
-                            accent.copy(alpha = 0.12f),
+                            accent.copy(alpha = if (uiStyle == NihonlishUiStyle.PLAYFUL_3D) 0.18f else 0.12f),
                             Color.Transparent
                         )
                     )
@@ -1501,26 +1614,14 @@ private fun HomeHubTile(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = accent.copy(alpha = 0.18f)
-                ) {
-                    Text(
-                        text = jpMark,
-                        color = accent,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = NotoSansJP,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                    )
-                }
+                NihonStyleBadge(text = jpMark, accent = accent)
 
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = title,
                         color = TextPrimary,
                         fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = if (uiStyle == NihonlishUiStyle.PLAYFUL_3D) FontWeight.ExtraBold else FontWeight.Bold,
                         fontFamily = NotoSansJP,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1546,13 +1647,12 @@ fun LessonCard(
     color: Color,
     onClick: () -> Unit
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() },
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = InkDark),
-        border = BorderStroke(1.dp, CardBorder)
+    val uiStyle = NihonlishThemeState.uiStyle
+    NihonStyleCard(
+        borderColor = if (uiStyle == NihonlishUiStyle.PLAYFUL_3D) color.copy(alpha = 0.65f) else CardBorder,
+        accentStripeColor = color,
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
@@ -1560,16 +1660,25 @@ fun LessonCard(
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val iconShape = when (uiStyle) {
+                NihonlishUiStyle.WASHI_EDITORIAL -> RoundedCornerShape(3.dp)
+                NihonlishUiStyle.PLAYFUL_3D -> RoundedCornerShape(16.dp)
+                NihonlishUiStyle.CLASSIC -> RoundedCornerShape(12.dp)
+            }
             Box(
                 modifier = Modifier
                     .size(56.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(color.copy(alpha = 0.15f)),
+                    .clip(iconShape)
+                    .background(color.copy(alpha = 0.15f))
+                    .then(
+                        if (uiStyle == NihonlishUiStyle.WASHI_EDITORIAL) Modifier.border(1.dp, color.copy(alpha = 0.65f), iconShape)
+                        else Modifier
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = jpText,
-                    fontSize = 24.sp,
+                    fontSize = 22.sp,
                     color = color,
                     fontWeight = FontWeight.Bold
                 )
@@ -1581,14 +1690,14 @@ fun LessonCard(
                 Text(
                     text = title,
                     color = TextPrimary,
-                    fontSize = 18.sp,
+                    fontSize = 17.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = NotoSansJP
                 )
                 Text(
                     text = subtitle,
                     color = TextSecondary,
-                    fontSize = 14.sp,
+                    fontSize = 13.sp,
                     fontFamily = NotoSansJP
                 )
             }

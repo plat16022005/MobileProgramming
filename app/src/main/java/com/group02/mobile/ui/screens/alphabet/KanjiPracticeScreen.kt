@@ -430,7 +430,7 @@ private fun SrsFlashcardTab(
                 onClick = { isFlipped = true },
                 modifier = Modifier.fillMaxWidth().height(50.dp),
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = SakuraPink, contentColor = InkBlack)
+                colors = ButtonDefaults.buttonColors(containerColor = SakuraPink, contentColor = OnAccent)
             ) {
                 Text("Lật thẻ xem đáp án", fontWeight = FontWeight.Bold, fontSize = 15.sp)
             }
@@ -444,7 +444,7 @@ private fun SrsFlashcardTab(
                 },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(10.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = InkDark)
+                colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = OnAccent)
             ) {
                 Text("⭐ Thuộc lòng rồi — Không nhắc nữa", fontWeight = FontWeight.Bold)
             }
@@ -623,7 +623,7 @@ private fun MeaningHanVietQuizTab(pool: List<KanjiDetail>) {
                     selected = null
                 },
                 modifier = Modifier.fillMaxWidth().height(48.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = InkDark)
+                colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = OnAccent)
             ) {
                 Text("Câu tiếp theo →", fontWeight = FontWeight.Bold)
             }
@@ -764,7 +764,7 @@ private fun CompoundContextQuizTab(pool: List<KanjiDetail>) {
                     selected = null
                 },
                 modifier = Modifier.fillMaxWidth().height(48.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = InkDark)
+                colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = OnAccent)
             ) {
                 Text("Câu tiếp theo →", fontWeight = FontWeight.Bold)
             }
@@ -949,7 +949,7 @@ private fun ConfusableTwinsDrillTab(
                         selected = null
                     },
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = InkDark)
+                    colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = OnAccent)
                 ) {
                     Text("Tiếp →", fontWeight = FontWeight.Bold)
                 }

@@ -113,7 +113,6 @@ fun KanaRowDetailScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
                 .navigationBarsPadding()
         ) {
             CenterAlignedTopAppBar(
@@ -415,7 +414,7 @@ fun KanaRowDetailScreen(
                             .background(
                                 Brush.horizontalGradient(
                                     listOf(
-                                        Color(0xFF3A1219),
+                                        HeroGradientStart,
                                         InkDark
                                     )
                                 )

@@ -29,6 +29,10 @@ import com.group02.mobile.data.model.grammar.GrammarExample
 import com.group02.mobile.data.repository.ExerciseSampler
 import com.group02.mobile.ui.components.CurriculumExerciseDialog
 import com.group02.mobile.ui.components.JlptBadge
+import com.group02.mobile.ui.components.NihonStyleBadge
+import com.group02.mobile.ui.components.NihonStyleButton
+import com.group02.mobile.ui.components.NihonStyleCard
+import com.group02.mobile.ui.components.NihonStyleSectionHeader
 import com.group02.mobile.ui.components.SentenceWithVocabCard
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.TtsManager
@@ -60,7 +64,6 @@ fun GrammarDetailScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
                 .navigationBarsPadding()
         ) {
             CenterAlignedTopAppBar(
@@ -94,11 +97,11 @@ fun GrammarDetailScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 // Header card with badges
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = InkDark),
-                    border = BorderStroke(1.dp, CardBorder)
+                NihonStyleCard(
+                    large = true,
+                    borderColor = SakuraPink.copy(alpha = 0.5f),
+                    accentStripeColor = SakuraPink,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -148,11 +151,11 @@ fun GrammarDetailScreen(
 
                 // Dedicated exercise pack card
                 if (exercises.isNotEmpty()) {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = InkDark),
-                        border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.6f))
+                    NihonStyleCard(
+                        large = true,
+                        borderColor = GoldAccent.copy(alpha = 0.6f),
+                        accentStripeColor = GoldAccent,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp),
@@ -202,19 +205,14 @@ fun GrammarDetailScreen(
                                 fontSize = 13.sp,
                                 lineHeight = 18.sp
                             )
-                            Button(
+                            NihonStyleButton(
                                 onClick = {
                                     activeSession = ExerciseSampler.sampleDiverse(exercises, sessionSize)
                                     showExerciseDialog = true
                                 },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(46.dp),
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = GoldAccent,
-                                    contentColor = InkDark
-                                )
+                                modifier = Modifier.fillMaxWidth(),
+                                containerColor = GoldAccent,
+                                contentColor = OnAccent
                             ) {
                                 Icon(Icons.Default.Quiz, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
@@ -245,10 +243,8 @@ fun GrammarDetailScreen(
                 if (grammar.formation.isNotBlank() || grammar.formationNotes.isNotBlank()) {
                     Column {
                         SectionTitle("Cấu trúc & lưu ý")
-                        Surface(
-                            color = InkDark,
-                            shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, CardBorder),
+                        NihonStyleCard(
+                            accentStripeColor = AizomeIndigo,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -391,19 +387,14 @@ fun GrammarDetailScreen(
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 12.dp)
                     ) {
-                        Button(
+                        NihonStyleButton(
                             onClick = {
                                 activeSession = ExerciseSampler.sampleDiverse(exercises, sessionSize)
                                 showExerciseDialog = true
                             },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = SakuraPink,
-                                contentColor = InkDark
-                            )
+                            modifier = Modifier.fillMaxWidth(),
+                            containerColor = SakuraPink,
+                            contentColor = OnAccent
                         ) {
                             Icon(Icons.Default.Quiz, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
@@ -437,12 +428,9 @@ fun GrammarDetailScreen(
 
 @Composable
 fun SectionTitle(title: String) {
-    Text(
-        text = title,
-        fontSize = 17.sp,
-        fontWeight = FontWeight.Bold,
-        color = SakuraPink,
-        fontFamily = NotoSansJP,
+    NihonStyleSectionHeader(
+        title = title,
+        jpCaption = "解説",
         modifier = Modifier.padding(bottom = 8.dp)
     )
 }
@@ -450,11 +438,9 @@ fun SectionTitle(title: String) {
 @Composable
 fun ExampleItem(example: GrammarExample) {
     val context = LocalContext.current
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = InkDark),
-        border = BorderStroke(1.dp, CardBorder)
+    NihonStyleCard(
+        accentStripeColor = GoldAccent,
+        modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

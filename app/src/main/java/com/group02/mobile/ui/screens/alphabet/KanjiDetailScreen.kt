@@ -29,6 +29,7 @@ import com.group02.mobile.data.model.alphabet.KanjiCompound
 import com.group02.mobile.data.model.alphabet.KanjiDetail
 import com.group02.mobile.data.model.content.KanjiStrokeData
 import com.group02.mobile.ui.components.JlptBadge
+import com.group02.mobile.ui.components.NihonStyleCard
 import com.group02.mobile.ui.components.SentenceWithVocabCard
 import com.group02.mobile.ui.components.StrokeOrderPlayer
 import com.group02.mobile.ui.theme.*
@@ -124,10 +125,10 @@ fun KanjiDetailScreen(
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Card(
-                        shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = InkDark),
-                        border = BorderStroke(1.dp, if (isMastered) GoldAccent else CardBorder),
+                    NihonStyleCard(
+                        large = true,
+                        borderColor = if (isMastered) GoldAccent else CardBorder,
+                        accentStripeColor = if (isMastered) GoldAccent else NihonRedLight,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(

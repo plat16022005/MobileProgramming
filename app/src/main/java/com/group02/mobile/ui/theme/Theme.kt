@@ -1,7 +1,6 @@
 package com.group02.mobile.ui.theme
 
 import android.app.Activity
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -12,42 +11,68 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
-private val NihonlishDarkColorScheme = darkColorScheme(
-    primary = NihonRedLight,
-    onPrimary = TextPrimary,
-    primaryContainer = NihonRedDark,
-    onPrimaryContainer = SakuraPinkLight,
-    secondary = SakuraPinkDark,
-    onSecondary = InkBlack,
-    secondaryContainer = InkMedium,
-    onSecondaryContainer = SakuraPink,
-    tertiary = GoldAccent,
-    onTertiary = InkBlack,
-    background = InkBlack,
-    onBackground = TextPrimary,
-    surface = InkDark,
-    onSurface = TextPrimary,
-    surfaceVariant = InkMedium,
-    onSurfaceVariant = TextSecondary,
-    error = ErrorRed,
-    onError = TextPrimary,
-    outline = CardBorder,
-    outlineVariant = InkLight
-)
-
 @Composable
 fun SakumiTheme(
-    darkTheme: Boolean = true,
+    darkTheme: Boolean = NihonlishThemeState.isDarkMode,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = NihonlishDarkColorScheme
+    val colorScheme = if (darkTheme) {
+        darkColorScheme(
+            primary = NihonRedLight,
+            onPrimary = OnAccentLight,
+            primaryContainer = NihonRedDark,
+            onPrimaryContainer = SakuraPink,
+            secondary = SakuraPink,
+            onSecondary = InkBlack,
+            secondaryContainer = InkMedium,
+            onSecondaryContainer = SakuraPink,
+            tertiary = GoldAccent,
+            onTertiary = InkBlack,
+            background = InkBlack,
+            onBackground = TextPrimary,
+            surface = InkDark,
+            onSurface = TextPrimary,
+            surfaceVariant = InkMedium,
+            onSurfaceVariant = TextSecondary,
+            error = ErrorRed,
+            onError = OnAccentLight,
+            outline = CardBorder,
+            outlineVariant = InkLight
+        )
+    } else {
+        lightColorScheme(
+            primary = NihonRedLight,
+            onPrimary = OnAccentLight,
+            primaryContainer = SakuraPinkLight,
+            onPrimaryContainer = NihonRedDark,
+            secondary = SakuraPink,
+            onSecondary = OnAccentLight,
+            secondaryContainer = InkMedium,
+            onSecondaryContainer = SakuraPinkDark,
+            tertiary = GoldAccent,
+            onTertiary = OnAccentLight,
+            background = InkBlack,
+            onBackground = TextPrimary,
+            surface = InkDark,
+            onSurface = TextPrimary,
+            surfaceVariant = InkMedium,
+            onSurfaceVariant = TextSecondary,
+            error = ErrorRed,
+            onError = OnAccentLight,
+            outline = CardBorder,
+            outlineVariant = InkLight
+        )
+    }
 
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
+            @Suppress("DEPRECATION")
             window.statusBarColor = Color.Transparent.toArgb()
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = false
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.isAppearanceLightStatusBars = !darkTheme
+            controller.isAppearanceLightNavigationBars = !darkTheme
         }
     }
 

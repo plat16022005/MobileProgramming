@@ -33,6 +33,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.group02.mobile.ui.components.JlptBadge
+import com.group02.mobile.ui.components.NihonStyleCard
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.viewmodel.DictionaryViewModel
 import com.group02.mobile.viewmodel.FilterType
@@ -69,7 +70,6 @@ fun DictionaryScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
                 .navigationBarsPadding()
         ) {
             CenterAlignedTopAppBar(
@@ -170,8 +170,8 @@ fun DictionaryScreen(
                     focusedBorderColor = SakuraPink,
                     unfocusedBorderColor = CardBorder,
                     cursorColor = SakuraPink,
-                    focusedContainerColor = InkDark,
-                    unfocusedContainerColor = InkDark
+                    focusedContainerColor = InkDarkSolid,
+                    unfocusedContainerColor = InkDarkSolid
                 ),
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp)
@@ -309,14 +309,13 @@ fun DictionaryScreen(
                             }
                         }
 
-                        Card(
-                            shape = RoundedCornerShape(12.dp),
-                            colors = CardDefaults.cardColors(containerColor = InkDark),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    if (wordItem.vocabId.isNotEmpty()) onWordClick(wordItem.vocabId)
-                                }
+                        NihonStyleCard(
+                            borderColor = if (wordItem.isLearned) SuccessGreen.copy(alpha = 0.55f) else CardBorder,
+                            accentStripeColor = if (wordItem.isLearned) SuccessGreen else SakuraPink,
+                            onClick = {
+                                if (wordItem.vocabId.isNotEmpty()) onWordClick(wordItem.vocabId)
+                            },
+                            modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
                                 Row(

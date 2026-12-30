@@ -92,12 +92,12 @@ fun NihonTextField(
             unfocusedBorderColor = CardBorder,
             errorBorderColor = ErrorRed,
             focusedLabelColor = NihonRedLight,
-            unfocusedLabelColor = TextHint,
+            unfocusedLabelColor = TextSecondary,
             cursorColor = NihonRedLight,
             focusedTextColor = TextPrimary,
             unfocusedTextColor = TextPrimary,
-            focusedContainerColor = InkMedium.copy(alpha = 0.5f),
-            unfocusedContainerColor = InkMedium.copy(alpha = 0.3f)
+            focusedContainerColor = InkDark,
+            unfocusedContainerColor = InkMedium.copy(alpha = 0.55f)
         )
     )
 }
@@ -130,28 +130,28 @@ fun NihonPrimaryButton(
         shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = NihonRedLight,
-            contentColor = Color.White,
-            disabledContainerColor = NihonRedDark.copy(alpha = 0.5f),
-            disabledContentColor = Color.White.copy(alpha = 0.5f)
+            contentColor = OnAccentLight,
+            disabledContainerColor = InkLight,
+            disabledContentColor = TextHint
         ),
         elevation = ButtonDefaults.buttonElevation(
-            defaultElevation = 4.dp,
-            pressedElevation = 2.dp
+            defaultElevation = 2.dp,
+            pressedElevation = 1.dp
         )
     ) {
         if (isLoading) {
             CircularProgressIndicator(
                 modifier = Modifier.size(22.dp),
-                color = Color.White,
+                color = OnAccentLight,
                 strokeWidth = 2.5.dp
             )
         } else {
             Text(
                 text = text,
                 fontFamily = NotoSansJP,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
-                letterSpacing = 0.5.sp
+                letterSpacing = 0.3.sp
             )
         }
     }
@@ -172,8 +172,12 @@ fun GoogleSignInButton(
         shape = RoundedCornerShape(14.dp),
         border = BorderStroke(1.dp, GoogleBorder),
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = GoogleWhite.copy(alpha = 0.05f),
+            containerColor = GoogleWhite,
             contentColor = TextPrimary
+        ),
+        elevation = ButtonDefaults.buttonElevation(
+            defaultElevation = 1.dp,
+            pressedElevation = 0.dp
         )
     ) {
         if (isLoading) {
@@ -190,14 +194,14 @@ fun GoogleSignInButton(
                 Surface(
                     modifier = Modifier.size(22.dp),
                     shape = CircleShape,
-                    color = Color.White
+                    color = InkMedium.copy(alpha = 0.65f)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
                             text = "G",
                             color = Color(0xFFEA4335),
                             fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.ExtraBold
                         )
                     }
                 }
@@ -205,7 +209,7 @@ fun GoogleSignInButton(
                 Text(
                     text = "Tiếp tục với Google",
                     fontFamily = NotoSansJP,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp,
                     color = TextPrimary
                 )

@@ -21,6 +21,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.group02.mobile.ui.components.JlptBadge
+import com.group02.mobile.ui.components.NihonStyleCard
+import com.group02.mobile.ui.components.nihonStyleShape
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.TtsManager
 import com.group02.mobile.viewmodel.ReferenceViewModel
@@ -74,14 +76,14 @@ fun ExpressionsScreen(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(12.dp),
+                shape = nihonStyleShape(false),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = TextPrimary,
                     unfocusedTextColor = TextPrimary,
                     focusedBorderColor = SakuraPink,
                     unfocusedBorderColor = CardBorder,
-                    focusedContainerColor = InkDark,
-                    unfocusedContainerColor = InkDark
+                    focusedContainerColor = InkDarkSolid,
+                    unfocusedContainerColor = InkDarkSolid
                 )
             )
 
@@ -119,10 +121,8 @@ fun ExpressionsScreen(
                             viewModel.loadExpressions(reset = false)
                         }
                     }
-                    Card(
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = InkDark),
-                        border = BorderStroke(1.dp, CardBorder),
+                    NihonStyleCard(
+                        accentStripeColor = SuccessGreen,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(

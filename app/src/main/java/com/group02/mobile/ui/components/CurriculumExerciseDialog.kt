@@ -237,7 +237,7 @@ fun CurriculumExerciseDialog(
                             shape = RoundedCornerShape(10.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = SakuraPink,
-                                contentColor = InkDark
+                                contentColor = OnAccent
                             )
                         ) {
                             Icon(Icons.Default.Replay, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -313,7 +313,7 @@ fun CurriculumExerciseDialog(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 onClick = { TtsManager.speak(context, q.speakText, "", 1.0f) },
-                                colors = ButtonDefaults.buttonColors(containerColor = SakuraPink, contentColor = InkDark),
+                                colors = ButtonDefaults.buttonColors(containerColor = SakuraPink, contentColor = OnAccent),
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                             ) {
                                 Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -487,7 +487,7 @@ fun CurriculumExerciseDialog(
                         idx++
                         selected = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = InkDark)
+                    colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = OnAccent)
                 ) {
                     Text(
                         text = if (idx == activeList.lastIndex) "Xem điểm" else "Câu tiếp",
@@ -548,7 +548,7 @@ fun CurriculumExerciseDialog(
             confirmButton = {
                 Button(
                     onClick = { showExitConfirm = false },
-                    colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = InkDark)
+                    colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = OnAccent)
                 ) {
                     Text("Tiếp tục làm", fontWeight = FontWeight.Bold)
                 }

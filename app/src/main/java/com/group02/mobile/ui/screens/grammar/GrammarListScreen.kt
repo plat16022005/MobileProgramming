@@ -1,16 +1,15 @@
 package com.group02.mobile.ui.screens.grammar
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,49 +18,36 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.group02.mobile.ui.components.*
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.viewmodel.GrammarViewModel
 
-// Per-level visual config
-private data class LevelConfig(
+private data class GrammarLevelMeta(
     val label: String,
     val kanji: String,
     val description: String,
-    val gradientStart: Color,
-    val gradientEnd: Color,
-    val accentColor: Color
+    val hintVi: String
 )
 
-private val levelConfigs = mapOf(
-    "N5" to LevelConfig(
-        label = "N5", kanji = "初", description = "Người mới bắt đầu",
-        gradientStart = Color(0xFF1B4332), gradientEnd = Color(0xFF2D6A4F),
-        accentColor = Color(0xFF52B788)
-    ),
-    "N4" to LevelConfig(
-        label = "N4", kanji = "基", description = "Cơ bản sơ cấp",
-        gradientStart = Color(0xFF1A3A5C), gradientEnd = Color(0xFF2C5F8A),
-        accentColor = Color(0xFF5BA4CF)
-    ),
-    "N3" to LevelConfig(
-        label = "N3", kanji = "中", description = "Trung cấp",
-        gradientStart = Color(0xFF3D2B1F), gradientEnd = Color(0xFF6B4226),
-        accentColor = Color(0xFFD4845A)
-    ),
-    "N2" to LevelConfig(
-        label = "N2", kanji = "上", description = "Nâng cao",
-        gradientStart = Color(0xFF2C1654), gradientEnd = Color(0xFF4A2E8A),
-        accentColor = Color(0xFF9B72CF)
-    ),
-    "N1" to LevelConfig(
-        label = "N1", kanji = "極", description = "Chuyên nghiệp",
-        gradientStart = Color(0xFF4A0E1A), gradientEnd = Color(0xFF7F0000),
-        accentColor = Color(0xFFE57373)
-    )
+private val grammarLevelMetas = mapOf(
+    "N5" to GrammarLevelMeta("N5", "初", "Người mới bắt đầu", "Cấu trúc câu cơ bản & giao tiếp hàng ngày"),
+    "N4" to GrammarLevelMeta("N4", "基", "Sơ cấp", "Liên kết câu, thể điều kiện & lịch sự"),
+    "N3" to GrammarLevelMeta("N3", "中", "Trung cấp", "Diễn đạt tự nhiên, sắc thái & đọc hiểu"),
+    "N2" to GrammarLevelMeta("N2", "上", "Nâng cao", "Văn viết, học thuật & công sở"),
+    "N1" to GrammarLevelMeta("N1", "極", "Thành thạo", "Biểu đạt trang trọng & văn chương")
 )
+
+@Composable
+internal fun grammarLevelAccent(level: String): Color = when (level) {
+    "N5" -> SuccessGreen
+    "N4" -> AizomeIndigo
+    "N3" -> GoldAccent
+    "N2" -> if (NihonlishThemeState.isDarkMode) Color(0xFFA78BFA) else Color(0xFF6D28D9)
+    "N1" -> NihonRedLight
+    else -> SakuraPink
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,6 +60,8 @@ fun GrammarListScreen(
 ) {
     val countByLevel by viewModel.grammarCountByLevel.collectAsState()
     val isCountLoading by viewModel.isCountLoading.collectAsState()
+    val totalCount = countByLevel.values.sum()
+    val uiStyle = NihonlishThemeState.uiStyle
 
     Scaffold(
         topBar = {
@@ -90,13 +78,13 @@ fun GrammarListScreen(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
-                            imageVector = Icons.Default.ArrowBack,
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Quay lại",
                             tint = TextPrimary
                         )
                     }
                 },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = InkDark
                 )
             )
@@ -107,169 +95,308 @@ fun GrammarListScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // ── Header ────────────────────────────────────────────
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(InkDark, InkBlack)
-                        )
-                    )
-                    .padding(horizontal = 24.dp, vertical = 20.dp)
+            // ── Modern Hero Banner ────────────────────────────────
+            NihonStyleCard(
+                large = true,
+                borderColor = GoldAccent.copy(alpha = 0.5f),
+                accentStripeColor = NihonRedLight,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Text(
-                    text = "文法",
-                    fontSize = 56.sp,
-                    fontFamily = NotoSansJP,
-                    fontWeight = FontWeight.Bold,
-                    color = SakuraPink
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Chọn cấp độ để bắt đầu học ngữ pháp",
-                    fontSize = 14.sp,
-                    color = TextSecondary,
-                    textAlign = TextAlign.Center
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Brush.linearGradient(
+                                listOf(HeroGradientStart, HeroGradientMid, InkDark)
+                            )
+                        )
+                        .padding(18.dp)
+                ) {
+                    Text(
+                        text = "文法",
+                        fontSize = 58.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = NotoSansJP,
+                        color = NihonRedLight.copy(alpha = 0.12f),
+                        modifier = Modifier.align(Alignment.CenterEnd)
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        NihonStyleBadge(
+                            text = "JLPT N5 – N1",
+                            accent = NihonRedLight
+                        )
+                        Text(
+                            text = "Kho Ngữ pháp JLPT",
+                            fontSize = 21.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = TextPrimary,
+                            fontFamily = NotoSansJP
+                        )
+                        Text(
+                            text = if (totalCount > 0) {
+                                "$totalCount mẫu ngữ pháp · Ví dụ & bài tập riêng"
+                            } else {
+                                "Giải thích dễ hiểu · Ví dụ & bài tập riêng"
+                            },
+                            fontSize = 12.sp,
+                            color = TextSecondary,
+                            fontFamily = NotoSansJP
+                        )
+                    }
+                }
             }
 
+            NihonStyleSectionHeader(
+                title = "Chọn cấp độ",
+                jpCaption = "級別"
+            )
+
             // ── Level Cards ───────────────────────────────────────
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                viewModel.levels.forEach { level ->
-                    val config = levelConfigs[level]!!
-                    val count = countByLevel[level]
-                    LevelCard(
-                        config = config,
-                        count = count,
-                        isLoading = isCountLoading && count == null,
-                        onClick = { onNavigateToLevel(level) }
-                    )
+            if (uiStyle == NihonlishUiStyle.WASHI_EDITORIAL) {
+                NihonStyleCard(
+                    accentStripeColor = AizomeIndigo,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        viewModel.levels.forEachIndexed { idx, level ->
+                            val meta = grammarLevelMetas[level] ?: GrammarLevelMeta(level, "文", "", "")
+                            val accent = grammarLevelAccent(level)
+                            val count = countByLevel[level]
+                            EditorialGrammarLevelRow(
+                                meta = meta,
+                                accent = accent,
+                                count = count,
+                                isLoading = isCountLoading && count == null,
+                                onClick = { onNavigateToLevel(level) }
+                            )
+                            if (idx < viewModel.levels.lastIndex) {
+                                HorizontalDivider(
+                                    color = CardBorder,
+                                    thickness = 0.8.dp,
+                                    modifier = Modifier.padding(horizontal = 14.dp)
+                                )
+                            }
+                        }
+                    }
                 }
-                Spacer(modifier = Modifier.height(8.dp))
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    viewModel.levels.forEach { level ->
+                        val meta = grammarLevelMetas[level] ?: GrammarLevelMeta(level, "文", "", "")
+                        val accent = grammarLevelAccent(level)
+                        val count = countByLevel[level]
+                        ModernGrammarLevelCard(
+                            meta = meta,
+                            accent = accent,
+                            count = count,
+                            isLoading = isCountLoading && count == null,
+                            onClick = { onNavigateToLevel(level) }
+                        )
+                    }
+                }
             }
+
+            Spacer(modifier = Modifier.height(10.dp))
         }
     }
 }
 
 @Composable
-private fun LevelCard(
-    config: LevelConfig,
+private fun ModernGrammarLevelCard(
+    meta: GrammarLevelMeta,
+    accent: Color,
     count: Int?,
     isLoading: Boolean,
     onClick: () -> Unit
 ) {
-    var pressed by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.97f else 1f,
-        animationSpec = tween(120),
-        label = "card_scale"
-    )
+    val uiStyle = NihonlishThemeState.uiStyle
+    val iconShape = when (uiStyle) {
+        NihonlishUiStyle.PLAYFUL_3D -> RoundedCornerShape(16.dp)
+        NihonlishUiStyle.WASHI_EDITORIAL -> RoundedCornerShape(3.dp)
+        NihonlishUiStyle.CLASSIC -> RoundedCornerShape(14.dp)
+    }
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable {
-                pressed = true
-                onClick()
-            },
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+    NihonStyleCard(
+        borderColor = accent.copy(alpha = if (uiStyle == NihonlishUiStyle.PLAYFUL_3D) 0.72f else 0.42f),
+        ledgeColor = if (uiStyle == NihonlishUiStyle.PLAYFUL_3D) darkenFor3DLedge(accent, 0.72f) else null,
+        accentStripeColor = accent,
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Box(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
-                    brush = Brush.horizontalGradient(
-                        colors = listOf(config.gradientStart, config.gradientEnd)
+                    Brush.horizontalGradient(
+                        listOf(
+                            accent.copy(alpha = if (uiStyle == NihonlishUiStyle.PLAYFUL_3D) 0.14f else 0.08f),
+                            Color.Transparent
+                        )
                     )
                 )
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Row(
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 18.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .size(58.dp)
+                    .clip(iconShape)
+                    .background(accent.copy(alpha = 0.16f))
+                    .border(
+                        width = if (uiStyle == NihonlishUiStyle.PLAYFUL_3D) 1.8.dp else 1.dp,
+                        color = accent.copy(alpha = 0.55f),
+                        shape = iconShape
+                    ),
+                contentAlignment = Alignment.Center
             ) {
-                // Kanji Icon
-                Box(
-                    modifier = Modifier
-                        .size(64.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(config.accentColor.copy(alpha = 0.15f)),
-                    contentAlignment = Alignment.Center
+                Text(
+                    text = meta.kanji,
+                    fontSize = 28.sp,
+                    fontFamily = NotoSansJP,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = accent
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = config.kanji,
-                        fontSize = 32.sp,
-                        fontFamily = NotoSansJP,
-                        fontWeight = FontWeight.Bold,
-                        color = config.accentColor
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(16.dp))
-
-                // Label + description + count
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "JLPT ${config.label}",
-                        fontSize = 22.sp,
+                        text = "JLPT ${meta.label}",
+                        fontSize = 19.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = TextPrimary,
                         fontFamily = NotoSansJP
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = config.description,
-                        fontSize = 13.sp,
-                        color = config.accentColor,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    // Count badge
                     if (isLoading) {
-                        LinearProgressIndicator(
-                            modifier = Modifier
-                                .width(80.dp)
-                                .height(4.dp)
-                                .clip(RoundedCornerShape(2.dp)),
-                            color = config.accentColor,
-                            trackColor = config.accentColor.copy(alpha = 0.2f)
+                        CircularProgressIndicator(
+                            color = accent,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(14.dp)
                         )
                     } else if (count != null) {
-                        Surface(
-                            color = config.accentColor.copy(alpha = 0.2f),
-                            shape = RoundedCornerShape(20.dp)
-                        ) {
-                            Text(
-                                text = "$count ngữ pháp",
-                                fontSize = 12.sp,
-                                color = config.accentColor,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
-                        }
+                        NihonStyleBadge(
+                            text = "$count mẫu",
+                            accent = accent
+                        )
                     }
                 }
+                Text(
+                    text = meta.description,
+                    fontSize = 13.sp,
+                    color = accent,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFamily = NotoSansJP
+                )
+                if (meta.hintVi.isNotBlank()) {
+                    Text(
+                        text = meta.hintVi,
+                        fontSize = 11.sp,
+                        color = TextSecondary,
+                        maxLines = 1
+                    )
+                }
+            }
 
-                // Arrow
-                Icon(
-                    imageVector = Icons.Default.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = config.accentColor.copy(alpha = 0.7f),
-                    modifier = Modifier.size(28.dp)
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = TextHint,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun EditorialGrammarLevelRow(
+    meta: GrammarLevelMeta,
+    accent: Color,
+    count: Int?,
+    isLoading: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color.Transparent)
+            .padding(horizontal = 14.dp, vertical = 14.dp)
+            .let { mod ->
+                mod
+            },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(2.dp),
+            color = accent.copy(alpha = 0.12f),
+            border = BorderStroke(1.dp, accent.copy(alpha = 0.7f)),
+            onClick = onClick
+        ) {
+            Box(
+                modifier = Modifier.size(44.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = meta.kanji,
+                    color = accent,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = NotoSansJP
                 )
             }
+        }
+        Surface(
+            color = Color.Transparent,
+            onClick = onClick,
+            modifier = Modifier.weight(1f)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "JLPT ${meta.label}",
+                        color = TextPrimary,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = NotoSansJP
+                    )
+                    if (!isLoading && count != null) {
+                        Text(
+                            text = "· $count mẫu",
+                            color = accent,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+                Text(
+                    text = "${meta.description} — ${meta.hintVi}",
+                    color = TextSecondary,
+                    fontSize = 12.sp,
+                    maxLines = 1
+                )
+            }
+        }
+        IconButton(onClick = onClick, modifier = Modifier.size(28.dp)) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = TextHint,
+                modifier = Modifier.size(20.dp)
+            )
         }
     }
 }

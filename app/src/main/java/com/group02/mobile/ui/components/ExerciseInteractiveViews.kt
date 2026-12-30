@@ -463,7 +463,7 @@ fun SentenceBuildExerciseView(
                     },
                     enabled = allPlaced,
                     shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = InkDark),
+                    colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = OnAccent),
                     modifier = Modifier.weight(1.4f)
                 ) {
                     Text("Kiểm tra", fontWeight = FontWeight.Bold, fontSize = 14.sp)
@@ -827,9 +827,9 @@ fun SpeakingPracticeExerciseView(
                         isListening -> GoldAccent.copy(alpha = 0.72f)
                         else -> GoldAccent
                     },
-                    contentColor = if (isListening && isMicReady) Color.White else InkDark,
+                    contentColor = if (isListening && isMicReady) OnAccentLight else OnAccent,
                     disabledContainerColor = GoldAccent.copy(alpha = 0.4f),
-                    disabledContentColor = InkDark.copy(alpha = 0.6f)
+                    disabledContentColor = OnAccent.copy(alpha = 0.6f)
                 ),
                 modifier = Modifier.size(72.dp),
                 contentPadding = PaddingValues(0.dp)
@@ -1021,7 +1021,7 @@ fun TypingInputExerciseView(
                 onClick = { checkInput() },
                 enabled = input.trim().isNotEmpty(),
                 shape = RoundedCornerShape(10.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = InkDark),
+                colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = OnAccent),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Kiểm tra", fontWeight = FontWeight.Bold, fontSize = 14.sp)

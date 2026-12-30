@@ -16,17 +16,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.*
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.group02.mobile.ui.theme.*
@@ -52,18 +47,15 @@ fun LoginScreen(
 
     val scrollState = rememberScrollState()
 
-    // Entrance animation
     val alphaAnim = remember { Animatable(0f) }
-    val slideAnim = remember { Animatable(40f) }
+    val slideAnim = remember { Animatable(36f) }
     LaunchedEffect(Unit) {
         viewModel.clearError()
-        alphaAnim.animateTo(1f, animationSpec = tween(600))
-        slideAnim.animateTo(0f, animationSpec = tween(600, easing = FastOutSlowInEasing))
+        alphaAnim.animateTo(1f, animationSpec = tween(550))
+        slideAnim.animateTo(0f, animationSpec = tween(550, easing = FastOutSlowInEasing))
     }
 
-    // Navigate khi đăng nhập thành công hoặc Firebase restore session (đợi tải hồ sơ xong)
     LaunchedEffect(uiState.isLoggedIn, uiState.isProfileLoaded, uiState.isLoading) {
-        android.util.Log.d("AUTH_DEBUG", "LoginScreen: isLoggedIn=${uiState.isLoggedIn}, isProfileLoaded=${uiState.isProfileLoaded}")
         if (uiState.isLoggedIn) {
             if (!uiState.isProfileLoaded) {
                 if (!uiState.isLoading) {
@@ -83,27 +75,33 @@ fun LoginScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(InkBlack)
+            .background(
+                Brush.verticalGradient(
+                    listOf(GradientStart, InkBlack, GradientEnd)
+                )
+            )
     ) {
-        // Decorative background blobs
+        // Gentle Washi watercolor washes
         Box(
             modifier = Modifier
-                .size(300.dp)
-                .offset(x = (-80).dp, y = (-60).dp)
-                .blur(80.dp)
+                .size(280.dp)
+                .offset(x = (-90).dp, y = (-70).dp)
                 .background(
-                    NihonRedDark.copy(alpha = 0.4f),
+                    Brush.radialGradient(
+                        listOf(NihonRedLight.copy(alpha = 0.09f), androidx.compose.ui.graphics.Color.Transparent)
+                    ),
                     shape = CircleShape
                 )
         )
         Box(
             modifier = Modifier
-                .size(200.dp)
+                .size(240.dp)
                 .align(Alignment.BottomEnd)
-                .offset(x = 60.dp, y = 60.dp)
-                .blur(80.dp)
+                .offset(x = 70.dp, y = 70.dp)
                 .background(
-                    SakuraPinkDark.copy(alpha = 0.15f),
+                    Brush.radialGradient(
+                        listOf(GoldAccent.copy(alpha = 0.12f), androidx.compose.ui.graphics.Color.Transparent)
+                    ),
                     shape = CircleShape
                 )
         )
@@ -111,18 +109,22 @@ fun LoginScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
                 .verticalScroll(scrollState)
-                .padding(horizontal = 28.dp)
+                .padding(horizontal = 24.dp)
                 .offset(y = slideAnim.value.dp)
                 .alpha(alphaAnim.value),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(72.dp))
+            Spacer(modifier = Modifier.height(56.dp))
 
-            // Logo
+            // Hanko Seal Logo
             Box(
                 modifier = Modifier
-                    .size(80.dp)
+                    .size(84.dp)
+                    .border(1.5.dp, NihonRed.copy(alpha = 0.25f), CircleShape)
+                    .padding(5.dp)
                     .background(
                         Brush.radialGradient(colors = listOf(NihonRedLight, NihonRedDark)),
                         shape = CircleShape
@@ -131,19 +133,19 @@ fun LoginScreen(
             ) {
                 Text(
                     text = "日",
-                    fontSize = 38.sp,
-                    color = Color.White,
+                    fontSize = 36.sp,
+                    color = OnAccentLight,
                     fontWeight = FontWeight.Bold,
                     fontFamily = NotoSansJP
                 )
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             Text(
                 text = "Nihonlish",
                 fontSize = 28.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.ExtraBold,
                 color = TextPrimary,
                 fontFamily = NotoSansJP,
                 letterSpacing = 1.sp
@@ -152,38 +154,37 @@ fun LoginScreen(
                 text = "ようこそ  •  Xin chào",
                 fontSize = 13.sp,
                 color = SakuraPink,
+                fontWeight = FontWeight.Medium,
                 fontFamily = NotoSansJP,
-                letterSpacing = 2.sp
+                letterSpacing = 1.5.sp
             )
 
-            Spacer(modifier = Modifier.height(36.dp))
+            Spacer(modifier = Modifier.height(28.dp))
 
-            // Card
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
                 color = CardSurface,
-                border = BorderStroke(1.dp, CardBorder)
+                border = BorderStroke(1.dp, CardBorder),
+                shadowElevation = 3.dp
             ) {
                 Column(modifier = Modifier.padding(24.dp)) {
-
                     Text(
                         text = "Đăng nhập",
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontSize = 21.sp,
+                        fontWeight = FontWeight.ExtraBold,
                         color = TextPrimary,
                         fontFamily = NotoSansJP
                     )
                     Text(
-                        text = "Tiếp tục hành trình học tiếng Nhật",
+                        text = "Tiếp tục hành trình chinh phục tiếng Nhật",
                         fontSize = 12.sp,
                         color = TextSecondary,
                         fontFamily = NotoSansJP
                     )
 
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(22.dp))
 
-                    // Email field
                     NihonTextField(
                         value = email,
                         onValueChange = { email = it },
@@ -199,9 +200,8 @@ fun LoginScreen(
                         )
                     )
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
-                    // Password field
                     NihonTextField(
                         value = password,
                         onValueChange = { password = it },
@@ -223,53 +223,51 @@ fun LoginScreen(
                         )
                     )
 
-                    // Forgot password
                     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
                         TextButton(onClick = onNavigateToForgotPassword) {
                             Text(
                                 text = "Quên mật khẩu?",
                                 color = NihonRedLight,
                                 fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
                                 fontFamily = NotoSansJP
                             )
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    // Error message
                     AnimatedVisibility(visible = uiState.errorMessage != null) {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = ErrorRed.copy(alpha = 0.12f),
-                            border = BorderStroke(1.dp, ErrorRed.copy(alpha = 0.3f)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                        Column {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = ErrorRed.copy(alpha = 0.08f),
+                                border = BorderStroke(1.dp, ErrorRed.copy(alpha = 0.35f)),
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Icon(
-                                    Icons.Filled.Warning,
-                                    contentDescription = null,
-                                    tint = ErrorRed,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    text = uiState.errorMessage ?: "",
-                                    color = ErrorRed,
-                                    fontSize = 12.sp,
-                                    fontFamily = NotoSansJP
-                                )
+                                Row(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        Icons.Filled.Warning,
+                                        contentDescription = null,
+                                        tint = ErrorRed,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = uiState.errorMessage ?: "",
+                                        color = ErrorRed,
+                                        fontSize = 12.sp,
+                                        fontFamily = NotoSansJP
+                                    )
+                                }
                             }
+                            Spacer(modifier = Modifier.height(12.dp))
                         }
-                        Spacer(modifier = Modifier.height(12.dp))
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
 
-                    // Login button
                     NihonPrimaryButton(
                         text = "Đăng nhập",
                         isLoading = uiState.isLoading,
@@ -282,29 +280,26 @@ fun LoginScreen(
 
                     Spacer(modifier = Modifier.height(20.dp))
 
-                    // Divider
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Divider(modifier = Modifier.weight(1f), color = CardBorder)
+                        HorizontalDivider(modifier = Modifier.weight(1f), color = CardBorder)
                         Text(
                             text = "  hoặc  ",
                             color = TextHint,
                             fontSize = 12.sp,
                             fontFamily = NotoSansJP
                         )
-                        Divider(modifier = Modifier.weight(1f), color = CardBorder)
+                        HorizontalDivider(modifier = Modifier.weight(1f), color = CardBorder)
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // Google Sign-In button
                     GoogleSignInButton(
                         isLoading = uiState.isLoading,
                         onClick = {
                             viewModel.clearError()
-                            // Replace with your actual Web Client ID from Firebase console
                             viewModel.signInWithGoogle(
                                 context = context,
                                 webClientId = "301401160677-l4t3qa2151shi0o3odff7e9k9lvgkr3d.apps.googleusercontent.com"
@@ -314,9 +309,8 @@ fun LoginScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-            // Register link
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = "Chưa có tài khoản?",
@@ -329,22 +323,21 @@ fun LoginScreen(
                         text = "Đăng ký ngay",
                         color = NihonRedLight,
                         fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         fontFamily = NotoSansJP
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(40.dp))
+            Spacer(modifier = Modifier.height(32.dp))
         }
 
-        // Banner kiểm tra phiên đăng nhập — hiện khi Firebase đang restore
         if (isRestoringSession) {
             Row(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .background(SakuraPink.copy(alpha = 0.15f))
+                    .background(SakuraPinkLight)
                     .padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -356,7 +349,7 @@ fun LoginScreen(
                 )
                 Text(
                     text = "Đang kiểm tra phiên đăng nhập...",
-                    color = TextHint,
+                    color = TextSecondary,
                     fontSize = 12.sp,
                     fontFamily = NotoSansJP
                 )

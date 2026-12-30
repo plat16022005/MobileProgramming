@@ -158,7 +158,7 @@ fun PlacementTestScreen(
                             Spacer(modifier = Modifier.height(12.dp))
                             Button(
                                 onClick = { viewModel.loadNewExam() },
-                                colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = InkDark)
+                                colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = OnAccent)
                             ) {
                                 Text("Thử lại", fontWeight = FontWeight.Bold)
                             }
@@ -412,7 +412,7 @@ fun PlacementTestScreen(
                                         shape = RoundedCornerShape(12.dp),
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = GoldAccent,
-                                            contentColor = InkDark
+                                            contentColor = OnAccent
                                         )
                                     ) {
                                         Text(
@@ -524,7 +524,7 @@ private fun PlacementIntroView(
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = GoldAccent,
-                contentColor = InkDark
+                contentColor = OnAccent
             )
         ) {
             Icon(Icons.Default.School, contentDescription = null, modifier = Modifier.size(20.dp))
@@ -811,7 +811,7 @@ private fun PlacementResultView(
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = if (isRetake) GoldAccent else SuccessGreen,
-                contentColor = InkDark
+                contentColor = OnAccent
             )
         ) {
             if (isSaving) {

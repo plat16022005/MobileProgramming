@@ -42,6 +42,8 @@ import com.group02.mobile.data.repository.KanaRepository
 import com.group02.mobile.data.repository.ResolvedExerciseDraft
 import com.group02.mobile.ui.components.CurriculumExerciseDialog
 import com.group02.mobile.ui.components.JlptBadge
+import com.group02.mobile.ui.components.NihonStyleButton
+import com.group02.mobile.ui.components.NihonStyleOutlinedButton
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.SoundEffectManager
 import com.group02.mobile.utils.TtsManager
@@ -251,7 +253,7 @@ fun LessonDetailScreen(
                             selectedTab == 3
                         }
                         val showKaiwaAction = isOnKaiwaTab && kaiwaExercises.isNotEmpty()
-                        OutlinedButton(
+                        NihonStyleOutlinedButton(
                             onClick = {
                                 if (showKaiwaAction) {
                                     launchExercises(
@@ -292,8 +294,8 @@ fun LessonDetailScreen(
                             },
                             enabled = if (showKaiwaAction) true else loaded.exercises.isNotEmpty(),
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, if (showKaiwaAction) GoldAccent else SakuraPink)
+                            borderColor = if (showKaiwaAction) GoldAccent else SakuraPink,
+                            contentColor = if (showKaiwaAction) GoldAccent else SakuraPink
                         ) {
                             Icon(
                                 Icons.Default.Quiz,
@@ -313,7 +315,7 @@ fun LessonDetailScreen(
                                 maxLines = 1
                             )
                         }
-                        Button(
+                        NihonStyleButton(
                             onClick = {
                                 if (!canComplete) {
                                     val remaining = requiredSections.filterNot { it in passedSections.value }
@@ -345,19 +347,16 @@ fun LessonDetailScreen(
                             },
                             enabled = !isCompleting,
                             modifier = Modifier.weight(1.35f),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = when {
-                                    !canComplete -> InkMedium
-                                    isCompleted -> SuccessGreen
-                                    else -> GoldAccent
-                                },
-                                contentColor = when {
-                                    !canComplete -> TextSecondary
-                                    isCompleted -> TextPrimary
-                                    else -> InkDark
-                                }
-                            ),
+                            containerColor = when {
+                                !canComplete -> InkMedium
+                                isCompleted -> SuccessGreen
+                                else -> GoldAccent
+                            },
+                            contentColor = when {
+                                !canComplete -> TextSecondary
+                                isCompleted -> TextPrimary
+                                else -> InkDark
+                            },
                             border = if (!canComplete) BorderStroke(1.dp, CardBorder) else null
                         ) {
                             if (isCompleting) {
@@ -645,7 +644,7 @@ fun LessonDetailScreen(
                                             shape = RoundedCornerShape(12.dp),
                                             colors = ButtonDefaults.buttonColors(
                                                 containerColor = if (wordPassed) SuccessGreen else GoldAccent,
-                                                contentColor = InkDark
+                                                contentColor = OnAccent
                                             )
                                         ) {
                                             Icon(
@@ -845,7 +844,7 @@ fun LessonDetailScreen(
                                                 shape = RoundedCornerShape(12.dp),
                                                 colors = ButtonDefaults.buttonColors(
                                                     containerColor = if (grammarPassed) SuccessGreen else SakuraPink,
-                                                    contentColor = InkDark
+                                                    contentColor = OnAccent
                                                 )
                                             ) {
                                                 Icon(
@@ -1297,7 +1296,7 @@ private fun KanaLessonContent(
                             shape = RoundedCornerShape(10.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = if (isKanaPassed) SuccessGreen else GoldAccent,
-                                contentColor = InkDark
+                                contentColor = OnAccent
                             ),
                             modifier = Modifier.fillMaxWidth()
                         ) {

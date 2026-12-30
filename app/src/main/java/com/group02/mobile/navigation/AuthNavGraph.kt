@@ -324,6 +324,9 @@ fun AuthNavGraph() {
                 onNavigateToProfile = {
                     navController.navigate(AuthScreen.Profile.route)
                 },
+                onNavigateToSettings = {
+                    navController.navigate(AuthScreen.Settings.route)
+                },
                 onNavigateToAlphabet = {
                     navController.navigate(AlphabetRoutes.ALPHABET_HOME)
                 },
@@ -619,6 +622,54 @@ fun AuthNavGraph() {
                 },
                 onNavigateToNotificationSetting = {
                     navController.navigate(AlphabetRoutes.NOTIFICATION_SETTING)
+                },
+                onNavigateToSettings = {
+                    navController.navigate(AuthScreen.Settings.route)
+                },
+                onSignOut = {
+                    dictionaryViewModel.clearUserSession()
+                    kanjiViewModel.clearUserSession()
+                    curriculumViewModel.clearUserSession()
+                    reviewViewModel.clearUserSession()
+                    NihonlishBackendClient.clearSessionCache()
+                    scope.launch {
+                        userVocabularyRepository.clearLocalData()
+                        authViewModel.signOut()
+                        navController.navigate(AuthScreen.Login.route) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    }
+                }
+            )
+        }
+
+        // ── Settings ────────────────────────────────────────────
+        composable(
+            route = AuthScreen.Settings.route,
+            enterTransition = {
+                slideInHorizontally(
+                    initialOffsetX = { it },
+                    animationSpec = tween(350)
+                ) + fadeIn(animationSpec = tween(350))
+            },
+            exitTransition = {
+                slideOutHorizontally(
+                    targetOffsetX = { it },
+                    animationSpec = tween(350)
+                ) + fadeOut(animationSpec = tween(350))
+            }
+        ) {
+            val authState by authViewModel.uiState.collectAsState()
+            SettingsScreen(
+                hasPasswordProvider = authState.hasPasswordProvider,
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+                onNavigateToEditProfile = {
+                    navController.navigate(AuthScreen.SetupProfile.route)
+                },
+                onNavigateToChangePassword = {
+                    navController.navigate(AuthScreen.ChangePassword.route)
                 },
                 onSignOut = {
                     dictionaryViewModel.clearUserSession()

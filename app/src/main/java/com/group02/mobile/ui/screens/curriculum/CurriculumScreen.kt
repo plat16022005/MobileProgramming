@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import com.group02.mobile.R
 import com.group02.mobile.data.model.content.CurriculumLesson
 import com.group02.mobile.data.model.content.CurriculumUnit
+import com.group02.mobile.ui.components.*
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.viewmodel.CurriculumViewModel
 import kotlinx.coroutines.launch
@@ -84,7 +85,7 @@ fun ExerciseProgressRing(
             val inset = strokePx / 2f
             val arcSize = Size(this.size.width - strokePx, this.size.height - strokePx)
             drawArc(
-                color = Color.White.copy(alpha = 0.14f),
+                color = InkLight,
                 startAngle = 0f,
                 sweepAngle = 360f,
                 useCenter = false,
@@ -405,154 +406,129 @@ private fun JourneyHeroCard(
 ) {
     val progress = if (totalLessons == 0) 0f else completedLessons.toFloat() / totalLessons.toFloat()
 
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .border(1.2.dp, GoldAccent.copy(alpha = 0.55f), RoundedCornerShape(20.dp))
+    NihonStyleCard(
+        borderColor = GoldAccent.copy(alpha = 0.6f),
+        accentStripeColor = NihonRedLight,
+        large = true,
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Image(
-            painter = painterResource(id = R.drawable.journey_banner_n5),
-            contentDescription = "Lộ trình học N5",
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.matchParentSize()
-        )
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color(0x88120E16),
-                            Color(0xCC120E16),
-                            Color(0xEE120E16)
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Image(
+                painter = painterResource(id = R.drawable.journey_banner_n5),
+                contentDescription = "Lộ trình học N5",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize()
+            )
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                InkBlack.copy(alpha = 0.50f),
+                                InkDark.copy(alpha = 0.88f),
+                                InkDark.copy(alpha = 0.96f)
+                            )
                         )
                     )
-                )
-        )
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Lộ trình học N5",
-                        color = GoldAccent,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontFamily = NotoSansJP
-                    )
-                    Text(
-                        text = "Chương hiện tại: $activeChapterLabel",
-                        color = TextPrimary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (totalChapters > 0 && completedChapters >= totalChapters) {
-                        SuccessGreen.copy(alpha = 0.22f)
-                    } else {
-                        GoldAccent.copy(alpha = 0.18f)
-                    },
-                    border = BorderStroke(
-                        1.dp,
-                        if (totalChapters > 0 && completedChapters >= totalChapters) {
-                            SuccessGreen.copy(alpha = 0.7f)
-                        } else {
-                            GoldAccent.copy(alpha = 0.6f)
-                        }
-                    )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top
                 ) {
-                    Text(
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Lộ trình học N5",
+                            color = GoldAccent,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = NotoSansJP
+                        )
+                        Text(
+                            text = "Chương hiện tại: $activeChapterLabel",
+                            color = TextPrimary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    NihonStyleBadge(
                         text = "$completedChapters/$totalChapters Chương",
-                        color = if (totalChapters > 0 && completedChapters >= totalChapters) {
+                        accent = if (totalChapters > 0 && completedChapters >= totalChapters) {
                             SuccessGreen
                         } else {
                             GoldAccent
-                        },
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        }
                     )
                 }
-            }
 
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                LinearProgressIndicator(
-                    progress = { progress.coerceIn(0f, 1f) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(8.dp)
-                        .clip(RoundedCornerShape(4.dp)),
-                    color = GoldAccent,
-                    trackColor = Color.White.copy(alpha = 0.16f)
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    NihonStyleProgressBar(
+                        progress = progress.coerceIn(0f, 1f),
+                        color = GoldAccent,
+                        trackColor = InkLight
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "Đã hoàn thành $completedLessons / $totalLessons bài học",
+                            color = TextSecondary,
+                            fontSize = 11.sp
+                        )
+                        Text(
+                            text = "${(progress * 100).toInt()}%",
+                            color = GoldAccent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "Đã hoàn thành $completedLessons / $totalLessons bài học",
-                        color = TextSecondary,
-                        fontSize = 11.sp
-                    )
-                    Text(
-                        text = "${(progress * 100).toInt()}%",
-                        color = GoldAccent,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.ic_game_coin),
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = "+25 Xu/bài · +50 Xu/Boss",
-                        color = GoldAccent,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                Button(
-                    onClick = onContinue,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_game_coin),
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "+25 Xu/bài · +50 Xu/Boss",
+                            color = GoldAccent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    NihonStyleButton(
+                        onClick = onContinue,
                         containerColor = GoldAccent,
-                        contentColor = InkDark
-                    ),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-                ) {
-                    Text(
-                        text = ctaLabel,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1
-                    )
+                        contentColor = OnAccent,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                    ) {
+                        Text(
+                            text = ctaLabel,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
         }
@@ -624,21 +600,21 @@ private fun JourneyChapterItem(
                 ),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = if (isActive) Color(0xFF231B26) else InkDark,
-                border = BorderStroke(
-                    width = if (isActive || isUnitPassed) 1.5.dp else 1.dp,
-                    color = when {
-                        isUnitPassed -> SuccessGreen.copy(alpha = 0.78f)
-                        isActive -> GoldAccent
-                        !isUnlocked -> CardBorder.copy(alpha = 0.45f)
-                        else -> CardBorder
-                    }
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onToggle() }
+            NihonStyleCard(
+                containerColor = if (isActive) HeroGradientStart else InkDark,
+                borderColor = when {
+                    isUnitPassed -> SuccessGreen.copy(alpha = 0.78f)
+                    isActive -> GoldAccent
+                    !isUnlocked -> CardBorder.copy(alpha = 0.45f)
+                    else -> CardBorder
+                },
+                accentStripeColor = when {
+                    isUnitPassed -> SuccessGreen
+                    isActive -> GoldAccent
+                    else -> CardBorder
+                },
+                onClick = onToggle,
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
                     modifier = Modifier
@@ -737,7 +713,7 @@ private fun JourneyChapterItem(
         AnimatedVisibility(visible = expanded) {
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = Color(0xFF18141E),
+                color = InkMedium,
                 border = BorderStroke(1.dp, CardBorder),
                 modifier = Modifier
                     .fillMaxWidth()

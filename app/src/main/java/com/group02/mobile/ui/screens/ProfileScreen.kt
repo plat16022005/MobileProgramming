@@ -30,6 +30,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.window.Dialog
@@ -56,6 +57,7 @@ import com.group02.mobile.R
 import com.group02.mobile.data.remote.NihonlishBackendClient
 import com.group02.mobile.data.remote.ProfileGameOverview
 import com.group02.mobile.data.remote.UserAchievementRecord
+import com.group02.mobile.ui.components.*
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.SoundEffectManager
 import com.group02.mobile.utils.TtsManager
@@ -127,11 +129,20 @@ private fun resolveAchievementTier(badge: UserAchievementRecord): String {
     }
 }
 
-private fun tierColor(tier: String): Color = when (tier) {
-    "platinum" -> Color(0xFF80DEEA)
-    "gold" -> Color(0xFFFFD54F)
-    "silver" -> Color(0xFFB0BEC5)
-    else -> Color(0xFFCD7F32)
+private fun tierColor(tier: String): Color = if (NihonlishThemeState.isDarkMode) {
+    when (tier) {
+        "platinum" -> Color(0xFF80DEEA)
+        "gold" -> Color(0xFFFFD54F)
+        "silver" -> Color(0xFFCBD5E1)
+        else -> Color(0xFFE09145)
+    }
+} else {
+    when (tier) {
+        "platinum" -> Color(0xFF0E7490)
+        "gold" -> Color(0xFFB68210)
+        "silver" -> Color(0xFF64748B)
+        else -> Color(0xFFA65E2E)
+    }
 }
 
 private fun tierLabelVi(tier: String): String = when (tier) {
@@ -159,7 +170,7 @@ private data class GameCardMeta(
     val accent: Color
 )
 
-private val GAME_CARDS = listOf(
+private fun gameCards(): List<GameCardMeta> = listOf(
     GameCardMeta("collect_letter", R.drawable.game_kana_dash, "Kana Dash", GoldAccent),
     GameCardMeta("merge_number", R.drawable.game_mochi_merge, "Mochi Hợp Số", SakuraPink),
     GameCardMeta("karuta_match", R.drawable.game_karuta_match, "Đấu Bài Karuta", SuccessGreen),
@@ -178,6 +189,7 @@ fun ProfileScreen(
     onNavigateToPlacementTest: () -> Unit = {},
     onNavigateToDashboard: () -> Unit = {},
     onNavigateToNotificationSetting: () -> Unit = {},
+    onNavigateToSettings: () -> Unit = {},
     onSignOut: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -238,12 +250,22 @@ fun ProfileScreen(
         syncResult.onSuccess { resp ->
             achievements = resp.items
             if (resp.newlyUnlockedIds.isNotEmpty()) {
-                SoundEffectManager.playCollectSound()
-                Toast.makeText(
-                    context,
-                    "Chúc mừng! Bạn vừa mở khóa ${resp.newlyUnlockedIds.size} huy hiệu mới!",
-                    Toast.LENGTH_SHORT
-                ).show()
+                val badgePrefs = context.applicationContext.getSharedPreferences(
+                    "nihonlish_celebrated_badges",
+                    android.content.Context.MODE_PRIVATE
+                )
+                val prefKey = "seen_${account?.uid ?: "default"}"
+                val seenIds = badgePrefs.getStringSet(prefKey, emptySet()).orEmpty()
+                val unseenIds = resp.newlyUnlockedIds.filter { it !in seenIds }
+                if (unseenIds.isNotEmpty()) {
+                    badgePrefs.edit().putStringSet(prefKey, seenIds + unseenIds).apply()
+                    SoundEffectManager.playCollectSound()
+                    Toast.makeText(
+                        context,
+                        "Chúc mừng! Bạn vừa mở khóa ${unseenIds.size} huy hiệu mới!",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
             }
         }.onFailure { err ->
             achievementError = err.message ?: "Chưa thể đồng bộ thành tựu."
@@ -259,7 +281,6 @@ fun ProfileScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
                 .navigationBarsPadding()
         ) {
             CenterAlignedTopAppBar(
@@ -288,6 +309,13 @@ fun ProfileScreen(
                             color = SakuraPink,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
+                        )
+                    }
+                    IconButton(onClick = onNavigateToSettings) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = "Cài đặt",
+                            tint = TextPrimary
                         )
                     }
                 },
@@ -354,10 +382,10 @@ fun ProfileScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     // ── 1. Hộ chiếu Nihonlish (Illustrated Banner Card) ────────
-                    Card(
-                        shape = RoundedCornerShape(22.dp),
-                        colors = CardDefaults.cardColors(containerColor = InkDark),
-                        border = BorderStroke(1.2.dp, GoldAccent.copy(alpha = 0.45f)),
+                    NihonStyleCard(
+                        borderColor = GoldAccent.copy(alpha = 0.5f),
+                        accentStripeColor = GoldAccent,
+                        large = true,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Box(modifier = Modifier.fillMaxWidth()) {
@@ -373,8 +401,8 @@ fun ProfileScreen(
                                     .background(
                                         Brush.verticalGradient(
                                             colors = listOf(
-                                                InkBlack.copy(alpha = 0.42f),
-                                                InkDark.copy(alpha = 0.90f)
+                                                InkBlack.copy(alpha = 0.62f),
+                                                InkDark.copy(alpha = 0.94f)
                                             )
                                         )
                                     )
@@ -439,7 +467,7 @@ fun ProfileScreen(
                                             Box(
                                                 modifier = Modifier
                                                     .fillMaxSize()
-                                                    .background(InkBlack.copy(alpha = 0.55f)),
+                                                    .background(InkMedium.copy(alpha = 0.65f)),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 CircularProgressIndicator(
@@ -454,13 +482,13 @@ fun ProfileScreen(
                                             modifier = Modifier
                                                 .align(Alignment.BottomCenter)
                                                 .fillMaxWidth()
-                                                .background(InkBlack.copy(alpha = 0.62f))
+                                                .background(Color(0xA61E1B18))
                                                 .padding(vertical = 2.dp),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Text(
                                                 text = "Đổi ảnh",
-                                                color = TextPrimary,
+                                                color = Color.White,
                                                 fontSize = 9.sp,
                                                 fontWeight = FontWeight.SemiBold
                                             )
@@ -541,16 +569,10 @@ fun ProfileScreen(
                                             fontWeight = FontWeight.Bold
                                         )
                                     }
-                                    LinearProgressIndicator(
-                                        progress = { rankProgress },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(6.dp)
-                                            .clip(RoundedCornerShape(3.dp)),
+                                    NihonStyleProgressBar(
+                                        progress = rankProgress,
                                         color = GoldAccent,
-                                        trackColor = InkMedium.copy(alpha = 0.8f),
-                                        gapSize = 0.dp,
-                                        drawStopIndicator = {}
+                                        trackColor = InkMedium.copy(alpha = 0.8f)
                                     )
                                 }
 
@@ -574,30 +596,23 @@ fun ProfileScreen(
                     }
 
                     // ── 2. Thành tích học tập (2×2 Grid with Kanji Tiles) ──────
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Thành tích học tập",
-                            color = TextPrimary,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = NotoSansJP
-                        )
-                        TextButton(
-                            onClick = onNavigateToDashboard,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = "Xem thống kê",
-                                color = SakuraPink,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
-                            )
+                    NihonStyleSectionHeader(
+                        title = "Thành tích học tập",
+                        jpCaption = "記録",
+                        trailing = {
+                            TextButton(
+                                onClick = onNavigateToDashboard,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = "Xem thống kê",
+                                    color = SakuraPink,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
-                    }
+                    )
 
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
@@ -645,10 +660,8 @@ fun ProfileScreen(
                     }
 
                     // ── 3. Nhiệt kế chăm chỉ (28-day Heatmap) ──────────────────
-                    Card(
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = InkDark),
-                        border = BorderStroke(1.dp, CardBorder),
+                    NihonStyleCard(
+                        accentStripeColor = SakuraPink,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -732,51 +745,34 @@ fun ProfileScreen(
                     }
 
                     // ── 4. Huy hiệu thành tựu (Synced from Backend) ────────────
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                            Text(
-                                text = "Huy hiệu thành tựu",
-                                color = TextPrimary,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = NotoSansJP
-                            )
-                            Text(
-                                text = if (isSyncingAchievements && achievements.isEmpty()) {
-                                    "Đang cập nhật..."
-                                } else {
-                                    "Đã mở: $unlockedBadgesCount/${achievements.size}"
-                                },
-                                color = GoldAccent,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                        if (achievements.isNotEmpty()) {
-                            TextButton(
-                                onClick = { showAllAchievementsDialog = true },
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                            ) {
-                                Text(
-                                    text = "Xem tất cả",
-                                    color = SakuraPink,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
+                    NihonStyleSectionHeader(
+                        title = if (isSyncingAchievements && achievements.isEmpty()) {
+                            "Huy hiệu thành tựu"
+                        } else {
+                            "Huy hiệu thành tựu ($unlockedBadgesCount/${achievements.size})"
+                        },
+                        jpCaption = "勲章",
+                        trailing = if (achievements.isNotEmpty()) {
+                            {
+                                TextButton(
+                                    onClick = { showAllAchievementsDialog = true },
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                ) {
+                                    Text(
+                                        text = "Xem tất cả",
+                                        color = SakuraPink,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                             }
-                        }
-                    }
+                        } else null
+                    )
 
                     when {
                         isSyncingAchievements && achievements.isEmpty() -> {
-                            Card(
-                                shape = RoundedCornerShape(16.dp),
-                                colors = CardDefaults.cardColors(containerColor = InkDark),
-                                border = BorderStroke(1.dp, CardBorder),
+                            NihonStyleCard(
+                                accentStripeColor = GoldAccent,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(
@@ -800,10 +796,9 @@ fun ProfileScreen(
                             }
                         }
                         achievementError != null && achievements.isEmpty() -> {
-                            Card(
-                                shape = RoundedCornerShape(16.dp),
-                                colors = CardDefaults.cardColors(containerColor = InkDark),
-                                border = BorderStroke(1.dp, ErrorRed.copy(alpha = 0.5f)),
+                            NihonStyleCard(
+                                borderColor = ErrorRed.copy(alpha = 0.5f),
+                                accentStripeColor = ErrorRed,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(
@@ -852,16 +847,13 @@ fun ProfileScreen(
                     }
 
                     // ── 5. Kỷ lục Giải trí (Unity Game Artworks) ───────────────
-                    Text(
-                        text = "Kỷ lục Giải trí",
-                        color = TextPrimary,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = NotoSansJP
+                    NihonStyleSectionHeader(
+                        title = "Kỷ lục Giải trí",
+                        jpCaption = "遊戯"
                     )
 
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        GAME_CARDS.chunked(2).forEach { pair ->
+                        gameCards().chunked(2).forEach { pair ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -870,10 +862,8 @@ fun ProfileScreen(
                                     val stat = gameOverview?.stats?.get(meta.gameId)
                                     val highScore = stat?.highScore ?: 0
                                     val played = stat?.gamesPlayed ?: 0
-                                    Surface(
-                                        shape = RoundedCornerShape(14.dp),
-                                        color = InkDark,
-                                        border = BorderStroke(1.dp, CardBorder),
+                                    NihonStyleCard(
+                                        accentStripeColor = meta.accent,
                                         modifier = Modifier.weight(1f)
                                     ) {
                                         Row(
@@ -887,8 +877,8 @@ fun ProfileScreen(
                                                 contentScale = ContentScale.Crop,
                                                 modifier = Modifier
                                                     .size(46.dp)
-                                                    .clip(RoundedCornerShape(12.dp))
-                                                    .border(0.8.dp, CardBorder, RoundedCornerShape(12.dp))
+                                                    .clip(RoundedCornerShape(if (NihonlishThemeState.uiStyle == NihonlishUiStyle.WASHI_EDITORIAL) 4.dp else 12.dp))
+                                                    .border(0.8.dp, CardBorder, RoundedCornerShape(if (NihonlishThemeState.uiStyle == NihonlishUiStyle.WASHI_EDITORIAL) 4.dp else 12.dp))
                                             )
                                             Column(
                                                 modifier = Modifier.weight(1f),
@@ -924,200 +914,85 @@ fun ProfileScreen(
                         }
                     }
 
-                    // ── 6. Tùy chỉnh học tập ───────────────────────────────────
-                    Card(
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = InkDark),
-                        border = BorderStroke(1.dp, CardBorder),
+                    // ── 6. Học tập & Thông báo ─────────────────────────────────
+                    NihonStyleCard(
+                        accentStripeColor = GoldAccent,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Text(
-                                text = "Tùy chỉnh học tập",
-                                color = TextPrimary,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = NotoSansJP
+                            NihonStyleSectionHeader(
+                                title = "Học tập & Thông báo",
+                                jpCaption = "学習"
                             )
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "Âm thanh hiệu ứng",
-                                        color = TextPrimary,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                    Text(
-                                        text = if (sfxEnabled) "Đang bật tiếng đúng, sai, lật thẻ" else "Đang tắt hiệu ứng âm thanh",
-                                        color = TextSecondary,
-                                        fontSize = 11.sp
-                                    )
-                                }
-                                Switch(
-                                    checked = sfxEnabled,
-                                    onCheckedChange = { checked ->
-                                        sfxEnabled = checked
-                                        SoundEffectManager.setSoundEnabled(context, checked)
-                                        if (checked) SoundEffectManager.playButtonClickSound()
-                                    },
-                                    colors = SwitchDefaults.colors(
-                                        checkedThumbColor = InkDark,
-                                        checkedTrackColor = GoldAccent,
-                                        uncheckedThumbColor = TextSecondary,
-                                        uncheckedTrackColor = InkMedium
-                                    )
-                                )
-                            }
-
-                            HorizontalDivider(color = CardBorder, thickness = 0.7.dp)
-
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = "Tốc độ giọng đọc",
-                                        color = TextPrimary,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                    TextButton(
-                                        onClick = {
-                                            TtsManager.speak(
-                                                context,
-                                                "こんにちは、一緒に頑張りましょう！",
-                                                "Konnichiwa",
-                                                1.0f
-                                            )
-                                        },
-                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                                    ) {
-                                        Text("Nghe thử", color = GoldAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    listOf(
-                                        0.75f to "0.75x Chậm",
-                                        1.0f to "1.0x Chuẩn",
-                                        1.25f to "1.25x Nhanh"
-                                    ).forEach { (rate, label) ->
-                                        val selected = abs(speechRate - rate) < 0.05f
-                                        Surface(
-                                            shape = RoundedCornerShape(10.dp),
-                                            color = if (selected) GoldAccent.copy(alpha = 0.2f) else InkMedium,
-                                            border = BorderStroke(
-                                                width = if (selected) 1.3.dp else 0.8.dp,
-                                                color = if (selected) GoldAccent else CardBorder
-                                            ),
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .clickable {
-                                                    speechRate = rate
-                                                    TtsManager.setDefaultSpeechRate(context, rate)
-                                                    SoundEffectManager.playButtonClickSound()
-                                                }
-                                        ) {
-                                            Text(
-                                                text = label,
-                                                color = if (selected) GoldAccent else TextSecondary,
-                                                fontSize = 11.sp,
-                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                                textAlign = TextAlign.Center,
-                                                modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp)
-                                            )
-                                        }
-                                    }
-                                }
-
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    text = "Giọng đọc tiếng Nhật",
-                                    color = TextPrimary,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Medium
-                                )
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    TtsVoicePreset.entries.forEach { preset ->
-                                        val selected = voicePreset == preset
-                                        val accent = if (preset == TtsVoicePreset.FEMALE_1 || preset == TtsVoicePreset.FEMALE_2) {
-                                            SakuraPink
-                                        } else {
-                                            GoldAccent
-                                        }
-                                        Surface(
-                                            shape = RoundedCornerShape(10.dp),
-                                            color = if (selected) accent.copy(alpha = 0.2f) else InkMedium,
-                                            border = BorderStroke(
-                                                width = if (selected) 1.3.dp else 0.8.dp,
-                                                color = if (selected) accent else CardBorder
-                                            ),
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .clickable {
-                                                    voicePreset = preset
-                                                    TtsManager.setDefaultVoicePreset(context, preset)
-                                                    SoundEffectManager.playButtonClickSound()
-                                                    TtsManager.speak(
-                                                        context,
-                                                        "こんにちは、よろしくおねがいします。",
-                                                        "Konnichiwa, yoroshiku onegaishimasu.",
-                                                        1.0f,
-                                                        voicePreset = preset
-                                                    )
-                                                }
-                                        ) {
-                                            Text(
-                                                text = preset.labelVi,
-                                                color = if (selected) accent else TextSecondary,
-                                                fontSize = 12.sp,
-                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                                textAlign = TextAlign.Center,
-                                                modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp)
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-
-                            HorizontalDivider(color = CardBorder, thickness = 0.7.dp)
 
                             ProfileActionRow(
                                 title = "Nhắc nhở học tập",
                                 subtitle = "Thiết lập lịch nhắc mỗi ngày",
                                 onClick = onNavigateToNotificationSetting
                             )
-
                             HorizontalDivider(color = CardBorder, thickness = 0.7.dp)
-
                             ProfileActionRow(
                                 title = "Kiểm tra lại trình độ (N5 → N1)",
                                 subtitle = "Cập nhật lộ trình học theo năng lực hiện tại",
                                 onClick = onNavigateToPlacementTest
                             )
+                            HorizontalDivider(color = CardBorder, thickness = 0.7.dp)
+                            ProfileActionRow(
+                                title = "Tiến trình & Thống kê học tập",
+                                subtitle = "Xem biểu đồ hoạt động và độ chính xác",
+                                onClick = onNavigateToDashboard
+                            )
+                        }
+                    }
+
+                    // ── 6b. Lối tắt Cài đặt ứng dụng ───────────────────────────
+                    NihonStyleCard(
+                        borderColor = GoldAccent.copy(alpha = 0.5f),
+                        accentStripeColor = NihonRedLight,
+                        onClick = onNavigateToSettings,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Settings,
+                                contentDescription = "Cài đặt",
+                                tint = GoldAccent,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Cài đặt ứng dụng",
+                                    color = TextPrimary,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = NotoSansJP
+                                )
+                                Text(
+                                    text = "Sáng/tối, phong cách giao diện, giọng đọc & bảo mật",
+                                    color = TextSecondary,
+                                    fontSize = 11.sp
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = TextHint
+                            )
                         }
                     }
 
                     // ── 7. Thông tin cá nhân (Thu gọn / Mở rộng) ───────────────
-                    Card(
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = InkDark),
-                        border = BorderStroke(1.dp, CardBorder),
+                    NihonStyleCard(
+                        accentStripeColor = AizomeIndigo,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
@@ -1176,29 +1051,21 @@ fun ProfileScreen(
 
                                     Spacer(modifier = Modifier.height(4.dp))
 
-                                    Button(
+                                    NihonStyleButton(
                                         onClick = onNavigateToEdit,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(48.dp),
-                                        shape = RoundedCornerShape(12.dp),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = NihonRed,
-                                            contentColor = TextPrimary
-                                        )
+                                        modifier = Modifier.fillMaxWidth(),
+                                        containerColor = NihonRed,
+                                        contentColor = OnAccentLight
                                     ) {
                                         Text("Chỉnh sửa thông tin", fontWeight = FontWeight.Bold, fontSize = 14.sp)
                                     }
 
                                     if (uiState.hasPasswordProvider) {
-                                        OutlinedButton(
+                                        NihonStyleOutlinedButton(
                                             onClick = onNavigateToChangePassword,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(48.dp),
-                                            shape = RoundedCornerShape(12.dp),
-                                            colors = ButtonDefaults.outlinedButtonColors(contentColor = SakuraPink),
-                                            border = BorderStroke(1.dp, SakuraPink)
+                                            modifier = Modifier.fillMaxWidth(),
+                                            contentColor = SakuraPink,
+                                            borderColor = SakuraPink
                                         ) {
                                             Text("Đổi mật khẩu", fontWeight = FontWeight.Bold, fontSize = 14.sp)
                                         }
@@ -1209,14 +1076,11 @@ fun ProfileScreen(
                     }
 
                     // ── 8. Đăng xuất ───────────────────────────────────────────
-                    OutlinedButton(
+                    NihonStyleOutlinedButton(
                         onClick = { showSignOutDialog = true },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(50.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = ErrorRed),
-                        border = BorderStroke(1.dp, ErrorRed.copy(alpha = 0.7f))
+                        modifier = Modifier.fillMaxWidth(),
+                        contentColor = ErrorRed,
+                        borderColor = ErrorRed.copy(alpha = 0.7f)
                     ) {
                         Text(
                             text = "Đăng xuất",
@@ -1265,7 +1129,7 @@ fun ProfileScreen(
                         showSignOutDialog = false
                         onSignOut()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = ErrorRed, contentColor = TextPrimary)
+                    colors = ButtonDefaults.buttonColors(containerColor = ErrorRed, contentColor = OnAccentLight)
                 ) {
                     Text("Đăng xuất", fontWeight = FontWeight.Bold)
                 }
@@ -1324,10 +1188,8 @@ private fun SnapshotStatCard(
     accent: Color,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = InkDark,
-        border = BorderStroke(1.dp, CardBorder),
+    NihonStyleCard(
+        accentStripeColor = accent,
         modifier = modifier
     ) {
         Column(
@@ -1552,7 +1414,7 @@ private fun AchievementBadgeCard(
                     LinearProgressIndicator(
                         progress = { pct },
                         color = accent.copy(alpha = 0.85f),
-                        trackColor = Color.White.copy(alpha = 0.12f),
+                        trackColor = InkLight,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(4.dp)
@@ -1612,7 +1474,7 @@ private fun AllAchievementsDialog(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(InkBlack.copy(alpha = 0.55f))
+                        .background(InkMedium.copy(alpha = 0.65f))
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -1647,7 +1509,7 @@ private fun AllAchievementsDialog(
                     LinearProgressIndicator(
                         progress = { (unlockedTotal.toFloat() / totalCount.toFloat()).coerceIn(0f, 1f) },
                         color = GoldAccent,
-                        trackColor = Color.White.copy(alpha = 0.14f),
+                        trackColor = InkLight,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(6.dp)
@@ -1685,7 +1547,7 @@ private fun AllAchievementsDialog(
                             ) {
                                 Text(
                                     text = "$label ($countInCat/$totalInCat)",
-                                    color = if (isSel) InkDark else TextSecondary,
+                                    color = if (isSel) OnAccentLight else TextSecondary,
                                     fontSize = 11.sp,
                                     fontWeight = if (isSel) FontWeight.ExtraBold else FontWeight.Medium,
                                     maxLines = 1,

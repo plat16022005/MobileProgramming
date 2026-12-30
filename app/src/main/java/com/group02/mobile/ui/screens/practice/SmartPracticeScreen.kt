@@ -172,7 +172,7 @@ fun SmartPracticeScreen(
                         if (isLearnedTooSmall) {
                             Button(
                                 onClick = { viewModel.startSession(mode, "N5", count) },
-                                colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = InkDark)
+                                colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = OnAccent)
                             ) {
                                 Text("Luyện tạm bộ N5", fontWeight = FontWeight.Bold)
                             }
@@ -357,7 +357,7 @@ private fun StandardQuestionView(
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Button(
                             onClick = { TtsManager.speak(context, question.speakText, "", 1.0f) },
-                            colors = ButtonDefaults.buttonColors(containerColor = SakuraPink, contentColor = InkDark),
+                            colors = ButtonDefaults.buttonColors(containerColor = SakuraPink, contentColor = OnAccent),
                             shape = RoundedCornerShape(12.dp)
                         ) {
                             Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null)
@@ -466,7 +466,7 @@ private fun StandardQuestionView(
                     onClick = { checkTyped() },
                     enabled = typedInput.isNotBlank(),
                     modifier = Modifier.fillMaxWidth().height(50.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = InkDark),
+                    colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = OnAccent),
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Text("Kiểm tra đáp án", fontWeight = FontWeight.Bold, fontSize = 15.sp)
@@ -559,7 +559,7 @@ private fun StandardQuestionView(
                     Button(
                         onClick = onNext,
                         modifier = Modifier.fillMaxWidth().height(48.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = InkDark),
+                        colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = OnAccent),
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Text("Tiếp tục", fontWeight = FontWeight.Bold, fontSize = 15.sp)
@@ -809,7 +809,7 @@ private fun PracticeSummaryView(
             Button(
                 onClick = onRetryMistakes,
                 modifier = Modifier.fillMaxWidth().height(50.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = NihonRedLight, contentColor = TextPrimary),
+                colors = ButtonDefaults.buttonColors(containerColor = NihonRedLight, contentColor = OnAccentLight),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Icon(Icons.Default.Refresh, contentDescription = null)
@@ -821,7 +821,7 @@ private fun PracticeSummaryView(
         Button(
             onClick = onNewSession,
             modifier = Modifier.fillMaxWidth().height(50.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = InkDark),
+            colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = OnAccent),
             shape = RoundedCornerShape(12.dp)
         ) {
             Text("Luyện bộ câu hỏi mới", fontWeight = FontWeight.Bold, fontSize = 15.sp)

@@ -174,7 +174,6 @@ fun FlashCardContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
                 .navigationBarsPadding()
         ) {
             CenterAlignedTopAppBar(
@@ -397,7 +396,7 @@ fun FlashCardContent(
                         onClick = onNext,
                         enabled = currentIndex < totalCards - 1,
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = NihonRedLight, contentColor = TextPrimary)
+                        colors = ButtonDefaults.buttonColors(containerColor = NihonRedLight, contentColor = OnAccentLight)
                     ) {
                         Text("Tiếp ▶", fontWeight = FontWeight.Bold)
                     }

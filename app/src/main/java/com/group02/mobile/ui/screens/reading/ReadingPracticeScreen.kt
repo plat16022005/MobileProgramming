@@ -912,7 +912,7 @@ private fun RecordingControls(
                     Button(
                         onClick = onContinueVocab,
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = InkDark)
+                        colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = OnAccent)
                     ) {
                         Text("Tiếp tục", fontWeight = FontWeight.Bold)
                     }
@@ -935,7 +935,7 @@ private fun RecordingControls(
                         Button(
                             onClick = onNewPassage,
                             modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = InkDark)
+                            colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = OnAccent)
                         ) {
                             Text("Bài khác")
                         }

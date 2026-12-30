@@ -73,7 +73,7 @@ fun MyVocabularyScreen(
             FloatingActionButton(
                 onClick = { onNavigateToAddEdit(null) },
                 containerColor = SakuraPink,
-                contentColor = InkDark,
+                contentColor = OnAccent,
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Thêm từ mới")

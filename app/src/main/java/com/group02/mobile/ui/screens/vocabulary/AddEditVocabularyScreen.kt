@@ -165,7 +165,7 @@ fun AddEditVocabularyScreen(
                 enabled = isValid && uiState !is UiState.Loading,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = SakuraPink,
-                    contentColor = InkDark,
+                    contentColor = OnAccent,
                     disabledContainerColor = CardBorder,
                     disabledContentColor = TextSecondary
                 ),

@@ -54,6 +54,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import coil.size.Size
+import com.group02.mobile.ui.components.NihonStyleCard
+import com.group02.mobile.ui.components.NihonStyleOutlinedButton
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.SoundEffectManager
 import com.group02.mobile.utils.TtsManager
@@ -224,10 +226,8 @@ fun TranslationScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // ── 1. Language Swap Bar ───────────────────────────────────
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = InkDark,
-                border = BorderStroke(1.dp, CardBorder),
+            NihonStyleCard(
+                accentStripeColor = NihonRedLight,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -296,14 +296,11 @@ fun TranslationScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                OutlinedButton(
+                NihonStyleOutlinedButton(
                     onClick = { launchCameraCapture() },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(46.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.7f)),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = GoldAccent)
+                    modifier = Modifier.weight(1f),
+                    borderColor = GoldAccent.copy(alpha = 0.7f),
+                    contentColor = GoldAccent
                 ) {
                     Text(
                         text = "Chụp ảnh dịch",
@@ -312,16 +309,13 @@ fun TranslationScreen(
                         maxLines = 1
                     )
                 }
-                OutlinedButton(
+                NihonStyleOutlinedButton(
                     onClick = {
                         galleryLauncher.launch("image/*")
                     },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(46.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, SakuraPink.copy(alpha = 0.7f)),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = SakuraPink)
+                    modifier = Modifier.weight(1f),
+                    borderColor = SakuraPink.copy(alpha = 0.7f),
+                    contentColor = SakuraPink
                 ) {
                     Text(
                         text = "Chọn ảnh dịch",
@@ -334,10 +328,8 @@ fun TranslationScreen(
 
             // ── 3. Selected Image Preview ──────────────────────────────
             if (uiState.selectedImageUri != null) {
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = InkDark),
-                    border = BorderStroke(1.dp, CardBorder),
+                NihonStyleCard(
+                    accentStripeColor = GoldAccent,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
