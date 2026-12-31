@@ -55,6 +55,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.group02.mobile.data.model.Detection
+import com.group02.mobile.ui.components.*
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.TtsManager
 import com.group02.mobile.utils.YoloDetector
@@ -236,8 +237,11 @@ fun ObjectScanScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
+            NihonStyleTopBar(
+                title = "Quét vật thể",
+                jpCaption = "写",
+                onNavigateBack = onNavigateBack,
+                titleContent = {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -246,72 +250,36 @@ fun ObjectScanScreen(
                             text = "Quét vật thể",
                             fontFamily = NotoSansJP,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 19.sp
+                            color = TextPrimary,
+                            fontSize = 18.sp
                         )
                         if (displayCount > 0) {
-                            Surface(
-                                shape = RoundedCornerShape(20.dp),
-                                color = SuccessGreen.copy(alpha = 0.18f),
-                                border = BorderStroke(1.dp, SuccessGreen.copy(alpha = 0.7f))
-                            ) {
-                                Text(
-                                    text = "$displayCount vật thể",
-                                    color = SuccessGreen,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                                )
-                            }
+                            NihonStyleBadge(
+                                text = "$displayCount vật thể",
+                                accent = SuccessGreen
+                            )
                         }
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Quay lại"
-                        )
                     }
                 },
                 actions = {
-                    if (selectedImageUri == null) {
-                        TextButton(
-                            onClick = {
+                    NihonStyleFilterChip(
+                        selected = selectedImageUri != null,
+                        onClick = {
+                            if (selectedImageUri == null) {
                                 galleryLauncher.launch(
                                     PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                                 )
-                            }
-                        ) {
-                            Text(
-                                text = "Chọn ảnh",
-                                color = SakuraPink,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp
-                            )
-                        }
-                    } else {
-                        TextButton(
-                            onClick = {
+                            } else {
                                 selectedImageUri = null
                                 selectedBitmap = null
                                 staticDetections = emptyList()
                                 staticSelectedIndex = null
                             }
-                        ) {
-                            Text(
-                                text = "Đóng ảnh",
-                                color = SakuraPink,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp
-                            )
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = InkDark,
-                    titleContentColor = TextPrimary,
-                    navigationIconContentColor = TextPrimary
-                )
+                        },
+                        label = if (selectedImageUri == null) "Chọn ảnh" else "Đóng ảnh",
+                        accent = SakuraPink
+                    )
+                }
             )
         }
     ) { innerPadding ->

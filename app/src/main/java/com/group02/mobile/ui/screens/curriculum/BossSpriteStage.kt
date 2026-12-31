@@ -55,6 +55,7 @@ enum class BattlePhase {
     SKILL_INTRO,
     QUESTION_OPEN,
     ACTION_CINEMATIC,
+    COUNTER_ATTACK,
     RESULT_SHEET
 }
 

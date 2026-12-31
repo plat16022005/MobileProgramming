@@ -248,6 +248,31 @@ data class DailyKaiwaSpotlight(
     val topicVi: String
 )
 
+sealed class UnitCounterChallenge {
+    abstract val uniqueKey: String
+
+    data class DrawCharacter(
+        val targetChar: String,
+        val hanViet: String,
+        val meaningVi: String,
+        val radicals: List<String>,
+        val strokeCount: Int?,
+        val isKana: Boolean = false
+    ) : UnitCounterChallenge() {
+        override val uniqueKey: String get() = "draw:$targetChar"
+    }
+
+    data class SpeakKaiwa(
+        val jp: String,
+        val kana: String,
+        val romaji: String,
+        val vi: String,
+        val situationVi: String
+    ) : UnitCounterChallenge() {
+        override val uniqueKey: String get() = "speak:$jp"
+    }
+}
+
 data class LessonContent(
     val lesson: CurriculumLesson,
     val unit: CurriculumUnit?,

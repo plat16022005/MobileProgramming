@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.group02.mobile.data.model.content.PlacementResult
-import com.group02.mobile.ui.components.JlptBadge
+import com.group02.mobile.ui.components.*
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.SoundEffectManager
 import com.group02.mobile.utils.TtsManager
@@ -80,28 +80,10 @@ fun PlacementTestScreen(
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Kiểm tra trình độ",
-                        fontFamily = NotoSansJP,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
-                        fontSize = 19.sp
-                    )
-                },
-                navigationIcon = {
-                    if (isRetake) {
-                        IconButton(onClick = onNavigateBack) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Quay lại",
-                                tint = TextPrimary
-                            )
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = InkDark)
+            NihonStyleTopBar(
+                title = "Kiểm tra trình độ",
+                jpCaption = "試験",
+                onNavigateBack = if (isRetake) onNavigateBack else null
             )
         },
         containerColor = InkBlack

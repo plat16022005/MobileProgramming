@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.group02.mobile.data.model.alphabet.KanaType
 import com.group02.mobile.data.repository.KanaRepository
+import com.group02.mobile.ui.components.*
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.SoundEffectManager
 import com.group02.mobile.utils.TtsManager
@@ -176,39 +177,16 @@ fun FlashCardContent(
                 .fillMaxSize()
                 .navigationBarsPadding()
         ) {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = title,
-                        fontFamily = NotoSansJP,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
-                        fontSize = 19.sp
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Quay lại",
-                            tint = TextPrimary
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = InkDark
-                )
+            NihonStyleTopBar(
+                title = title,
+                jpCaption = "札",
+                onNavigateBack = onNavigateBack
             )
 
-            LinearProgressIndicator(
-                progress = { progress },
+            NihonStyleProgressBar(
+                progress = progress,
                 color = accent,
-                trackColor = InkDark,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(4.dp),
-                gapSize = 0.dp,
-                drawStopIndicator = {}
+                trackColor = InkDark
             )
 
             Column(

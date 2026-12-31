@@ -11,6 +11,8 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Sort
@@ -25,7 +27,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -38,11 +42,15 @@ import com.group02.mobile.data.model.alphabet.KanjiSrsState
 import com.group02.mobile.ui.components.*
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.viewmodel.KanjiViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.text.Normalizer
+
+private val ACCENT_MARKS_REGEX = Regex("\\p{Mn}+")
 
 private fun stripAccents(input: String): String {
     val normalized = Normalizer.normalize(input, Normalizer.Form.NFD)
-    return normalized.replace("\\p{Mn}+".toRegex(), "").replace("đ", "d").replace("Đ", "D")
+    return ACCENT_MARKS_REGEX.replace(normalized, "").replace("đ", "d").replace("Đ", "D")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -63,8 +71,21 @@ fun KanjiListScreen(
     val selectedLevel by viewModel.selectedLevel.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val error by viewModel.error.collectAsState()
+    val focusManager = LocalFocusManager.current
 
-    var searchQuery by remember { mutableStateOf("") }
+    var searchInput by remember { mutableStateOf("") }
+    var appliedQuery by remember { mutableStateOf("") }
+    val submitSearch: () -> Unit = {
+        val q = searchInput.trim()
+        appliedQuery = q
+        focusManager.clearFocus()
+        viewModel.searchAllKanji(q)
+    }
+    val clearSearch: () -> Unit = {
+        searchInput = ""
+        appliedQuery = ""
+        viewModel.searchAllKanji("")
+    }
     var activeLevel by remember(jlptLevel) {
         mutableStateOf(
             if (jlptLevel.isNullOrBlank()) "ALL" else jlptLevel.uppercase().let {
@@ -100,82 +121,69 @@ fun KanjiListScreen(
         }
     }
 
-    val filteredList = remember(kanjiDetails, searchResults, learnedMap, filterType, sortMode, searchQuery) {
-        val q = searchQuery.trim()
-        val qFold = stripAccents(q).lowercase()
+    val filteredList by produceState(
+        initialValue = kanjiDetails,
+        kanjiDetails, searchResults, learnedMap, filterType, sortMode, appliedQuery
+    ) {
+        value = withContext(Dispatchers.Default) {
+            val q = appliedQuery
+            val qFold = stripAccents(q).lowercase()
 
-        val baseList = if (q.isNotEmpty()) {
-            val localMatches = kanjiDetails.filter { detail ->
-                detail.kanji.contains(q, ignoreCase = true) ||
-                    stripAccents(detail.hanViet).lowercase().contains(qFold) ||
-                    detail.meanings.any { stripAccents(it).lowercase().contains(qFold) } ||
-                    detail.kunReadings.any { it.contains(q, ignoreCase = true) } ||
-                    detail.onReadings.any { it.contains(q, ignoreCase = true) }
+            val baseList = if (q.isNotEmpty()) {
+                val localMatches = kanjiDetails.filter { detail ->
+                    detail.kanji.contains(q, ignoreCase = true) ||
+                        stripAccents(detail.hanViet).lowercase().contains(qFold) ||
+                        detail.meanings.any { stripAccents(it).lowercase().contains(qFold) } ||
+                        detail.kunReadings.any { it.contains(q, ignoreCase = true) } ||
+                        detail.onReadings.any { it.contains(q, ignoreCase = true) }
+                }
+                val merged = LinkedHashMap<String, KanjiDetail>()
+                localMatches.forEach { merged[it.kanji] = it }
+                searchResults?.forEach { merged.putIfAbsent(it.kanji, it) }
+                merged.values.toList()
+            } else {
+                kanjiDetails
             }
-            val merged = LinkedHashMap<String, KanjiDetail>()
-            localMatches.forEach { merged[it.kanji] = it }
-            searchResults?.forEach { merged.putIfAbsent(it.kanji, it) }
-            merged.values.toList()
-        } else {
-            kanjiDetails
-        }
 
-        val filtered = baseList.filter { detail ->
-            val state = learnedMap[detail.kanji]
-            when (filterType) {
-                KanjiFilterType.ALL -> true
-                KanjiFilterType.NOT_LEARNED -> state == null
-                KanjiFilterType.DUE_REVIEW -> state != null && !state.isMastered && state.nextReviewTime <= now
-                KanjiFilterType.LEARNED -> state != null
-                KanjiFilterType.MASTERED -> state?.isMastered == true
+            val filtered = baseList.filter { detail ->
+                val state = learnedMap[detail.kanji]
+                when (filterType) {
+                    KanjiFilterType.ALL -> true
+                    KanjiFilterType.NOT_LEARNED -> state == null
+                    KanjiFilterType.DUE_REVIEW -> state != null && !state.isMastered && state.nextReviewTime <= now
+                    KanjiFilterType.LEARNED -> state != null
+                    KanjiFilterType.MASTERED -> state?.isMastered == true
+                }
             }
-        }
 
-        when (sortMode) {
-            KanjiSortMode.FREQUENCY -> filtered.sortedWith(
-                compareBy({ it.frequency ?: Int.MAX_VALUE }, { it.strokeCount ?: 99 }, { it.kanji })
-            )
-            KanjiSortMode.GRADE -> filtered.sortedWith(
-                compareBy({ it.grade ?: 99 }, { it.strokeCount ?: 99 }, { it.kanji })
-            )
-            KanjiSortMode.STROKE_COUNT -> filtered.sortedWith(
-                compareBy({ it.strokeCount ?: 99 }, { it.frequency ?: Int.MAX_VALUE }, { it.kanji })
-            )
-            KanjiSortMode.RADICAL -> filtered.sortedWith(
-                compareBy({ it.radicalChar.ifEmpty { "\uFFFF" } }, { it.strokeCount ?: 99 }, { it.kanji })
-            )
+            when (sortMode) {
+                KanjiSortMode.FREQUENCY -> filtered.sortedWith(
+                    compareBy({ it.frequency ?: Int.MAX_VALUE }, { it.strokeCount ?: 99 }, { it.kanji })
+                )
+                KanjiSortMode.GRADE -> filtered.sortedWith(
+                    compareBy({ it.grade ?: 99 }, { it.strokeCount ?: 99 }, { it.kanji })
+                )
+                KanjiSortMode.STROKE_COUNT -> filtered.sortedWith(
+                    compareBy({ it.strokeCount ?: 99 }, { it.frequency ?: Int.MAX_VALUE }, { it.kanji })
+                )
+                KanjiSortMode.RADICAL -> filtered.sortedWith(
+                    compareBy({ it.radicalChar.ifEmpty { "\uFFFF" } }, { it.strokeCount ?: 99 }, { it.kanji })
+                )
+            }
         }
     }
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = when (activeLevel) {
-                            "ALL" -> "Học Kanji (N5–N1)"
-                            "JOYO" -> "Kanji Thường dùng (Jōyō)"
-                            "JINMEIYO" -> "Kanji Tên riêng (Jinmeiyō)"
-                            else -> "Học Kanji $activeLevel"
-                        },
-                        fontFamily = NotoSansJP,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
-                        fontSize = 20.sp
-                    )
+            NihonStyleTopBar(
+                title = when (activeLevel) {
+                    "ALL" -> "Học Kanji (N5–N1)"
+                    "JOYO" -> "Kanji Thường dùng (Jōyō)"
+                    "JINMEIYO" -> "Kanji Tên riêng (Jinmeiyō)"
+                    else -> "Học Kanji $activeLevel"
                 },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Quay lại",
-                            tint = TextPrimary
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = InkDark
-                )
+                jpCaption = "漢",
+                onNavigateBack = onNavigateBack
             )
         },
         containerColor = InkBlack
@@ -195,44 +203,25 @@ fun KanjiListScreen(
             ) {
                 levels.forEach { lvl ->
                     val selected = activeLevel == lvl
-                    FilterChip(
+                    NihonStyleFilterChip(
                         selected = selected,
                         onClick = { activeLevel = lvl },
-                        label = {
-                            Text(
-                                text = when (lvl) {
-                                    "ALL" -> "Tất cả"
-                                    "JOYO" -> "Jōyō"
-                                    "JINMEIYO" -> "Jinmeiyō"
-                                    else -> lvl
-                                },
-                                fontFamily = NotoSansJP,
-                                fontWeight = FontWeight.Bold
-                            )
+                        label = when (lvl) {
+                            "ALL" -> "Tất cả"
+                            "JOYO" -> "Jōyō"
+                            "JINMEIYO" -> "Jinmeiyō"
+                            else -> lvl
                         },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = NihonRedLight,
-                            selectedLabelColor = TextPrimary,
-                            containerColor = InkDark,
-                            labelColor = TextSecondary
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = selected,
-                            borderColor = CardBorder,
-                            selectedBorderColor = NihonRedLight
-                        )
+                        accent = NihonRedLight
                     )
                 }
             }
 
-            Card(
+            NihonStyleCard(
+                accentStripeColor = SakuraPink,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = InkDark),
-                border = BorderStroke(1.dp, CardBorder)
+                    .padding(horizontal = 16.dp)
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Row(
@@ -258,12 +247,8 @@ fun KanjiListScreen(
 
                     Spacer(modifier = Modifier.height(8.dp))
                     val progress = if (kanjiDetails.isEmpty()) 0f else learnedCount.toFloat() / kanjiDetails.size
-                    LinearProgressIndicator(
-                        progress = { progress },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(3.dp)),
+                    NihonStyleProgressBar(
+                        progress = progress,
                         color = GoldAccent,
                         trackColor = InkLight
                     )
@@ -271,27 +256,22 @@ fun KanjiListScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = "Cần ôn: $dueCount",
                             color = if (dueCount > 0) NihonRedLight else TextSecondary,
                             fontSize = 12.sp,
                             fontFamily = NotoSansJP,
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.SemiBold
                         )
                         Text(
                             text = "Thuộc lòng: $masteredCount",
                             color = GoldAccent,
                             fontSize = 12.sp,
                             fontFamily = NotoSansJP,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Text(
-                            text = "Hán–Việt • Chiết tự • Ôn tập thông minh",
-                            color = TextHint,
-                            fontSize = 11.sp,
-                            fontFamily = NotoSansJP
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
 
@@ -300,7 +280,7 @@ fun KanjiListScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Button(
+                        NihonStyleButton(
                             onClick = {
                                 onNavigateToPractice(
                                     if (activeLevel == "ALL") null else activeLevel,
@@ -308,23 +288,20 @@ fun KanjiListScreen(
                                 )
                             },
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(10.dp),
-                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = NihonRedLight,
-                                contentColor = TextPrimary
-                            )
+                            containerColor = NihonRedLight,
+                            contentColor = OnAccentLight,
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 9.dp)
                         ) {
-                            Icon(Icons.Default.School, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.School, contentDescription = null, modifier = Modifier.size(15.dp))
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = if (dueCount > 0) "Ôn tập ($dueCount)" else "Ôn tập",
+                                text = if (dueCount > 0) "Ôn ($dueCount)" else "Ôn tập",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1
                             )
                         }
-                        Button(
+                        NihonStyleButton(
                             onClick = {
                                 onNavigateToPractice(
                                     if (activeLevel == "ALL") null else activeLevel,
@@ -332,30 +309,24 @@ fun KanjiListScreen(
                                 )
                             },
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(10.dp),
-                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = GoldAccent,
-                                contentColor = OnAccent
-                            )
+                            containerColor = GoldAccent,
+                            contentColor = OnAccent,
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 9.dp)
                         ) {
-                            Icon(Icons.Default.Quiz, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.Quiz, contentDescription = null, modifier = Modifier.size(15.dp))
                             Spacer(modifier = Modifier.width(4.dp))
                             Text("Luyện tập", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
-                        Button(
+                        NihonStyleButton(
                             onClick = {
                                 onNavigateToWriting(if (activeLevel == "ALL") null else activeLevel)
                             },
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(10.dp),
-                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = InkLight,
-                                contentColor = SakuraPink
-                            )
+                            containerColor = InkLight,
+                            contentColor = SakuraPink,
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 9.dp)
                         ) {
-                            Icon(Icons.Default.Brush, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.Brush, contentDescription = null, modifier = Modifier.size(15.dp))
                             Spacer(modifier = Modifier.width(4.dp))
                             Text("Luyện viết", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
@@ -363,75 +334,29 @@ fun KanjiListScreen(
                 }
             }
 
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = {
-                    searchQuery = it
-                    viewModel.searchAllKanji(it)
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                placeholder = {
-                    Text("Tìm trong toàn bộ 13.108 Kanji...", color = TextHint, fontSize = 14.sp)
-                },
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = TextPrimary,
-                    unfocusedTextColor = TextPrimary,
-                    focusedBorderColor = SakuraPink,
-                    unfocusedBorderColor = CardBorder,
-                    cursorColor = SakuraPink
-                ),
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = "Tìm kiếm",
-                        tint = TextSecondary
-                    )
-                },
-                trailingIcon = {
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = {
-                            searchQuery = ""
-                            viewModel.searchAllKanji("")
-                        }) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = "Xóa",
-                                tint = TextSecondary
-                            )
-                        }
-                    }
-                }
+            NihonStyleSearchField(
+                value = searchInput,
+                onValueChange = { if (it.isEmpty()) clearSearch() else searchInput = it },
+                onSearch = submitSearch,
+                placeholder = "Tìm trong 13.108 Kanji (nhấn Enter)...",
+                accent = SakuraPink,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
             )
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 KanjiFilterType.entries.forEach { ft ->
                     val selected = filterType == ft
-                    FilterChip(
+                    NihonStyleFilterChip(
                         selected = selected,
                         onClick = { viewModel.setFilterType(ft) },
-                        label = { Text(ft.label, fontSize = 12.sp, fontFamily = NotoSansJP) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = SakuraPink.copy(alpha = 0.22f),
-                            selectedLabelColor = SakuraPink,
-                            containerColor = InkDark,
-                            labelColor = TextSecondary
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = selected,
-                            borderColor = CardBorder,
-                            selectedBorderColor = SakuraPink
-                        )
+                        label = ft.label,
+                        accent = SakuraPink
                     )
                 }
             }
@@ -440,34 +365,31 @@ fun KanjiListScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Sort,
-                    contentDescription = "Sắp xếp",
-                    tint = GoldAccent,
-                    modifier = Modifier.size(18.dp)
-                )
+                Surface(
+                    shape = nihonStyleIconShape(),
+                    color = InkDarkSolid,
+                    border = BorderStroke(0.9.dp, CardBorder)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Sort,
+                        contentDescription = "Sắp xếp",
+                        tint = GoldAccent,
+                        modifier = Modifier
+                            .padding(6.dp)
+                            .size(16.dp)
+                    )
+                }
                 KanjiSortMode.entries.forEach { sm ->
                     val selected = sortMode == sm
-                    FilterChip(
+                    NihonStyleFilterChip(
                         selected = selected,
                         onClick = { viewModel.setSortMode(sm) },
-                        label = { Text(sm.label, fontSize = 12.sp, fontFamily = NotoSansJP, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = GoldAccent.copy(alpha = 0.2f),
-                            selectedLabelColor = GoldAccent,
-                            containerColor = InkDark,
-                            labelColor = TextSecondary
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = selected,
-                            borderColor = CardBorder,
-                            selectedBorderColor = GoldAccent
-                        )
+                        label = sm.label,
+                        accent = GoldAccent
                     )
                 }
             }

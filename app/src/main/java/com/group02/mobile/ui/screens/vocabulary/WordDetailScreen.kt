@@ -30,7 +30,7 @@ import com.group02.mobile.ui.components.FuriganaText
 import com.group02.mobile.ui.components.JlptBadge
 import com.group02.mobile.ui.components.NihonStyleCard
 import com.group02.mobile.ui.components.PitchAccentVisualizer
-import com.group02.mobile.ui.components.SentenceWithVocabCard
+import com.group02.mobile.ui.components.*
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.LearnedWordMapper
 import com.group02.mobile.utils.TtsManager
@@ -67,22 +67,10 @@ fun WordDetailScreen(
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Chi tiết từ vựng",
-                        fontFamily = NotoSansJP,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
-                        fontSize = 20.sp
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại", tint = TextPrimary)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = InkDark)
+            NihonStyleTopBar(
+                title = "Chi tiết từ vựng",
+                jpCaption = "語",
+                onNavigateBack = onNavigateBack
             )
         },
         containerColor = InkBlack
@@ -219,7 +207,7 @@ fun WordDetailScreen(
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = if (isLearned) SuccessGreen.copy(alpha = 0.2f) else GoldAccent,
-                                    contentColor = if (isLearned) SuccessGreen else InkDark
+                                    contentColor = if (isLearned) SuccessGreen else OnAccent
                                 ),
                                 border = if (isLearned) BorderStroke(1.dp, SuccessGreen) else null
                             ) {
@@ -242,10 +230,8 @@ fun WordDetailScreen(
                     val pitch = w.pitch
                     val pitchKana = w.kana
                     if (pitch != null && pitchKana.isNotEmpty()) {
-                        Card(
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = InkDark),
-                            border = BorderStroke(1.dp, CardBorder),
+                        NihonStyleCard(
+                            accentStripeColor = GoldAccent,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Box(modifier = Modifier.padding(16.dp)) {
@@ -255,10 +241,8 @@ fun WordDetailScreen(
                     }
 
                     // ── Multi-Sense Meanings ────────────────────────────────
-                    Card(
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = InkDark),
-                        border = BorderStroke(1.dp, CardBorder),
+                    NihonStyleCard(
+                        accentStripeColor = SakuraPink,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -286,7 +270,8 @@ fun WordDetailScreen(
                                                 ) {
                                                     Text(
                                                         text = PosLabels.labelVi(code),
-                                                        color = SakuraPinkLight,
+                                                        color = SakuraPink,
+                                                        fontWeight = FontWeight.SemiBold,
                                                         fontSize = 11.sp,
                                                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                                                     )
@@ -320,10 +305,8 @@ fun WordDetailScreen(
 
                     // ── Kanji Breakdown Chips ───────────────────────────────
                     if (w.kanjiChars.isNotEmpty()) {
-                        Card(
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = InkDark),
-                            border = BorderStroke(1.dp, CardBorder),
+                        NihonStyleCard(
+                            accentStripeColor = GoldAccent,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

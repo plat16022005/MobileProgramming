@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.group02.mobile.data.model.vocabulary.UserVocabulary
+import com.group02.mobile.ui.components.*
 import com.group02.mobile.viewmodel.UserVocabularyViewModel
 import com.group02.mobile.ui.theme.*
 
@@ -38,35 +39,32 @@ fun MyVocabularyScreen(
     Scaffold(
         containerColor = InkBlack,
         topBar = {
-            TopAppBar(
-                title = { 
-                    Text("Từ của tôi", fontFamily = NotoSansJP, fontWeight = FontWeight.Bold)
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Trở lại")
-                    }
-                },
+            NihonStyleTopBar(
+                title = "Từ của tôi",
+                jpCaption = "記",
+                onNavigateBack = onNavigateBack,
                 actions = {
-                    IconButton(onClick = {
-                        val csvText = viewModel.exportToCsvText()
-                        val sendIntent: android.content.Intent = android.content.Intent().apply {
-                            action = android.content.Intent.ACTION_SEND
-                            putExtra(android.content.Intent.EXTRA_TEXT, csvText)
-                            type = "text/csv"
-                        }
-                        val shareIntent = android.content.Intent.createChooser(sendIntent, "Lưu danh sách từ")
-                        context.startActivity(shareIntent)
-                    }) {
-                        Icon(Icons.Default.Share, contentDescription = "Xuất danh sách")
+                    NihonStyleIconButton(
+                        onClick = {
+                            val csvText = viewModel.exportToCsvText()
+                            val sendIntent: android.content.Intent = android.content.Intent().apply {
+                                action = android.content.Intent.ACTION_SEND
+                                putExtra(android.content.Intent.EXTRA_TEXT, csvText)
+                                type = "text/csv"
+                            }
+                            val shareIntent = android.content.Intent.createChooser(sendIntent, "Lưu danh sách từ")
+                            context.startActivity(shareIntent)
+                        },
+                        size = 36.dp
+                    ) {
+                        Icon(
+                            Icons.Default.Share,
+                            contentDescription = "Xuất danh sách",
+                            tint = SakuraPink,
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = InkDark,
-                    titleContentColor = TextPrimary,
-                    navigationIconContentColor = TextPrimary,
-                    actionIconContentColor = SakuraPink
-                )
+                }
             )
         },
         floatingActionButton = {
@@ -74,7 +72,7 @@ fun MyVocabularyScreen(
                 onClick = { onNavigateToAddEdit(null) },
                 containerColor = SakuraPink,
                 contentColor = OnAccent,
-                shape = RoundedCornerShape(16.dp)
+                shape = nihonStyleIconShape()
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Thêm từ mới")
             }
@@ -85,24 +83,13 @@ fun MyVocabularyScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            OutlinedTextField(
+            NihonStyleSearchField(
                 value = searchQuery,
                 onValueChange = { viewModel.onSearchQueryChange(it) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                placeholder = { Text("Tìm kiếm...", color = TextHint) },
-                singleLine = true,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = TextPrimary,
-                    unfocusedTextColor = TextPrimary,
-                    focusedBorderColor = SakuraPink,
-                    unfocusedBorderColor = CardBorder,
-                    cursorColor = SakuraPink,
-                    focusedContainerColor = InkDark,
-                    unfocusedContainerColor = InkDark
-                ),
-                shape = RoundedCornerShape(12.dp)
+                onSearch = { },
+                placeholder = "Tìm kiếm từ của tôi...",
+                accent = SakuraPink,
+                modifier = Modifier.padding(16.dp)
             )
 
             if (vocabularyList.isEmpty()) {

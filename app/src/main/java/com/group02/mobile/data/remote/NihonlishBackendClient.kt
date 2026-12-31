@@ -108,6 +108,22 @@ data class DailyPlansPair(
     val latestPlan: DailyPlanRecord?
 )
 
+data class OmikujiHistoryRemote(
+    val date: String,
+    val id: String
+)
+
+data class OmikujiRemoteState(
+    val todayDate: String = "",
+    val todayEntryId: String = "",
+    val todayIsTied: Boolean = false,
+    val todayLuckyKanji: String = "",
+    val todayLuckyColorVi: String = "",
+    val collectedIds: Set<String> = emptySet(),
+    val history: List<OmikujiHistoryRemote> = emptyList(),
+    val updatedAt: Long = 0L
+)
+
 object NihonlishBackendClient {
     const val BASE_URL = "https://nihonlish-backend.onrender.com/api"
     const val MASTERED_NEXT_REVIEW_TIME = 4102444800000L // 2100-01-01T00:00:00Z
@@ -152,6 +168,10 @@ object NihonlishBackendClient {
     private var cachedAchievements: AchievementsSyncResponse? = null
     private var achievementsAt: Long = 0L
 
+    private val omikujiMutex = Mutex()
+    private var cachedOmikujiState: OmikujiRemoteState? = null
+    private var omikujiAt: Long = 0L
+
     fun clearSessionCache() {
         cachedUid = null
         achievementsDirty = true
@@ -171,6 +191,8 @@ object NihonlishBackendClient {
         profileOverviewAt = 0L
         cachedAchievements = null
         achievementsAt = 0L
+        cachedOmikujiState = null
+        omikujiAt = 0L
     }
 
     private fun ensureCacheUser() {
@@ -1132,5 +1154,87 @@ object NihonlishBackendClient {
             )
         }
         return out
+    }
+
+    // ===============================================================
+    // Daily Omikuji State (single document per user)
+    // ===============================================================
+
+    private fun parseOmikujiStateJson(obj: JSONObject): OmikujiRemoteState {
+        val collectedSet = LinkedHashSet<String>()
+        val collectedArr = obj.optJSONArray("collectedIds")
+        if (collectedArr != null) {
+            for (i in 0 until collectedArr.length()) {
+                val id = collectedArr.optString(i).trim()
+                if (id.isNotEmpty()) collectedSet.add(id)
+            }
+        }
+
+        val historyList = ArrayList<OmikujiHistoryRemote>()
+        val historyArr = obj.optJSONArray("history")
+        if (historyArr != null) {
+            for (i in 0 until historyArr.length()) {
+                val item = historyArr.optJSONObject(i) ?: continue
+                val date = item.optString("date").trim()
+                val id = item.optString("id").trim()
+                if (date.isNotEmpty() && id.isNotEmpty()) {
+                    historyList.add(OmikujiHistoryRemote(date = date, id = id))
+                }
+            }
+        }
+
+        return OmikujiRemoteState(
+            todayDate = obj.optString("todayDate").trim(),
+            todayEntryId = obj.optString("todayEntryId").trim(),
+            todayIsTied = obj.optBoolean("todayIsTied", false),
+            todayLuckyKanji = obj.optString("todayLuckyKanji").trim(),
+            todayLuckyColorVi = obj.optString("todayLuckyColorVi").trim(),
+            collectedIds = collectedSet,
+            history = historyList,
+            updatedAt = obj.optLong("updatedAt", 0L)
+        )
+    }
+
+    suspend fun getOmikujiState(forceRefresh: Boolean = false): OmikujiRemoteState {
+        ensureCacheUser()
+        return omikujiMutex.withLock {
+            val now = System.currentTimeMillis()
+            val cached = cachedOmikujiState
+            if (!forceRefresh && cached != null && now - omikujiAt < LIST_CACHE_TTL_MS) {
+                return@withLock cached
+            }
+            val json = executeJson("GET", listOf("study", "omikuji"))
+            val parsed = parseOmikujiStateJson(json)
+            cachedOmikujiState = parsed
+            omikujiAt = System.currentTimeMillis()
+            parsed
+        }
+    }
+
+    suspend fun saveOmikujiState(state: OmikujiRemoteState): OmikujiRemoteState {
+        ensureCacheUser()
+        val payload = JSONObject().apply {
+            put("todayDate", state.todayDate)
+            put("todayEntryId", state.todayEntryId)
+            put("todayIsTied", state.todayIsTied)
+            put("todayLuckyKanji", state.todayLuckyKanji)
+            put("todayLuckyColorVi", state.todayLuckyColorVi)
+            put("collectedIds", JSONArray().apply { state.collectedIds.forEach { put(it) } })
+            put("history", JSONArray().apply {
+                state.history.take(60).forEach { entry ->
+                    put(JSONObject().apply {
+                        put("date", entry.date)
+                        put("id", entry.id)
+                    })
+                }
+            })
+        }
+        val json = executeJson("PUT", listOf("study", "omikuji"), body = payload)
+        val merged = parseOmikujiStateJson(json)
+        omikujiMutex.withLock {
+            cachedOmikujiState = merged
+            omikujiAt = System.currentTimeMillis()
+        }
+        return merged
     }
 }

@@ -455,15 +455,10 @@ fun WallpaperPickerSection(
                         fontSize = 11.sp
                     )
                 }
-                Switch(
+                NihonStyleSwitch(
                     checked = glassCards,
                     onCheckedChange = { NihonlishThemeState.setGlassCards(context, it) },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = OnAccentLight,
-                        checkedTrackColor = GoldAccent,
-                        uncheckedThumbColor = TextSecondary,
-                        uncheckedTrackColor = InkLight
-                    )
+                    checkedColor = GoldAccent
                 )
             }
         }

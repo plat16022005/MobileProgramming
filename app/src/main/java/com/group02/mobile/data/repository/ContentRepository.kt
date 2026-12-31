@@ -1142,6 +1142,126 @@ class ContentRepository(private val context: Context) {
         ExerciseSampler.sampleDiverse(bank, targetCount = count, balanceBySection = true)
     }
 
+    suspend fun getUnitCounterChallenges(unitId: String): List<UnitCounterChallenge> = withContext(Dispatchers.IO) {
+        val lessonIds = db().rawQuery(
+            "SELECT id FROM lessons WHERE unit_id = ? ORDER BY lesson_order",
+            arrayOf(unitId)
+        ).use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) {
+                    cursor.getString(0)?.takeIf { it.isNotBlank() }?.let { add(it) }
+                }
+            }
+        }
+        if (lessonIds.isEmpty()) return@withContext emptyList()
+
+        val lessonPlaceholders = lessonIds.joinToString(",") { "?" }
+        val kanjiChars = LinkedHashSet<String>()
+        val kanaChars = LinkedHashSet<String>()
+        db().rawQuery(
+            "SELECT item_type, item_id FROM lesson_items WHERE lesson_id IN ($lessonPlaceholders) AND item_type IN ('kanji', 'kana') ORDER BY item_order",
+            lessonIds.toTypedArray()
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                val type = cursor.getString(0) ?: continue
+                val id = cursor.getString(1)?.trim().orEmpty()
+                if (id.isEmpty()) continue
+                when (type) {
+                    "kanji" -> kanjiChars.add(id)
+                    "kana" -> kanaChars.add(id)
+                }
+            }
+        }
+
+        val kanjiChallenges = if (kanjiChars.isEmpty()) emptyList() else {
+            val ph = kanjiChars.joinToString(",") { "?" }
+            val allKanji = db().rawQuery(
+                """
+                SELECT character, unicode, jlpt, grade, stroke_count, frequency, radical, radicals_json, meanings_vi, meanings_en, onyomi, kunyomi, nanori, han_viet, mnemonic, confusables_json, kanji_set
+                FROM kanji WHERE character IN ($ph)
+                """.trimIndent(),
+                kanjiChars.toTypedArray()
+            ).use { cursor ->
+                buildList {
+                    while (cursor.moveToNext()) {
+                        add(parseKanjiRow(cursor))
+                    }
+                }
+            }
+            val preferred = allKanji.filter { (it.strokeCount ?: 2) >= 2 }
+            val source = if (preferred.isNotEmpty()) preferred else allKanji
+            source.map { k ->
+                UnitCounterChallenge.DrawCharacter(
+                    targetChar = k.kanji,
+                    hanViet = k.hanViet.ifBlank { k.kanji },
+                    meaningVi = k.meanings.take(2).joinToString(" · ").ifBlank { "Chữ Kanji trong Chương" },
+                    radicals = k.radicals,
+                    strokeCount = k.strokeCount,
+                    isKana = false
+                )
+            }
+        }
+
+        val seenJp = HashSet<String>()
+        val kaiwaChallenges = buildList {
+            for (lid in lessonIds) {
+                val dialogues = getLessonKaiwaSync(lid)
+                for (dialogue in dialogues) {
+                    val situation = dialogue.titleVi.ifBlank { dialogue.situationVi }
+                    for (line in dialogue.lines) {
+                        val jp = line.jp.trim()
+                        if (jp.length in 2..34 && seenJp.add(jp)) {
+                            add(
+                                UnitCounterChallenge.SpeakKaiwa(
+                                    jp = jp,
+                                    kana = line.kana.trim(),
+                                    romaji = line.romaji.trim(),
+                                    vi = line.vi.trim(),
+                                    situationVi = situation
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        val kanaChallenges = if (kanjiChallenges.isNotEmpty() || kanaChars.isEmpty()) {
+            emptyList()
+        } else {
+            val ph = kanaChars.joinToString(",") { "?" }
+            val allKana = db().rawQuery(
+                "SELECT character, romaji, stroke_count FROM kana WHERE character IN ($ph)",
+                kanaChars.toTypedArray()
+            ).use { cursor ->
+                buildList {
+                    while (cursor.moveToNext()) {
+                        val ch = cursor.getString(0)?.trim().orEmpty()
+                        val romaji = cursor.getString(1)?.trim().orEmpty()
+                        val strokes = if (cursor.isNull(2)) null else cursor.getInt(2)
+                        if (ch.isNotEmpty() && romaji.isNotEmpty()) {
+                            add(Triple(ch, romaji, strokes))
+                        }
+                    }
+                }
+            }
+            val preferred = allKana.filter { (it.third ?: 2) >= 2 }
+            val source = if (preferred.isNotEmpty()) preferred else allKana
+            source.map { (ch, romaji, strokes) ->
+                UnitCounterChallenge.DrawCharacter(
+                    targetChar = ch,
+                    hanViet = romaji.uppercase(),
+                    meaningVi = "Chữ Kana đọc là \"$romaji\"",
+                    radicals = emptyList(),
+                    strokeCount = strokes,
+                    isKana = true
+                )
+            }
+        }
+
+        kanjiChallenges + kaiwaChallenges + kanaChallenges
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // REFERENCE TOOLS: Radicals (253), Counter Words (125), Expressions (13,220)
     // ─────────────────────────────────────────────────────────────────────────

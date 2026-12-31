@@ -31,7 +31,7 @@ import com.group02.mobile.data.model.content.KanjiStrokeData
 import com.group02.mobile.ui.components.JlptBadge
 import com.group02.mobile.ui.components.NihonStyleCard
 import com.group02.mobile.ui.components.SentenceWithVocabCard
-import com.group02.mobile.ui.components.StrokeOrderPlayer
+import com.group02.mobile.ui.components.*
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.TtsManager
 import com.group02.mobile.viewmodel.KanjiViewModel
@@ -66,28 +66,10 @@ fun KanjiDetailScreen(
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Chi tiết Kanji",
-                        fontFamily = NotoSansJP,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
-                        fontSize = 20.sp
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Quay lại",
-                            tint = TextPrimary
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = InkDark
-                )
+            NihonStyleTopBar(
+                title = "Chi tiết Kanji",
+                jpCaption = "漢",
+                onNavigateBack = onNavigateBack
             )
         },
         containerColor = InkBlack

@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
+import com.group02.mobile.ui.components.*
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
@@ -76,10 +77,16 @@ fun ReadingPracticeScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
+            NihonStyleTopBar(
+                title = "Luyện đọc",
+                jpCaption = "読",
+                onNavigateBack = {
+                    if (uiState.phase == ReadingPracticePhase.MODE_SELECT) onNavigateBack()
+                    else viewModel.backToModeSelect()
+                },
+                titleContent = {
                     Column {
-                        Text("Luyện đọc", fontWeight = FontWeight.Bold, color = TextPrimary)
+                        Text("Luyện đọc", fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 18.sp, fontFamily = NotoSansJP)
                         val subtitle = when (uiState.phase) {
                             ReadingPracticePhase.MODE_SELECT -> "Chọn chế độ"
                             ReadingPracticePhase.VOCAB_SETUP -> "Từ vựng đã học"
@@ -89,19 +96,7 @@ fun ReadingPracticeScreen(
                                 else -> "Cấp ${uiState.level}"
                             }
                         }
-                        Text(subtitle, color = SakuraPink, fontSize = 12.sp)
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = {
-                        if (uiState.phase == ReadingPracticePhase.MODE_SELECT) onNavigateBack()
-                        else viewModel.backToModeSelect()
-                    }) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Quay lại",
-                            tint = NihonRedLight
-                        )
+                        Text(subtitle, color = SakuraPink, fontSize = 11.sp)
                     }
                 },
                 actions = {
@@ -112,12 +107,11 @@ fun ReadingPracticeScreen(
                             ReadingPracticePhase.LOADING
                         )
                     ) {
-                        IconButton(onClick = { viewModel.loadPassage() }) {
-                            Icon(Icons.Default.Refresh, contentDescription = "Bài khác", tint = GoldAccent)
+                        NihonStyleIconButton(onClick = { viewModel.loadPassage() }, size = 36.dp) {
+                            Icon(Icons.Default.Refresh, contentDescription = "Bài khác", tint = GoldAccent, modifier = Modifier.size(19.dp))
                         }
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = InkDark)
+                }
             )
         }
     ) { padding ->

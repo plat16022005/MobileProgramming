@@ -37,6 +37,35 @@ object DigitalInkManager {
             }
     }
 
+    fun isReady(): Boolean = recognizer != null
+
+    fun recognizeTopCandidates(
+        ink: Ink,
+        maxCandidates: Int = 5,
+        onResult: (List<String>) -> Unit
+    ) {
+        val currentRecognizer = recognizer
+        if (currentRecognizer == null) {
+            Log.e(TAG, "Recognizer not initialized")
+            onResult(emptyList())
+            return
+        }
+
+        currentRecognizer.recognize(ink)
+            .addOnSuccessListener { result ->
+                onResult(
+                    result.candidates
+                        .take(maxCandidates)
+                        .map { it.text }
+                        .filter { it.isNotBlank() }
+                )
+            }
+            .addOnFailureListener { e ->
+                Log.e(TAG, "Error recognizing ink", e)
+                onResult(emptyList())
+            }
+    }
+
     fun recognize(ink: Ink, onResult: (String, Float) -> Unit) {
         val currentRecognizer = recognizer
         if (currentRecognizer == null) {

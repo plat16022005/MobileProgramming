@@ -128,7 +128,8 @@ fun CurriculumExerciseDialog(
     AlertDialog(
         onDismissRequest = { requestDismiss() },
         properties = DialogProperties(dismissOnClickOutside = false, dismissOnBackPress = true),
-        containerColor = InkDark,
+        shape = nihonStyleShape(true),
+        containerColor = InkDarkSolid,
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(
@@ -147,18 +148,10 @@ fun CurriculumExerciseDialog(
                     )
                     if (!isFinished) {
                         val q = activeList[idx]
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = GoldAccent.copy(alpha = 0.16f)
-                        ) {
-                            Text(
-                                text = ExerciseSampler.questionTypeLabel(q.questionType, q.section),
-                                color = GoldAccent,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                            )
-                        }
+                        NihonStyleBadge(
+                            text = ExerciseSampler.questionTypeLabel(q.questionType, q.section),
+                            accent = GoldAccent
+                        )
                     }
                 }
                 Text(
@@ -175,12 +168,8 @@ fun CurriculumExerciseDialog(
                     fontSize = 18.sp
                 )
                 if (!isFinished && activeList.isNotEmpty()) {
-                    LinearProgressIndicator(
-                        progress = { ((idx + if (selected != null) 1 else 0).toFloat() / activeList.size.toFloat()).coerceIn(0f, 1f) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(5.dp)
-                            .clip(RoundedCornerShape(3.dp)),
+                    NihonStyleProgressBar(
+                        progress = ((idx + if (selected != null) 1 else 0).toFloat() / activeList.size.toFloat()).coerceIn(0f, 1f),
                         color = GoldAccent,
                         trackColor = InkMedium
                     )
@@ -191,22 +180,20 @@ fun CurriculumExerciseDialog(
             if (isFinished) {
                 val total = activeList.size
                 val pct = if (total == 0) 0 else (score * 100) / total
+                val grade = resolveNihonResultGrade(pct)
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = "$score / $total",
-                        fontSize = 36.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = GoldAccent
+                    NihonStyleBadge(
+                        text = if (isRetryMode) "復習 · ÔN CÂU SAI" else "完了 · ${grade.labelVi.uppercase()}",
+                        accent = grade.accent
                     )
-                    Text(
-                        text = "$pct%",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (pct >= 70) SuccessGreen else SakuraPink
+                    NihonAccuracyRing(
+                        pct = pct,
+                        subtitle = "$score / $total câu",
+                        ringSize = 104.dp
                     )
                     Text(
                         text = when {
@@ -214,13 +201,58 @@ fun CurriculumExerciseDialog(
                             pct >= 70 -> "Làm tốt lắm! Tiếp tục phát huy nhé."
                             else -> "Ôn lại phần này thêm chút nữa nhé!"
                         },
-                        color = TextPrimary,
+                        color = TextSecondary,
                         textAlign = TextAlign.Center,
-                        fontSize = 14.sp
+                        fontSize = 13.5.sp
                     )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Surface(
+                            modifier = Modifier.weight(1f),
+                            shape = nihonStyleShape(false),
+                            color = InkMedium,
+                            border = BorderStroke(1.dp, CardBorder.copy(alpha = 0.7f))
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text("Câu đúng", color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                                Text("$score/$total", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                            }
+                        }
+                        Surface(
+                            modifier = Modifier.weight(1f),
+                            shape = nihonStyleShape(false),
+                            color = InkMedium,
+                            border = BorderStroke(
+                                1.dp,
+                                if (pct >= 60) SuccessGreen.copy(alpha = 0.45f) else WarningOrange.copy(alpha = 0.45f)
+                            )
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text("Kết quả", color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    text = if (pct >= 60) "Đạt ≥60%" else "Chưa đạt",
+                                    color = if (pct >= 60) SuccessGreen else WarningOrange,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                        }
+                    }
                     if (mistakes.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Button(
+                        Spacer(modifier = Modifier.height(2.dp))
+                        NihonStyleButton(
                             onClick = {
                                 val missed = mistakes.toList()
                                 sessionKey?.takeIf { it.isNotBlank() }?.let { ExerciseDraftStore.clear(context, it) }
@@ -233,12 +265,9 @@ fun CurriculumExerciseDialog(
                                 mistakes.clear()
                                 reportedRun = false
                             },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(10.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = SakuraPink,
-                                contentColor = OnAccent
-                            )
+                            containerColor = NihonRedLight,
+                            contentColor = OnAccentLight,
+                            modifier = Modifier.fillMaxWidth()
                         ) {
                             Icon(Icons.Default.Replay, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
@@ -248,7 +277,7 @@ fun CurriculumExerciseDialog(
                             )
                         }
                     }
-                    OutlinedButton(
+                    NihonStyleOutlinedButton(
                         onClick = {
                             sessionKey?.takeIf { it.isNotBlank() }?.let { ExerciseDraftStore.clear(context, it) }
                             isRetryMode = false
@@ -262,13 +291,13 @@ fun CurriculumExerciseDialog(
                             mistakes.clear()
                             reportedRun = false
                         },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.7f))
+                        borderColor = GoldAccent.copy(alpha = 0.75f),
+                        contentColor = GoldAccent,
+                        containerColor = InkMedium,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
                             text = if (onRetryNewSet != null) "Làm đề mới" else "Làm lại",
-                            color = GoldAccent,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -482,12 +511,14 @@ fun CurriculumExerciseDialog(
         },
         confirmButton = {
             if (!isFinished && selected != null) {
-                Button(
+                NihonStyleButton(
                     onClick = {
                         idx++
                         selected = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = OnAccent)
+                    containerColor = GoldAccent,
+                    contentColor = OnAccent,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 9.dp)
                 ) {
                     Text(
                         text = if (idx == activeList.lastIndex) "Xem điểm" else "Câu tiếp",
@@ -495,22 +526,40 @@ fun CurriculumExerciseDialog(
                     )
                 }
             } else if (!isFinished) {
-                TextButton(onClick = { requestDismiss() }) {
+                NihonStyleOutlinedButton(
+                    onClick = { requestDismiss() },
+                    borderColor = SakuraPink.copy(alpha = 0.65f),
+                    contentColor = SakuraPink,
+                    containerColor = InkMedium,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                ) {
                     Text(
                         text = if (idx > 0) "Tạm dừng" else "Đóng",
-                        color = SakuraPink
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             } else {
-                TextButton(onClick = onDismiss) {
-                    Text("Đóng", color = SakuraPink)
+                NihonStyleOutlinedButton(
+                    onClick = onDismiss,
+                    borderColor = SakuraPink.copy(alpha = 0.65f),
+                    contentColor = SakuraPink,
+                    containerColor = InkMedium,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                ) {
+                    Text("Đóng", fontWeight = FontWeight.SemiBold)
                 }
             }
         },
         dismissButton = if (!isFinished && selected != null) {
             {
-                TextButton(onClick = { requestDismiss() }) {
-                    Text("Tạm dừng", color = SakuraPink)
+                NihonStyleOutlinedButton(
+                    onClick = { requestDismiss() },
+                    borderColor = CardBorder,
+                    contentColor = SakuraPink,
+                    containerColor = InkMedium,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Text("Tạm dừng", fontWeight = FontWeight.Medium)
                 }
             }
         } else {
@@ -524,7 +573,8 @@ fun CurriculumExerciseDialog(
         AlertDialog(
             onDismissRequest = { showExitConfirm = false },
             properties = DialogProperties(dismissOnClickOutside = false, dismissOnBackPress = true),
-            containerColor = InkDark,
+            shape = nihonStyleShape(true),
+            containerColor = InkDarkSolid,
             title = {
                 Text(
                     text = "Tạm dừng bài tập?",
@@ -546,24 +596,30 @@ fun CurriculumExerciseDialog(
                 )
             },
             confirmButton = {
-                Button(
+                NihonStyleButton(
                     onClick = { showExitConfirm = false },
-                    colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = OnAccent)
+                    containerColor = GoldAccent,
+                    contentColor = OnAccent,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 9.dp)
                 ) {
                     Text("Tiếp tục làm", fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
-                TextButton(
+                NihonStyleOutlinedButton(
                     onClick = {
                         saveProgressNow()
                         showExitConfirm = false
                         onDismiss()
-                    }
+                    },
+                    borderColor = CardBorder,
+                    contentColor = SakuraPink,
+                    containerColor = InkMedium,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     Text(
                         text = if (hasDraftKey) "Lưu & thoát" else "Thoát",
-                        color = SakuraPink
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }

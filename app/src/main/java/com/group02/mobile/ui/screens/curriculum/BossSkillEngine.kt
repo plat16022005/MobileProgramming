@@ -22,7 +22,15 @@ enum class BattleVfxType {
     DARUMA_SHIELD_SHATTER,
     DARUMA_SHOCKWAVE_HIT,
     KAPPA_TIDE_HEAL_PLAYER,
-    KAPPA_WHIRLPOOL_HIT
+    KAPPA_WHIRLPOOL_HIT,
+    COUNTER_PERFECT_STRIKE,
+    COUNTER_GUARD_HALF
+}
+
+enum class CounterOutcome {
+    PERFECT_COUNTER,
+    HINT_GUARD,
+    FAILED
 }
 
 data class BossSkillState(
@@ -47,7 +55,11 @@ data class BossSkillState(
     val lastShieldAbsorbed: Int = 0,
     val lastBossBonusDamage: Int = 0,
     val lastPlayerHealedHp: Int = 0,
-    val lastBossHealedPct: Int = 0
+    val lastBossHealedPct: Int = 0,
+    val pendingSpecialBonusDamage: Int = 0,
+    val pendingSpecialBossHeal: Float = 0f,
+    val pendingSpecialVfx: BattleVfxType = BattleVfxType.NONE,
+    val pendingSpecialNote: String = ""
 )
 
 object BossSkillEngine {
@@ -96,9 +108,9 @@ object BossSkillEngine {
     fun shibaMultiplier(combo: Int): Float = when {
         combo <= 1 -> 0.75f
         combo == 2 -> 0.95f
-        combo == 3 -> 1.08f
-        combo == 4 -> 1.25f
-        else -> 1.45f
+        combo == 3 -> 1.15f
+        combo == 4 -> 1.35f
+        else -> 1.60f
     }
 
     fun resolveTurn(
@@ -109,7 +121,8 @@ object BossSkillEngine {
         ok: Boolean,
         prevCombo: Int,
         newCombo: Int,
-        answeredInWind: Boolean
+        answeredInWind: Boolean,
+        deferSpecialAttack: Boolean = false
     ): BossSkillState {
         val baseDmg = 100f / totalQuestions.coerceAtLeast(1).toFloat()
         val missBase = baseMissDamage(totalQuestions)
@@ -181,18 +194,23 @@ object BossSkillEngine {
         var vfx = BattleVfxType.NONE
         var note = ""
 
+        var pendingBonus = 0
+        var pendingHeal = 0f
+        var pendingVfx = BattleVfxType.NONE
+        var pendingNote = ""
+
         if (ok) {
             when (boss.skillId) {
                 BossSkillId.KITSUNE_FOXFIRE -> {
                     if (newCombo >= 2 && foxFire > 0) {
                         foxFire--
-                        damage = baseDmg
-                        vfx = BattleVfxType.FOXFIRE_EXTINGUISH
-                        note = "Chuỗi đúng dập tắt 1 tầng Hồ Hỏa (còn $foxFire/3)!"
-                    } else if (foxFire == 0) {
                         damage = baseDmg * 1.10f
+                        vfx = BattleVfxType.FOXFIRE_EXTINGUISH
+                        note = "Chuỗi đúng dập tắt 1 tầng Hồ Hỏa (110% ST · còn $foxFire/3)!"
+                    } else if (foxFire == 0) {
+                        damage = baseDmg * 1.20f
                         wasCrit = true
-                        note = "Không có Hồ Hỏa · Đòn chuẩn xác (110% ST)!"
+                        note = "Không có Hồ Hỏa · Đòn chuẩn xác (120% ST)!"
                     } else {
                         damage = baseDmg
                         note = "Đang có $foxFire/3 tầng Hồ Hỏa · Đúng 2 câu liền để dập lửa."
@@ -202,10 +220,10 @@ object BossSkillEngine {
                 BossSkillId.TANUKI_LEAF_GUARD -> {
                     if (isTanukiLeafTurn(questionIndex)) {
                         if (newCombo >= 2) {
-                            damage = baseDmg * 1.35f
+                            damage = baseDmg * 1.50f
                             wasCrit = true
                             vfx = BattleVfxType.LEAF_PIERCE
-                            note = "Chuỗi ≥2 xuyên thủng Lá Phép (135% ST)!"
+                            note = "Chuỗi ≥2 xuyên thủng Lá Phép (150% ST)!"
                         } else {
                             damage = baseDmg * 0.65f
                             vfx = BattleVfxType.LEAF_GUARD_BLOCK
@@ -238,7 +256,7 @@ object BossSkillEngine {
                     coins++
                     if (coins >= 4) {
                         coins = 0
-                        damage += 4.5f
+                        damage += 6.5f
                         wasCrit = true
                         vfx = BattleVfxType.MANEKI_GOLD_RAIN
                         if (manekiHeals < 2) {
@@ -261,10 +279,10 @@ object BossSkillEngine {
 
                 BossSkillId.TENGU_WIND_PRESSURE -> {
                     if (answeredInWind) {
-                        damage = baseDmg * 1.12f
+                        damage = baseDmg * 1.22f
                         wasCrit = true
                         vfx = BattleVfxType.TENGU_WIND_SLASH
-                        note = "Thuận Phong · Chém gió gây 112% ST!"
+                        note = "Thuận Phong · Chém gió gây 122% ST!"
                     } else {
                         damage = baseDmg * 0.94f
                         note = "Ngược Gió · Gây 94% ST."
@@ -291,16 +309,16 @@ object BossSkillEngine {
                             damage = 3.5f
                             if (darumaShield == 0) {
                                 darumaPhase = 3
-                                damage += 4.5f
+                                damage += 6.5f
                                 wasCrit = true
                                 vfx = BattleVfxType.DARUMA_SHIELD_SHATTER
                                 val before = playerHp
                                 playerHp = (playerHp + DARUMA_HEAL_HP).coerceAtMost(state.playerMaxHp)
                                 playerHealed = playerHp - before
                                 note = if (playerHealed > 0) {
-                                    "Vỡ Khiên · Phá Thế (128% ST) và hồi +$playerHealed HP!"
+                                    "Vỡ Khiên · Phá Thế (140% ST) và hồi +$playerHealed HP!"
                                 } else {
-                                    "Vỡ Khiên · Daruma vào Phá Thế (128% ST)!"
+                                    "Vỡ Khiên · Daruma vào Phá Thế (140% ST)!"
                                 }
                             } else {
                                 vfx = BattleVfxType.DARUMA_SHIELD_CRACK
@@ -309,9 +327,9 @@ object BossSkillEngine {
                         }
 
                         else -> {
-                            damage = baseDmg * 1.28f
+                            damage = baseDmg * 1.40f
                             wasCrit = true
-                            note = "Daruma đang Phá Thế · Gây 128% ST!"
+                            note = "Daruma đang Phá Thế · Gây 140% ST!"
                         }
                     }
                 }
@@ -322,7 +340,7 @@ object BossSkillEngine {
                         kappaEbbStreak = 0
                         note = "Nước Lên cản đòn (85% ST)."
                     } else {
-                        damage = baseDmg * 1.32f
+                        damage = baseDmg * 1.45f
                         wasCrit = true
                         kappaEbbStreak++
                         if (kappaEbbStreak >= 2) {
@@ -334,15 +352,15 @@ object BossSkillEngine {
                                 kappaHeals++
                                 vfx = BattleVfxType.KAPPA_TIDE_HEAL_PLAYER
                                 note = if (playerHealed > 0) {
-                                    "Nước Rút chuẩn nhịp · 132% ST và hồi +$playerHealed HP!"
+                                    "Nước Rút chuẩn nhịp · 145% ST và hồi +$playerHealed HP!"
                                 } else {
-                                    "Nước Rút chuẩn nhịp · Gây 132% ST!"
+                                    "Nước Rút chuẩn nhịp · Gây 145% ST!"
                                 }
                             } else {
-                                note = "Nước Rút chuẩn nhịp · Gây 132% ST!"
+                                note = "Nước Rút chuẩn nhịp · Gây 145% ST!"
                             }
                         } else {
-                            note = "Nước Rút lộ sơ hở · Gây 132% ST!"
+                            note = "Nước Rút lộ sơ hở · Gây 145% ST!"
                         }
                     }
                 }
@@ -356,12 +374,16 @@ object BossSkillEngine {
                     foxFire++
                     if (foxFire >= 3) {
                         foxFire = 0
-                        val before = hp
-                        hp = (hp + 4.0f).coerceAtMost(state.maxHp)
-                        bossHealed = hp - before
-                        bossBonusDmg = 8
+                        if (deferSpecialAttack) {
+                            pendingHeal = 4.0f
+                        } else {
+                            val before = hp
+                            hp = (hp + 4.0f).coerceAtMost(state.maxHp)
+                            bossHealed = hp - before
+                        }
+                        bossBonusDmg = 12
                         vfx = BattleVfxType.FOXFIRE_BURST
-                        note = "Đại Hồ Hỏa bùng nổ · Đốt thêm -8 HP và Boss hồi máu!"
+                        note = "Đại Hồ Hỏa bùng nổ · Đốt thêm -12 HP và Boss hồi máu!"
                     } else {
                         note = "Kitsune tích +1 tầng Hồ Hỏa ($foxFire/3)."
                     }
@@ -369,25 +391,25 @@ object BossSkillEngine {
 
                 BossSkillId.TANUKI_LEAF_GUARD -> {
                     if (isTanukiLeafTurn(questionIndex)) {
-                        bossBonusDmg = 4
+                        bossBonusDmg = 7
                         vfx = BattleVfxType.LEAF_TRAP_HIT
-                        note = "Bẫy Lá Phép phát nổ · Gây thêm -4 HP!"
+                        note = "Bẫy Lá Phép phát nổ · Gây thêm -7 HP!"
                     }
                 }
 
                 BossSkillId.SHIBA_COMBO_BLADE -> {
                     if (prevCombo >= 3) {
-                        bossBonusDmg = 7
+                        bossBonusDmg = 10
                         vfx = BattleVfxType.SHIBA_COUNTER_SLASH
-                        note = "Nhất Kiếm Phản Kích khi đứt chuỗi · Gây thêm -7 HP!"
+                        note = "Nhất Kiếm Phản Kích khi đứt chuỗi · Gây thêm -10 HP!"
                     }
                 }
 
                 BossSkillId.MANEKI_LUCKY_POT -> {
                     if (coins >= 2) {
-                        bossBonusDmg = 7
+                        bossBonusDmg = 10
                         vfx = BattleVfxType.MANEKI_COIN_BACKFIRE
-                        note = "Hũ Vàng phản phệ · Gây thêm -7 HP!"
+                        note = "Hũ Vàng phản phệ · Gây thêm -10 HP!"
                     }
                     coins = (coins - 1).coerceAtLeast(0)
                     if (note.isEmpty()) {
@@ -397,48 +419,68 @@ object BossSkillEngine {
 
                 BossSkillId.TENGU_WIND_PRESSURE -> {
                     if (!answeredInWind) {
-                        bossBonusDmg = 4
+                        bossBonusDmg = 7
                         vfx = BattleVfxType.TENGU_GALE_HIT
-                        note = "Phong Nhận cắt gió · Gây thêm -4 HP!"
+                        note = "Phong Nhận cắt gió · Gây thêm -7 HP!"
                     }
                 }
 
                 BossSkillId.DARUMA_UNYIELDING -> {
                     if (darumaPhase == 2) {
-                        bossBonusDmg = 8
+                        bossBonusDmg = 11
                         vfx = BattleVfxType.DARUMA_SHOCKWAVE_HIT
-                        note = "Khiên Bất Khuất phản chấn · Gây thêm -8 HP!"
+                        note = "Khiên Bất Khuất phản chấn · Gây thêm -11 HP!"
                     }
                 }
 
                 BossSkillId.KAPPA_TIDE_CYCLE -> {
                     if (isKappaHighTide(questionIndex)) {
-                        val before = hp
-                        hp = (hp + 2.0f).coerceAtMost(state.maxHp)
-                        bossHealed = hp - before
-                        bossBonusDmg = 6
+                        if (deferSpecialAttack) {
+                            pendingHeal = 2.0f
+                        } else {
+                            val before = hp
+                            hp = (hp + 2.0f).coerceAtMost(state.maxHp)
+                            bossHealed = hp - before
+                        }
+                        bossBonusDmg = 9
                         vfx = BattleVfxType.KAPPA_WHIRLPOOL_HIT
-                        note = "Xoáy Nước cuốn trôi · Gây thêm -6 HP và Boss hồi máu!"
+                        note = "Xoáy Nước cuốn trôi · Gây thêm -9 HP và Boss hồi máu!"
                     }
                 }
             }
 
-            val totalIncoming = missBase + bossBonusDmg
-            shieldAbsorbed = minOf(playerShield, totalIncoming)
-            playerShield -= shieldAbsorbed
-            playerDmgTaken = totalIncoming - shieldAbsorbed
-            playerHp = (playerHp - playerDmgTaken).coerceAtLeast(0)
+            if (deferSpecialAttack && bossBonusDmg > 0) {
+                pendingBonus = bossBonusDmg
+                pendingVfx = vfx
+                pendingNote = note
 
-            if (shieldAbsorbed > 0) {
-                if (vfx == BattleVfxType.NONE) {
-                    vfx = BattleVfxType.SHIBA_SHIELD_BLOCK
+                val totalIncoming = missBase
+                shieldAbsorbed = minOf(playerShield, totalIncoming)
+                playerShield -= shieldAbsorbed
+                playerDmgTaken = totalIncoming - shieldAbsorbed
+                playerHp = (playerHp - playerDmgTaken).coerceAtLeast(0)
+
+                bossBonusDmg = 0
+                vfx = if (shieldAbsorbed > 0) BattleVfxType.SHIBA_SHIELD_BLOCK else BattleVfxType.NONE
+                note = "⚡ Boss tung chiêu đặc biệt (-$pendingBonus HP) · Chuẩn bị Phản Đòn!"
+            } else {
+                val totalIncoming = missBase + bossBonusDmg
+                shieldAbsorbed = minOf(playerShield, totalIncoming)
+                playerShield -= shieldAbsorbed
+                playerDmgTaken = totalIncoming - shieldAbsorbed
+                playerHp = (playerHp - playerDmgTaken).coerceAtLeast(0)
+
+                if (shieldAbsorbed > 0) {
+                    if (vfx == BattleVfxType.NONE) {
+                        vfx = BattleVfxType.SHIBA_SHIELD_BLOCK
+                    }
+                    val shieldMsg = if (playerDmgTaken == 0) {
+                        "Giáp đỡ trọn $shieldAbsorbed HP!"
+                    } else {
+                        "Giáp đỡ $shieldAbsorbed HP · mất $playerDmgTaken HP!"
+                    }
+                    note = if (note.isNotBlank()) "$note ($shieldMsg)" else shieldMsg
                 }
-                val shieldMsg = if (playerDmgTaken == 0) {
-                    "Giáp đỡ trọn $shieldAbsorbed HP!"
-                } else {
-                    "Giáp đỡ $shieldAbsorbed HP · mất $playerDmgTaken HP!"
-                }
-                note = if (note.isNotBlank()) "$note ($shieldMsg)" else shieldMsg
             }
         }
 
@@ -465,7 +507,110 @@ object BossSkillEngine {
             lastShieldAbsorbed = shieldAbsorbed,
             lastBossBonusDamage = bossBonusDmg,
             lastPlayerHealedHp = playerHealed,
-            lastBossHealedPct = healedPct
+            lastBossHealedPct = healedPct,
+            pendingSpecialBonusDamage = pendingBonus,
+            pendingSpecialBossHeal = pendingHeal,
+            pendingSpecialVfx = pendingVfx,
+            pendingSpecialNote = pendingNote
         )
+    }
+
+    /**
+     * Resolves a deferred Boss Special Attack after the timed Counter-Attack ("Phản Đòn").
+     * - PERFECT_COUNTER (no hint): blocks 100% of special damage & Boss heal, deals flat base damage
+     *   back to Boss WITHOUT triggering or charging any Boss passive stacks.
+     * - HINT_GUARD (used hint): cuts special damage & Boss heal by 50%.
+     * - FAILED (wrong / timeout / skip): applies full special damage & Boss heal.
+     */
+    fun resolveSpecialCounter(
+        state: BossSkillState,
+        totalQuestions: Int,
+        outcome: CounterOutcome
+    ): BossSkillState {
+        val bonus = state.pendingSpecialBonusDamage
+        val heal = state.pendingSpecialBossHeal
+        if (bonus <= 0) {
+            return state.copy(
+                pendingSpecialBonusDamage = 0,
+                pendingSpecialBossHeal = 0f,
+                pendingSpecialVfx = BattleVfxType.NONE,
+                pendingSpecialNote = ""
+            )
+        }
+        val baseDmg = 100f / totalQuestions.coerceAtLeast(1).toFloat()
+
+        return when (outcome) {
+            CounterOutcome.PERFECT_COUNTER -> {
+                val nextBossHp = (state.currentHp - baseDmg).coerceAtLeast(0f)
+                val hitPct = ((baseDmg / state.maxHp) * 100f).roundToInt().coerceAtLeast(1)
+                state.copy(
+                    currentHp = nextBossHp,
+                    lastHitDamagePct = hitPct,
+                    lastHitWasCrit = false,
+                    lastBossBonusDamage = 0,
+                    lastBossHealedPct = 0,
+                    lastVfx = BattleVfxType.COUNTER_PERFECT_STRIKE,
+                    lastSkillNote = "⚡ Phản đòn hoàn hảo! Chặn trọn -$bonus HP chiêu Boss và phản công -$hitPct% HP Boss!",
+                    pendingSpecialBonusDamage = 0,
+                    pendingSpecialBossHeal = 0f,
+                    pendingSpecialVfx = BattleVfxType.NONE,
+                    pendingSpecialNote = ""
+                )
+            }
+
+            CounterOutcome.HINT_GUARD -> {
+                val reducedBonus = (bonus * 0.5f).roundToInt().coerceAtLeast(1)
+                val shieldAbs = minOf(state.playerShield, reducedBonus)
+                val nextShield = state.playerShield - shieldAbs
+                val actualBonusDmg = reducedBonus - shieldAbs
+                val nextPlayerHp = (state.playerHp - actualBonusDmg).coerceAtLeast(0)
+                val halfHeal = if (heal > 0f) heal * 0.5f else 0f
+                val nextBossHp = (state.currentHp + halfHeal).coerceAtMost(state.maxHp)
+                val healedPct = if (halfHeal > 0f) ((halfHeal / state.maxHp) * 100f).roundToInt().coerceAtLeast(1) else 0
+                state.copy(
+                    currentHp = nextBossHp,
+                    playerHp = nextPlayerHp,
+                    playerShield = nextShield,
+                    lastHitDamagePct = 0,
+                    lastHitWasCrit = false,
+                    lastPlayerDamageTaken = state.lastPlayerDamageTaken + actualBonusDmg,
+                    lastShieldAbsorbed = state.lastShieldAbsorbed + shieldAbs,
+                    lastBossBonusDamage = reducedBonus,
+                    lastBossHealedPct = healedPct,
+                    lastVfx = BattleVfxType.COUNTER_GUARD_HALF,
+                    lastSkillNote = "Đỡ đòn (dùng gợi ý) · Giảm 50% sát thương chiêu Boss (chỉ nhận -$reducedBonus HP)!",
+                    pendingSpecialBonusDamage = 0,
+                    pendingSpecialBossHeal = 0f,
+                    pendingSpecialVfx = BattleVfxType.NONE,
+                    pendingSpecialNote = ""
+                )
+            }
+
+            CounterOutcome.FAILED -> {
+                val shieldAbs = minOf(state.playerShield, bonus)
+                val nextShield = state.playerShield - shieldAbs
+                val actualBonusDmg = bonus - shieldAbs
+                val nextPlayerHp = (state.playerHp - actualBonusDmg).coerceAtLeast(0)
+                val nextBossHp = (state.currentHp + heal).coerceAtMost(state.maxHp)
+                val healedPct = if (heal > 0f) ((heal / state.maxHp) * 100f).roundToInt().coerceAtLeast(1) else 0
+                state.copy(
+                    currentHp = nextBossHp,
+                    playerHp = nextPlayerHp,
+                    playerShield = nextShield,
+                    lastHitDamagePct = 0,
+                    lastHitWasCrit = false,
+                    lastPlayerDamageTaken = state.lastPlayerDamageTaken + actualBonusDmg,
+                    lastShieldAbsorbed = state.lastShieldAbsorbed + shieldAbs,
+                    lastBossBonusDamage = bonus,
+                    lastBossHealedPct = healedPct,
+                    lastVfx = state.pendingSpecialVfx,
+                    lastSkillNote = state.pendingSpecialNote,
+                    pendingSpecialBonusDamage = 0,
+                    pendingSpecialBossHeal = 0f,
+                    pendingSpecialVfx = BattleVfxType.NONE,
+                    pendingSpecialNote = ""
+                )
+            }
+        }
     }
 }

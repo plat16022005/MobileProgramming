@@ -37,6 +37,7 @@ import com.group02.mobile.data.model.alphabet.KanaType
 import com.group02.mobile.data.model.content.KanaDbInfo
 import com.group02.mobile.data.repository.ContentRepository
 import com.group02.mobile.data.repository.KanaRepository
+import com.group02.mobile.ui.components.*
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.DigitalInkManager
 import com.group02.mobile.utils.SoundEffectManager
@@ -109,15 +110,21 @@ fun WritingPracticeScreen(
                 .fillMaxSize()
                 .navigationBarsPadding()
         ) {
-            CenterAlignedTopAppBar(
-                title = {
+            NihonStyleTopBar(
+                title = "Luyện Viết — ${char.romaji}",
+                jpCaption = "書",
+                onNavigateBack = {
+                    viewModel.resetWritingPractice()
+                    onNavigateBack()
+                },
+                titleContent = {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = "Luyện Viết — ${char.romaji}",
                             fontFamily = NotoSansJP,
                             fontWeight = FontWeight.Bold,
                             color = TextPrimary,
-                            fontSize = 19.sp
+                            fontSize = 18.sp
                         )
                         Text(
                             text = if (expectedStrokes > 0) "Chuẩn: $expectedStrokes nét • Đã vẽ: ${recordedStrokes.size} nét" else "Đã vẽ: ${recordedStrokes.size} nét",
@@ -127,30 +134,19 @@ fun WritingPracticeScreen(
                         )
                     }
                 },
-                navigationIcon = {
-                    IconButton(onClick = {
-                        viewModel.resetWritingPractice()
-                        onNavigateBack()
-                    }) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Quay lại",
-                            tint = TextPrimary
-                        )
-                    }
-                },
                 actions = {
-                    IconButton(onClick = { TtsManager.speak(context, targetChar, char.romaji) }) {
+                    NihonStyleIconButton(
+                        onClick = { TtsManager.speak(context, targetChar, char.romaji) },
+                        size = 36.dp
+                    ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.VolumeUp,
                             contentDescription = "Nghe phát âm",
-                            tint = accent
+                            tint = accent,
+                            modifier = Modifier.size(19.dp)
                         )
                     }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = InkDark
-                )
+                }
             )
 
             Column(
@@ -200,7 +196,7 @@ fun WritingPracticeScreen(
                             ) {
                                 Text(
                                     text = glyph,
-                                    color = if (selected) InkBlack else if (done) SuccessGreen else TextSecondary,
+                                    color = if (selected) OnAccent else if (done) SuccessGreen else TextSecondary,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,
                                     fontFamily = NotoSansJP
@@ -227,8 +223,11 @@ fun WritingPracticeScreen(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = if (showGhostGuide) accent.copy(alpha = 0.16f) else InkDark,
-                        border = BorderStroke(1.dp, if (showGhostGuide) accent.copy(alpha = 0.65f) else CardBorder),
+                        color = InkDarkSolid,
+                        border = BorderStroke(
+                            width = if (showGhostGuide) 1.5.dp else 1.dp,
+                            color = if (showGhostGuide) accent else CardBorder
+                        ),
                         modifier = Modifier
                             .weight(1f)
                             .clickable { showGhostGuide = !showGhostGuide }
@@ -256,7 +255,7 @@ fun WritingPracticeScreen(
 
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = InkDark,
+                        color = InkDarkSolid,
                         border = BorderStroke(1.dp, CardBorder),
                         modifier = Modifier
                             .weight(1f)
@@ -293,8 +292,8 @@ fun WritingPracticeScreen(
 
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = InkDark,
-                        border = BorderStroke(1.dp, NihonRedLight.copy(alpha = 0.45f)),
+                        color = InkDarkSolid,
+                        border = BorderStroke(1.dp, NihonRedLight.copy(alpha = 0.65f)),
                         modifier = Modifier
                             .weight(1f)
                             .clickable { clearCanvas() }
@@ -328,7 +327,7 @@ fun WritingPracticeScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
-                        .background(InkDark, RoundedCornerShape(18.dp))
+                        .background(InkDarkSolid, RoundedCornerShape(18.dp))
                         .border(1.4.dp, accent.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
                         .pointerInput(currentIndex) {
                             detectDragGestures(
@@ -410,9 +409,9 @@ fun WritingPracticeScreen(
                     if (msg != null) {
                         Surface(
                             shape = RoundedCornerShape(10.dp),
-                            color = if (isCorrectFeedback) SuccessGreen.copy(alpha = 0.16f) else NihonRedLight.copy(alpha = 0.16f),
+                            color = InkDarkSolid,
                             border = BorderStroke(
-                                0.8.dp,
+                                1.dp,
                                 if (isCorrectFeedback) SuccessGreen else NihonRedLight
                             )
                         ) {
@@ -427,12 +426,19 @@ fun WritingPracticeScreen(
                             )
                         }
                     } else {
-                        Text(
-                            text = "Viết chữ '$targetChar' theo nét mờ rồi nhấn kiểm tra",
-                            color = TextHint,
-                            fontSize = 12.sp,
-                            textAlign = TextAlign.Center
-                        )
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = InkDarkSolid.copy(alpha = 0.90f),
+                            border = BorderStroke(0.8.dp, CardBorder)
+                        ) {
+                            Text(
+                                text = "Viết chữ '$targetChar' theo nét mờ rồi nhấn kiểm tra",
+                                color = TextSecondary,
+                                fontSize = 12.sp,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                            )
+                        }
                     }
                 }
 
@@ -486,17 +492,29 @@ fun WritingPracticeScreen(
                         enabled = currentIndex > 0,
                         shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, CardBorder),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary)
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = InkDarkSolid,
+                            contentColor = TextPrimary,
+                            disabledContainerColor = InkDarkSolid.copy(alpha = 0.65f),
+                            disabledContentColor = TextHint
+                        )
                     ) {
                         Text("◀ Trước", fontWeight = FontWeight.Bold)
                     }
 
-                    Text(
-                        text = "${currentIndex + 1} / ${row.characters.size}",
-                        color = TextSecondary,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = NotoSansJP
-                    )
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = InkDarkSolid.copy(alpha = 0.90f),
+                        border = BorderStroke(0.8.dp, CardBorder)
+                    ) {
+                        Text(
+                            text = "${currentIndex + 1} / ${row.characters.size}",
+                            color = TextPrimary,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = NotoSansJP,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                        )
+                    }
 
                     Button(
                         onClick = {

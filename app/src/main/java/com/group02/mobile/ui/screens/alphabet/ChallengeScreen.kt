@@ -19,6 +19,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.group02.mobile.data.model.alphabet.KanaType
 import com.group02.mobile.data.repository.DashboardRepository
 import com.group02.mobile.data.repository.KanaRepository
+import com.group02.mobile.ui.components.*
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.SoundEffectManager
 import com.group02.mobile.viewmodel.KanaViewModel
@@ -198,28 +199,10 @@ fun ChallengeContent(
                 .fillMaxSize()
                 .navigationBarsPadding()
         ) {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = title,
-                        fontFamily = NotoSansJP,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
-                        fontSize = 20.sp
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Quay lại",
-                            tint = TextPrimary
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = InkDark
-                )
+            NihonStyleTopBar(
+                title = title,
+                jpCaption = "挑",
+                onNavigateBack = onNavigateBack
             )
 
             if (!isRunning && timeLeft == 0) {
@@ -243,7 +226,7 @@ fun ChallengeContent(
                         onClick = onRetry,
                         colors = ButtonDefaults.buttonColors(containerColor = SakuraPink)
                     ) {
-                        Text("Chơi Lại", color = InkBlack)
+                        Text("Chơi Lại", color = OnAccent, fontWeight = FontWeight.Bold)
                     }
                     Spacer(modifier = Modifier.height(16.dp))
                     OutlinedButton(

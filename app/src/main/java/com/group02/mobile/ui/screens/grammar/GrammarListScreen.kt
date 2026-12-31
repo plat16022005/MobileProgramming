@@ -65,28 +65,10 @@ fun GrammarListScreen(
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Ngữ Pháp JLPT",
-                        fontFamily = NotoSansJP,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
-                        fontSize = 20.sp
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Quay lại",
-                            tint = TextPrimary
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = InkDark
-                )
+            NihonStyleTopBar(
+                title = "Ngữ Pháp JLPT",
+                jpCaption = "文法",
+                onNavigateBack = onNavigateBack
             )
         },
         containerColor = InkBlack
@@ -214,11 +196,7 @@ private fun ModernGrammarLevelCard(
     onClick: () -> Unit
 ) {
     val uiStyle = NihonlishThemeState.uiStyle
-    val iconShape = when (uiStyle) {
-        NihonlishUiStyle.PLAYFUL_3D -> RoundedCornerShape(16.dp)
-        NihonlishUiStyle.WASHI_EDITORIAL -> RoundedCornerShape(3.dp)
-        NihonlishUiStyle.CLASSIC -> RoundedCornerShape(14.dp)
-    }
+    val iconShape = nihonStyleIconShape(uiStyle)
 
     NihonStyleCard(
         borderColor = accent.copy(alpha = if (uiStyle == NihonlishUiStyle.PLAYFUL_3D) 0.72f else 0.42f),

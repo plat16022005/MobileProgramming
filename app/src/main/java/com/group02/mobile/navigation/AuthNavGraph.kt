@@ -316,6 +316,7 @@ fun AuthNavGraph() {
                 authViewModel = authViewModel,
                 reviewViewModel = reviewViewModel,
                 grammarViewModel = grammarViewModel,
+                kanjiViewModel = kanjiViewModel,
                 onNavigateToSetupProfile = {
                     navController.navigate(AuthScreen.SetupProfile.route) {
                         popUpTo(AuthScreen.Main.route) { inclusive = true }
@@ -344,6 +345,9 @@ fun AuthNavGraph() {
                 },
                 onNavigateToDailyLesson = {
                     navController.navigate(AuthScreen.DailyLesson.route)
+                },
+                onNavigateToOmikuji = {
+                    navController.navigate(AuthScreen.Omikuji.route)
                 },
                 onNavigateToGrammarLevel = { level ->
                     navController.navigate(AuthScreen.GrammarLevel.createRoute(level))
@@ -1261,6 +1265,32 @@ fun AuthNavGraph() {
                 viewModel = reviewViewModel,
                 onNavigateBack = {
                     navController.popBackStack()
+                }
+            )
+        }
+
+        // ── Daily Omikuji Fortune ──────────────────────────────────
+        composable(
+            route = AuthScreen.Omikuji.route,
+            enterTransition = {
+                slideInHorizontally(
+                    initialOffsetX = { it },
+                    animationSpec = tween(350)
+                ) + fadeIn(animationSpec = tween(350))
+            },
+            exitTransition = {
+                slideOutHorizontally(
+                    targetOffsetX = { it },
+                    animationSpec = tween(350)
+                ) + fadeOut(animationSpec = tween(350))
+            }
+        ) {
+            OmikujiScreen(
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+                onNavigateToKanji = { kanji ->
+                    navController.navigate(AuthScreen.KanjiDetail.createRoute(kanji))
                 }
             )
         }

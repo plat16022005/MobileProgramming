@@ -8,6 +8,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.group02.mobile.data.model.content.CurriculumExercise
 import com.group02.mobile.data.model.content.CurriculumUnit
 import com.group02.mobile.data.model.content.LessonContent
+import com.group02.mobile.data.model.content.UnitCounterChallenge
 import com.group02.mobile.data.remote.NihonlishBackendClient
 import com.group02.mobile.data.remote.StreakCelebrationBus
 import com.group02.mobile.data.remote.StreakCelebrationEvent
@@ -55,6 +56,9 @@ class CurriculumViewModel(application: Application) : AndroidViewModel(applicati
 
     private val _unitTestQuestions = MutableStateFlow<List<CurriculumExercise>>(emptyList())
     val unitTestQuestions: StateFlow<List<CurriculumExercise>> = _unitTestQuestions.asStateFlow()
+
+    private val _unitCounterChallenges = MutableStateFlow<List<UnitCounterChallenge>>(emptyList())
+    val unitCounterChallenges: StateFlow<List<UnitCounterChallenge>> = _unitCounterChallenges.asStateFlow()
 
     private val _unitTestUnit = MutableStateFlow<CurriculumUnit?>(null)
     val unitTestUnit: StateFlow<CurriculumUnit?> = _unitTestUnit.asStateFlow()
@@ -162,15 +166,18 @@ class CurriculumViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             _isUnitTestLoading.value = true
             _unitTestQuestions.value = emptyList()
+            _unitCounterChallenges.value = emptyList()
             _unitTestUnit.value = _units.value.firstOrNull { it.id == unitId }
             try {
                 if (_unitTestUnit.value == null) {
                     _unitTestUnit.value = contentRepository.getUnitById(unitId)
                 }
                 _unitTestQuestions.value = contentRepository.getUnitTestQuestions(unitId)
+                _unitCounterChallenges.value = contentRepository.getUnitCounterChallenges(unitId)
             } catch (e: Exception) {
                 Log.e("CurriculumViewModel", "Failed to load unit test $unitId", e)
                 _unitTestQuestions.value = emptyList()
+                _unitCounterChallenges.value = emptyList()
             } finally {
                 _isUnitTestLoading.value = false
             }

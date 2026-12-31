@@ -84,26 +84,10 @@ fun NotificationSettingScreen(
     Scaffold(
         containerColor = InkBlack,
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Lịch nhắc học tập",
-                        fontFamily = NotoSansJP,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
-                        fontSize = 19.sp
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Quay lại",
-                            tint = TextPrimary
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = InkDark)
+            NihonStyleTopBar(
+                title = "Lịch nhắc học tập",
+                jpCaption = "通知",
+                onNavigateBack = onNavigateBack
             )
         }
     ) { paddingValues ->
@@ -146,7 +130,7 @@ fun NotificationSettingScreen(
                                 val hasAlarms = !currentSchedule[day].isNullOrEmpty()
                                 val shortVi = DAY_LABELS_VI[day]?.first ?: day.take(2)
                                 Surface(
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = nihonStyleChipShape(),
                                     color = if (isSelected) NihonRedLight else InkMedium,
                                     border = BorderStroke(
                                         1.dp,

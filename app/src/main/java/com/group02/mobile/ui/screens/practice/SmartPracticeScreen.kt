@@ -35,6 +35,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.group02.mobile.data.model.practice.SmartPracticeMode
 import com.group02.mobile.data.model.practice.SmartQuestion
 import com.group02.mobile.data.model.practice.SmartQuestionType
+import com.group02.mobile.ui.components.*
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.RomajiUtils
 import com.group02.mobile.utils.SoundEffectManager
@@ -78,8 +79,11 @@ fun SmartPracticeScreen(
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
+            NihonStyleTopBar(
+                title = mode.titleVi,
+                jpCaption = "練",
+                onNavigateBack = onNavigateBack,
+                titleContent = {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -92,54 +96,20 @@ fun SmartPracticeScreen(
                             fontSize = 17.sp,
                             maxLines = 1
                         )
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = GoldAccent.copy(alpha = 0.2f)
-                        ) {
-                            Text(
-                                text = if (currentLevel == "LEARNED") "Đã học" else currentLevel,
-                                color = GoldAccent,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại", tint = TextPrimary)
+                        NihonStyleBadge(
+                            text = if (currentLevel == "LEARNED") "Đã học" else currentLevel,
+                            accent = GoldAccent
+                        )
                     }
                 },
                 actions = {
                     if (combo >= 2 && !isFinished) {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = NihonRedLight.copy(alpha = 0.2f),
-                            border = BorderStroke(1.dp, NihonRedLight),
-                            modifier = Modifier.padding(end = 10.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    Icons.Default.LocalFireDepartment,
-                                    contentDescription = null,
-                                    tint = GoldAccent,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Text(
-                                    text = "x$combo",
-                                    color = GoldAccent,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-                            }
-                        }
+                        NihonStyleBadge(
+                            text = "🔥 x$combo",
+                            accent = GoldAccent
+                        )
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = InkDark)
+                }
             )
         },
         containerColor = InkBlack
@@ -757,6 +727,7 @@ private fun PracticeSummaryView(
     onBack: () -> Unit
 ) {
     val pct = if (totalAnswered <= 0) 0 else ((score.coerceAtLeast(0) * 100f) / totalAnswered).toInt()
+    val grade = resolveNihonResultGrade(pct)
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -765,105 +736,87 @@ private fun PracticeSummaryView(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Card(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = InkDark),
-            border = BorderStroke(1.5.dp, GoldAccent),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(22.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    text = "Hoàn thành!",
-                    color = SakuraPink,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
+        NihonResultSummaryCard(
+            outcome = if (pct >= 70) NihonResultOutcome.VICTORY else NihonResultOutcome.SUMMARY,
+            badgeText = if (pct >= 70) "完了 · HOÀN THÀNH XUẤT SẮC" else "復習 · TỔNG KẾT LUYỆN TẬP",
+            title = grade.labelVi,
+            subtitle = when {
+                pct >= 90 -> "Phong độ rất ổn định! Tiếp tục duy trì chuỗi học nhé."
+                pct >= 70 -> "Bạn đã nắm khá vững bộ câu hỏi này."
+                else -> "Hãy xem lại các câu sai bên dưới để ghi nhớ chắc hơn."
+            },
+            stats = listOf(
+                NihonResultStat(
+                    label = "Số câu đúng",
+                    value = "$score / $totalAnswered",
+                    valueColor = if (pct >= 70) SuccessGreen else TextPrimary
+                ),
+                NihonResultStat(
+                    label = "Combo cao nhất",
+                    value = "x$bestCombo",
+                    valueColor = GoldAccent
                 )
-                Text(
-                    text = "$pct%",
-                    color = GoldAccent,
-                    fontSize = 48.sp,
-                    fontWeight = FontWeight.ExtraBold
+            ),
+            emblem = {
+                NihonAccuracyRing(
+                    pct = pct,
+                    subtitle = "$score / $totalAnswered câu"
                 )
-                Text(
-                    text = "Đúng $score / $totalAnswered · Combo cao nhất: x$bestCombo",
-                    color = TextPrimary,
-                    fontSize = 14.sp
-                )
-                LinearProgressIndicator(
-                    progress = { (pct / 100f).coerceIn(0f, 1f) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(8.dp)
-                        .clip(RoundedCornerShape(4.dp)),
-                    color = if (pct >= 70) SuccessGreen else GoldAccent,
-                    trackColor = InkLight
+            },
+            extraContent = {
+                NihonStyleProgressBar(
+                    progress = (pct / 100f).coerceIn(0f, 1f),
+                    color = if (pct >= 70) SuccessGreen else GoldAccent
                 )
             }
-        }
+        )
 
         if (mistakes.isNotEmpty()) {
-            Button(
+            NihonStyleButton(
                 onClick = onRetryMistakes,
-                modifier = Modifier.fillMaxWidth().height(50.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = NihonRedLight, contentColor = OnAccentLight),
-                shape = RoundedCornerShape(12.dp)
+                containerColor = NihonRedLight,
+                contentColor = OnAccentLight,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Icon(Icons.Default.Refresh, contentDescription = null)
+                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text("Ôn lại ${mistakes.size} câu sai", fontWeight = FontWeight.Bold, fontSize = 15.sp)
             }
         }
 
-        Button(
+        NihonStyleButton(
             onClick = onNewSession,
-            modifier = Modifier.fillMaxWidth().height(50.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = OnAccent),
-            shape = RoundedCornerShape(12.dp)
+            containerColor = GoldAccent,
+            contentColor = OnAccent,
+            modifier = Modifier.fillMaxWidth()
         ) {
             Text("Luyện bộ câu hỏi mới", fontWeight = FontWeight.Bold, fontSize = 15.sp)
         }
 
-        OutlinedButton(
+        NihonStyleOutlinedButton(
             onClick = onBack,
-            modifier = Modifier.fillMaxWidth().height(48.dp),
-            shape = RoundedCornerShape(12.dp),
-            border = BorderStroke(1.dp, CardBorder)
+            borderColor = CardBorder,
+            contentColor = SakuraPink,
+            containerColor = InkDarkSolid,
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Về Trung tâm Luyện tập", color = SakuraPink, fontWeight = FontWeight.Bold)
+            Text("Về Trung tâm Luyện tập", fontWeight = FontWeight.Bold, fontSize = 14.5.sp)
         }
 
         if (mistakes.isNotEmpty()) {
             Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "Xem lại các câu cần chú ý (${mistakes.size})",
-                color = SakuraPink,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.Start)
+            NihonStyleSectionHeader(
+                title = "Các câu cần chú ý (${mistakes.size})",
+                jpCaption = "復習"
             )
             mistakes.forEach { m ->
-                Card(
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = InkDark),
-                    border = BorderStroke(1.dp, ErrorRed.copy(alpha = 0.45f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(m.question.categoryLabel, color = ErrorRed, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        Text(m.question.prompt, color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = NotoSansJP)
-                        Text("Bạn chọn: ${m.userAnswer}  ·  Đúng: ${m.question.correctAnswer}", color = GoldAccent, fontSize = 12.sp)
-                        if (m.question.explanation.isNotBlank()) {
-                            Text(m.question.explanation, color = TextSecondary, fontSize = 12.sp, lineHeight = 17.sp)
-                        }
-                    }
-                }
+                NihonMistakeReviewCard(
+                    prompt = m.question.prompt,
+                    userAnswer = m.userAnswer,
+                    correctAnswer = m.question.correctAnswer,
+                    categoryLabel = m.question.categoryLabel.takeIf { it.isNotBlank() },
+                    explanation = m.question.explanation.takeIf { it.isNotBlank() }
+                )
             }
         }
     }

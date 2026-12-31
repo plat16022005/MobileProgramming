@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.group02.mobile.data.model.vocabulary.UserVocabulary
+import com.group02.mobile.ui.components.*
 import com.group02.mobile.viewmodel.UiState
 import com.group02.mobile.viewmodel.UserVocabularyViewModel
 import com.group02.mobile.ui.theme.*
@@ -61,24 +62,10 @@ fun AddEditVocabularyScreen(
     Scaffold(
         containerColor = InkBlack,
         topBar = {
-            TopAppBar(
-                title = { 
-                    Text(
-                        text = if (isEditing) "Chỉnh sửa từ" else "Thêm từ mới",
-                        fontFamily = NotoSansJP, 
-                        fontWeight = FontWeight.Bold
-                    ) 
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Trở về")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = InkDark,
-                    titleContentColor = TextPrimary,
-                    navigationIconContentColor = TextPrimary
-                )
+            NihonStyleTopBar(
+                title = if (isEditing) "Chỉnh sửa từ" else "Thêm từ mới",
+                jpCaption = "単",
+                onNavigateBack = onNavigateBack
             )
         }
     ) { padding ->

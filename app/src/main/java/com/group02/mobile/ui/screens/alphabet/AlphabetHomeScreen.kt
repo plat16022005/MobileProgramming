@@ -32,6 +32,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.group02.mobile.data.model.alphabet.KanaType
 import com.group02.mobile.data.repository.KanaRepository
+import com.group02.mobile.ui.components.*
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.TtsManager
 
@@ -89,28 +90,10 @@ fun AlphabetHomeScreen(
                 .fillMaxSize()
                 .navigationBarsPadding()
         ) {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Bảng Chữ Cái",
-                        fontFamily = NotoSansJP,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
-                        fontSize = 20.sp
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Quay lại",
-                            tint = TextPrimary
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = InkDark
-                )
+            NihonStyleTopBar(
+                title = "Bảng Chữ Cái",
+                jpCaption = "仮名",
+                onNavigateBack = onNavigateBack
             )
 
             Column(
@@ -247,20 +230,30 @@ fun AlphabetHomeScreen(
                 }
 
                 // 3. Parallel Quick Comparison Strip
+                val hasWp = NihonlishThemeState.hasActiveWallpaper
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Column {
-                        Text(
-                            text = "So sánh nhanh あ ↔ ア",
-                            color = TextPrimary,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = NotoSansJP
-                        )
-                        Text(
-                            text = "Chạm vào từng ô để nghe phát âm",
-                            color = TextHint,
-                            fontSize = 11.sp
-                        )
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (hasWp) InkDarkSolid.copy(alpha = 0.90f) else Color.Transparent,
+                        border = if (hasWp) BorderStroke(0.8.dp, CardBorder) else null,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = if (hasWp) Modifier.padding(horizontal = 12.dp, vertical = 8.dp) else Modifier
+                        ) {
+                            Text(
+                                text = "So sánh nhanh あ ↔ ア",
+                                color = TextPrimary,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = NotoSansJP
+                            )
+                            Text(
+                                text = "Chạm vào từng ô để nghe phát âm",
+                                color = TextSecondary,
+                                fontSize = 11.sp
+                            )
+                        }
                     }
 
                     Row(
@@ -295,7 +288,7 @@ fun AlphabetHomeScreen(
                             ) {
                                 Text(
                                     text = shortLabel,
-                                    color = if (selected) InkBlack else TextSecondary,
+                                    color = if (selected) OnAccent else TextSecondary,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold,
                                     fontFamily = NotoSansJP,
@@ -372,19 +365,28 @@ fun AlphabetHomeScreen(
 
                 // 4. Confusable Kana Spotlight Carousel
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Column {
-                        Text(
-                            text = "Cặp chữ dễ nhầm",
-                            color = TextPrimary,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = NotoSansJP
-                        )
-                        Text(
-                            text = "Ghi nhớ mẹo phân biệt các chữ trông giống nhau",
-                            color = TextHint,
-                            fontSize = 11.sp
-                        )
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (hasWp) InkDarkSolid.copy(alpha = 0.90f) else Color.Transparent,
+                        border = if (hasWp) BorderStroke(0.8.dp, CardBorder) else null,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = if (hasWp) Modifier.padding(horizontal = 12.dp, vertical = 8.dp) else Modifier
+                        ) {
+                            Text(
+                                text = "Cặp chữ dễ nhầm",
+                                color = TextPrimary,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = NotoSansJP
+                            )
+                            Text(
+                                text = "Ghi nhớ mẹo phân biệt các chữ trông giống nhau",
+                                color = TextSecondary,
+                                fontSize = 11.sp
+                            )
+                        }
                     }
 
                     LazyRow(

@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PlayArrow
@@ -36,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -201,83 +203,52 @@ fun CurriculumScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Lộ trình học N5",
-                        fontFamily = NotoSansJP,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
-                        fontSize = 20.sp
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Quay lại",
-                            tint = TextPrimary
-                        )
-                    }
-                },
+            NihonStyleTopBar(
+                title = "Lộ trình học N5",
+                jpCaption = "道",
+                onNavigateBack = onNavigateBack,
                 actions = {
+                    NihonStyleFilterChip(
+                        selected = false,
+                        onClick = {
+                            inspectingBoss = CurriculumJourneyMeta.bossFor(activeUnit?.unitOrder ?: 1)
+                            inspectingUnitForBattle = null
+                        },
+                        label = "Boss",
+                        accent = SakuraPink,
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Outlined.Info,
+                                contentDescription = "Hồ sơ Boss",
+                                tint = SakuraPink,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    )
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
+                        shape = nihonStyleChipShape(),
                         color = InkMedium,
-                        border = BorderStroke(1.dp, SakuraPink.copy(alpha = 0.55f)),
-                        modifier = Modifier
-                            .padding(end = 6.dp)
-                            .clickable {
-                                inspectingBoss = CurriculumJourneyMeta.bossFor(activeUnit?.unitOrder ?: 1)
-                                inspectingUnitForBattle = null
-                            }
+                        border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.55f))
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Info,
-                                contentDescription = "Hồ sơ Boss",
-                                tint = SakuraPink,
-                                modifier = Modifier.size(15.dp)
-                            )
-                            Text(
-                                text = "Hồ sơ Boss",
-                                color = SakuraPink,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1
-                            )
-                        }
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = InkMedium,
-                        border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.55f)),
-                        modifier = Modifier.padding(end = 12.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                        ) {
                             Image(
                                 painter = painterResource(id = R.drawable.ic_game_coin),
                                 contentDescription = "Xu",
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                             Text(
                                 text = "$userGold",
                                 color = GoldAccent,
-                                fontSize = 13.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.ExtraBold
                             )
                         }
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = InkDark)
+                }
             )
         },
         containerColor = InkBlack
@@ -634,26 +605,14 @@ private fun JourneyChapterItem(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = when {
-                                isUnitPassed -> SuccessGreen.copy(alpha = 0.2f)
-                                isActive -> GoldAccent.copy(alpha = 0.2f)
-                                else -> InkMedium
+                        NihonStyleBadge(
+                            text = "Chương ${unit.unitOrder}",
+                            accent = when {
+                                isUnitPassed -> SuccessGreen
+                                isActive -> GoldAccent
+                                else -> TextSecondary
                             }
-                        ) {
-                            Text(
-                                text = "Chương ${unit.unitOrder}",
-                                color = when {
-                                    isUnitPassed -> SuccessGreen
-                                    isActive -> GoldAccent
-                                    else -> TextSecondary
-                                },
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
+                        )
 
                         Text(
                             text = unit.titleVi,
@@ -711,10 +670,19 @@ private fun JourneyChapterItem(
         }
 
         AnimatedVisibility(visible = expanded) {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = InkMedium,
-                border = BorderStroke(1.dp, CardBorder),
+            NihonStyleCard(
+                containerColor = InkDarkSolid,
+                borderColor = when {
+                    isUnitPassed -> SuccessGreen.copy(alpha = 0.65f)
+                    isActive -> GoldAccent.copy(alpha = 0.72f)
+                    else -> CardBorder
+                },
+                accentStripeColor = when {
+                    isUnitPassed -> SuccessGreen
+                    isActive -> GoldAccent
+                    else -> CardBorder
+                },
+                large = true,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp)
@@ -753,116 +721,187 @@ private fun JourneyChapterItem(
 
                     // Chapter Boss Battle Card
                     val testReady = allLessonsDone || isUnitPassed
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = when {
-                            isUnitPassed -> SuccessGreen.copy(alpha = 0.14f)
-                            allLessonsDone -> GoldAccent.copy(alpha = 0.14f)
-                            else -> InkMedium
+                    val bossAvatarShape = nihonStyleAvatarShape()
+                    val bossAccent = when {
+                        isUnitPassed -> SuccessGreen
+                        allLessonsDone -> GoldAccent
+                        else -> TextHint
+                    }
+                    NihonStyleCard(
+                        containerColor = InkDarkSolid,
+                        borderColor = when {
+                            isUnitPassed -> SuccessGreen.copy(alpha = 0.65f)
+                            allLessonsDone -> GoldAccent
+                            else -> CardBorder
                         },
-                        border = BorderStroke(
-                            1.2.dp,
-                            when {
-                                isUnitPassed -> SuccessGreen.copy(alpha = 0.72f)
-                                allLessonsDone -> GoldAccent
-                                else -> CardBorder
-                            }
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onUnitTestClick() }
+                        accentStripeColor = if (isUnitPassed) SuccessGreen else GoldAccent,
+                        onClick = { onUnitTestClick() },
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Row(
-                            modifier = Modifier.padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Image(
-                                painter = painterResource(id = boss.drawableRes),
-                                contentDescription = "Xem thông tin ${boss.nameVi}",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(50.dp)
-                                    .clip(CircleShape)
-                                    .border(
-                                        1.5.dp,
-                                        if (isUnitPassed) SuccessGreen else GoldAccent.copy(alpha = 0.7f),
-                                        CircleShape
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    Brush.horizontalGradient(
+                                        colors = listOf(
+                                            bossAccent.copy(alpha = if (NihonlishThemeState.isDarkMode) 0.16f else 0.11f),
+                                            Color.Transparent
+                                        )
                                     )
-                                    .clickable { onBossInfoClick() }
-                            )
-                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(
-                                    text = if (isUnitPassed) {
-                                        "Đã vượt qua ${boss.nameVi}"
-                                    } else {
-                                        "Đấu Boss: ${boss.nameVi}"
-                                    },
-                                    color = if (isUnitPassed) SuccessGreen else GoldAccent,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontFamily = NotoSansJP
                                 )
-                                Text(
-                                    text = "Kỹ năng: ${boss.skillNameVi}",
-                                    color = GoldAccent.copy(alpha = 0.85f),
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = when {
-                                        isUnitPassed -> "Đã hạ Boss · Chạm để đấu lại"
-                                        allLessonsDone -> "Hạ máu Boss ≤30% để vượt Chương"
-                                        else -> "Hoàn thành $doneInUnit/${unit.lessons.size} bài để thách đấu"
-                                    },
-                                    color = TextSecondary,
-                                    fontSize = 11.sp
-                                )
-                            }
-                            IconButton(
-                                onClick = onBossInfoClick,
-                                modifier = Modifier.size(32.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 11.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Info,
-                                    contentDescription = "Xem hồ sơ Boss",
-                                    tint = GoldAccent,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                            if (!isUnitPassed) {
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = InkDark,
-                                    border = BorderStroke(0.8.dp, GoldAccent.copy(alpha = 0.6f))
+                                Box(modifier = Modifier.size(54.dp)) {
+                                    Image(
+                                        painter = painterResource(id = boss.drawableRes),
+                                        contentDescription = "Xem thông tin ${boss.nameVi}",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .clip(bossAvatarShape)
+                                            .border(
+                                                1.8.dp,
+                                                if (isUnitPassed) SuccessGreen else GoldAccent.copy(alpha = 0.8f),
+                                                bossAvatarShape
+                                            )
+                                            .clickable { onBossInfoClick() }
+                                    )
+                                    if (isUnitPassed) {
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.BottomEnd)
+                                                .size(18.dp)
+                                                .background(SuccessGreen, CircleShape)
+                                                .border(1.5.dp, InkDarkSolid, CircleShape),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Check,
+                                                contentDescription = null,
+                                                tint = OnAccentLight,
+                                                modifier = Modifier.size(11.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(3.dp)
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
-                                        Image(
-                                            painter = painterResource(id = R.drawable.ic_game_coin),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(13.dp)
+                                        NihonStyleBadge(
+                                            text = when {
+                                                isUnitPassed -> "ĐÃ HẠ BOSS"
+                                                allLessonsDone -> "SẴN SÀNG"
+                                                else -> "BOSS CHƯƠNG ${unit.unitOrder}"
+                                            },
+                                            accent = bossAccent
                                         )
-                                        Text(
-                                            text = "+50",
-                                            color = GoldAccent,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.ExtraBold
+                                        if (!isUnitPassed) {
+                                            Surface(
+                                                shape = nihonStyleChipShape(),
+                                                color = GoldAccent.copy(alpha = 0.12f),
+                                                border = BorderStroke(0.8.dp, GoldAccent.copy(alpha = 0.5f))
+                                            ) {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                ) {
+                                                    Image(
+                                                        painter = painterResource(id = R.drawable.ic_game_coin),
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(12.dp)
+                                                    )
+                                                    Text(
+                                                        text = "+50",
+                                                        color = GoldAccent,
+                                                        fontSize = 10.5.sp,
+                                                        fontWeight = FontWeight.ExtraBold
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                    Text(
+                                        text = boss.nameVi,
+                                        color = TextPrimary,
+                                        fontSize = 14.5.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontFamily = NotoSansJP,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "Kỹ năng: ${boss.skillNameVi}",
+                                        color = GoldAccent,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = when {
+                                            isUnitPassed -> "Chạm để đấu lại"
+                                            allLessonsDone -> "Hạ máu Boss ≤30% để vượt Chương"
+                                            else -> "Hoàn thành $doneInUnit/${unit.lessons.size} bài để thách đấu"
+                                        },
+                                        color = TextSecondary,
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    NihonStyleIconButton(
+                                        onClick = onBossInfoClick,
+                                        size = 34.dp
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Info,
+                                            contentDescription = "Xem hồ sơ Boss",
+                                            tint = GoldAccent,
+                                            modifier = Modifier.size(18.dp)
                                         )
                                     }
+                                    NihonStyleIconButton(
+                                        onClick = onUnitTestClick,
+                                        size = 34.dp,
+                                        containerColor = if (testReady) {
+                                            bossAccent.copy(alpha = 0.18f).compositeOver(InkDarkSolid)
+                                        } else {
+                                            InkMedium
+                                        }
+                                    ) {
+                                        if (testReady) {
+                                            Icon(
+                                                imageVector = Icons.Default.PlayArrow,
+                                                contentDescription = if (isUnitPassed) "Đấu lại" else "Vào đấu Boss",
+                                                tint = bossAccent,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        } else {
+                                            Icon(
+                                                imageVector = Icons.Default.Lock,
+                                                contentDescription = "Chưa mở khóa",
+                                                tint = TextHint,
+                                                modifier = Modifier.size(15.dp)
+                                            )
+                                        }
+                                    }
                                 }
-                            } else if (testReady) {
-                                Icon(
-                                    imageVector = Icons.Default.PlayArrow,
-                                    contentDescription = "Đấu lại",
-                                    tint = SakuraPink,
-                                    modifier = Modifier.size(20.dp)
-                                )
                             }
                         }
                     }
@@ -892,15 +931,16 @@ private fun ChapterOrderBadge(
         else -> CardBorder
     }
 
+    val badgeShape = nihonStyleIconShape()
     Box(
         modifier = Modifier
             .size(48.dp)
-            .clip(CircleShape)
+            .clip(badgeShape)
             .background(bgColor)
             .border(
                 if (isPassed || isActive) 1.6.dp else 1.dp,
                 borderColor,
-                CircleShape
+                badgeShape
             ),
         contentAlignment = Alignment.Center
     ) {
@@ -937,16 +977,12 @@ private fun JourneyLessonRow(
     totalExercises: Int,
     onClick: () -> Unit
 ) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() },
-        shape = RoundedCornerShape(12.dp),
-        color = InkMedium,
-        border = BorderStroke(
-            1.dp,
-            if (isCompleted) SuccessGreen.copy(alpha = 0.5f) else CardBorder
-        )
+    NihonStyleCard(
+        containerColor = InkMedium,
+        borderColor = if (isCompleted) SuccessGreen.copy(alpha = 0.55f) else CardBorder,
+        accentStripeColor = if (isCompleted) SuccessGreen else null,
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),

@@ -33,8 +33,11 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.group02.mobile.ui.components.NihonStyleButton
 import com.group02.mobile.ui.components.NihonStyleCard
+import com.group02.mobile.ui.components.NihonStyleIconButton
 import com.group02.mobile.ui.components.NihonStyleOutlinedButton
 import com.group02.mobile.ui.components.NihonStyleSectionHeader
+import com.group02.mobile.ui.components.NihonStyleTopBar
+import com.group02.mobile.ui.components.nihonStyleAvatarShape
 import com.group02.mobile.ui.components.nihonStyleShape
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.viewmodel.AuthViewModel
@@ -117,50 +120,27 @@ fun SetupProfileScreen(
     )
 
     val uiStyle = NihonlishThemeState.uiStyle
-    val avatarShape = when (uiStyle) {
-        NihonlishUiStyle.WASHI_EDITORIAL -> RoundedCornerShape(10.dp)
-        NihonlishUiStyle.PLAYFUL_3D -> RoundedCornerShape(26.dp)
-        NihonlishUiStyle.CLASSIC -> CircleShape
-    }
+    val avatarShape = nihonStyleAvatarShape(uiStyle)
 
     Scaffold(
         containerColor = InkBlack,
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = if (isEditMode) "Chỉnh sửa thông tin" else "Thiết lập hồ sơ",
-                        fontFamily = NotoSansJP,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
-                        fontSize = 20.sp
-                    )
-                },
-                navigationIcon = {
-                    if (isEditMode) {
-                        IconButton(onClick = onNavigateBack) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Quay lại",
-                                tint = TextPrimary
-                            )
-                        }
-                    }
-                },
+            NihonStyleTopBar(
+                title = if (isEditMode) "Chỉnh sửa thông tin" else "Thiết lập hồ sơ",
+                jpCaption = "個人",
+                onNavigateBack = if (isEditMode) onNavigateBack else null,
                 actions = {
                     if (!isEditMode) {
-                        IconButton(onClick = onSignOut) {
+                        NihonStyleIconButton(onClick = onSignOut) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ExitToApp,
                                 contentDescription = "Đăng xuất",
-                                tint = NihonRedLight
+                                tint = NihonRedLight,
+                                modifier = Modifier.size(19.dp)
                             )
                         }
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = InkDark
-                )
+                }
             )
         }
     ) { innerPadding ->
@@ -499,6 +479,7 @@ fun DropdownSelector(
             ExposedDropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
+                shape = nihonStyleShape(false),
                 containerColor = InkDarkSolid
             ) {
                 items.forEach { item ->

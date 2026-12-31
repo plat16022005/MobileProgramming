@@ -210,20 +210,18 @@ class DictionaryViewModel(application: Application) : AndroidViewModel(applicati
         if (query.isBlank()) {
             if (_filterType.value == FilterType.LEARNED) loadLearnedWords()
             else loadWords(isFirstPage = true)
-            return
-        }
-        searchJob = viewModelScope.launch {
-            delay(150)
-            searchWords(query)
         }
     }
 
     fun performSearch() {
-        val query = _searchQuery.value
-        if (query.isNotBlank()) {
-            searchJob?.cancel()
-            searchWords(query)
+        val query = _searchQuery.value.trim()
+        searchJob?.cancel()
+        if (query.isBlank()) {
+            if (_filterType.value == FilterType.LEARNED) loadLearnedWords()
+            else loadWords(isFirstPage = true)
+            return
         }
+        searchWords(query)
     }
 
     fun setLevel(level: String) {

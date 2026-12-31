@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.mlkit.vision.digitalink.Ink
+import com.group02.mobile.ui.components.*
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.DigitalInkManager
 import com.group02.mobile.utils.SoundEffectManager
@@ -87,42 +88,28 @@ fun KanjiWritingScreen(
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Luyện viết Kanji",
-                        fontFamily = NotoSansJP,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
-                        fontSize = 20.sp
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Quay lại",
-                            tint = TextPrimary
-                        )
-                    }
-                },
+            NihonStyleTopBar(
+                title = "Luyện viết Kanji",
+                jpCaption = "書",
+                onNavigateBack = onNavigateBack,
                 actions = {
-                    IconButton(onClick = { showGuide = !showGuide }) {
+                    NihonStyleIconButton(onClick = { showGuide = !showGuide }, size = 36.dp) {
                         Icon(
                             imageVector = if (showGuide) Icons.Default.Visibility else Icons.Default.VisibilityOff,
                             contentDescription = "Ẩn/hiện nét mẫu",
-                            tint = SakuraPink
+                            tint = SakuraPink,
+                            modifier = Modifier.size(19.dp)
                         )
                     }
-                    IconButton(onClick = resetCanvas) {
+                    NihonStyleIconButton(onClick = resetCanvas, size = 36.dp) {
                         Icon(
                             imageVector = Icons.Default.Delete,
                             contentDescription = "Xóa bảng viết",
-                            tint = NihonRedLight
+                            tint = NihonRedLight,
+                            modifier = Modifier.size(19.dp)
                         )
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = InkDark)
+                }
             )
         },
         containerColor = InkBlack

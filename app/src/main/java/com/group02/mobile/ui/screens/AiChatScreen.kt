@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.group02.mobile.data.model.chat.ChatMessage
+import com.group02.mobile.ui.components.NihonStyleTopBar
 import com.group02.mobile.ui.theme.* 
 import com.group02.mobile.viewmodel.AiChatViewModel
 
@@ -79,19 +80,16 @@ fun AiChatScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
+            NihonStyleTopBar(
+                title = "Trợ Lý Ảo Hanabi 🎆",
+                jpCaption = "会話",
+                onNavigateBack = onNavigateBack,
+                titleContent = {
                     Column {
-                        Text("Trợ Lý Ảo Hanabi 🎆", fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 18.sp)
-                        Text(if (isLoading) "Đang suy nghĩ..." else "Đang trực tuyến", color = if (isLoading) NihonRedLight else Color.Green, fontSize = 12.sp)
+                        Text("Trợ Lý Ảo Hanabi 🎆", fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 17.sp)
+                        Text(if (isLoading) "Đang suy nghĩ..." else "Đang trực tuyến", color = if (isLoading) NihonRedLight else SuccessGreen, fontSize = 11.sp)
                     }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại", tint = NihonRedLight)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = InkDark)
+                }
             )
         }
     ) { paddingValues ->

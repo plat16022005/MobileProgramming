@@ -36,6 +36,31 @@ enum class NihonlishUiStyle(
         key = "washi_editorial",
         titleVi = "Sách Nhật",
         subtitleVi = "Góc sắc nét · Dấu ấn Hanko · Bố cục mục lục"
+    ),
+    SHOJI_GLASS(
+        key = "shoji_glass",
+        titleVi = "Cửa Shoji",
+        subtitleVi = "Khung gỗ tuyết tùng · Nan cửa Kumiko · Ánh sáng giấy mờ"
+    ),
+    MANGA_INK(
+        key = "manga_ink",
+        titleVi = "Manga Nhật",
+        subtitleVi = "Viền mực đậm · Bóng cứng lệch góc · Đậm chất truyện tranh"
+    ),
+    ZEN_MINIMAL(
+        key = "zen_minimal",
+        titleVi = "Trà đạo Zen",
+        subtitleVi = "Thoáng mắt · Đường mảnh · Chấm đỏ son tối giản"
+    ),
+    WAGASHI_SOFT(
+        key = "wagashi_soft",
+        titleVi = "Kẹo Nhật",
+        subtitleVi = "Bo tròn mềm · Viền kép dịu · Dễ thương nhẹ nhàng"
+    ),
+    SHIBUYA_NEON(
+        key = "shibuya_neon",
+        titleVi = "Phố đêm Tokyo",
+        subtitleVi = "Góc vát hiện đại · Viền phát sáng · Cá tính nổi bật"
     )
 }
 

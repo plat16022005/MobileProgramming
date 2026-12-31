@@ -7,6 +7,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -17,12 +19,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.group02.mobile.ui.components.JlptBadge
 import com.group02.mobile.ui.components.NihonStyleCard
-import com.group02.mobile.ui.components.nihonStyleShape
+import com.group02.mobile.ui.components.*
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.TtsManager
 import com.group02.mobile.viewmodel.ReferenceViewModel
@@ -34,6 +38,7 @@ fun ExpressionsScreen(
     onNavigateBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
     val expressions by viewModel.expressions.collectAsState()
     val level by viewModel.expressionLevel.collectAsState()
     val query by viewModel.expressionQuery.collectAsState()
@@ -47,44 +52,25 @@ fun ExpressionsScreen(
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text("13.220 Thành ngữ & Cụm từ", fontFamily = NotoSansJP, fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 19.sp)
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại", tint = TextPrimary)
-                    }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = InkDark)
+            NihonStyleTopBar(
+                title = "13.220 Thành ngữ & Cụm từ",
+                jpCaption = "句",
+                onNavigateBack = onNavigateBack
             )
         },
         containerColor = InkBlack
     ) { innerPadding ->
         Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-            OutlinedTextField(
+            NihonStyleSearchField(
                 value = query,
                 onValueChange = { viewModel.onExpressionQueryChange(it) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                placeholder = { Text("Tìm thành ngữ, cụm nói tiếng Nhật hoặc nghĩa Việt...", color = TextHint, fontSize = 14.sp) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = SakuraPink) },
-                trailingIcon = {
-                    if (query.isNotEmpty()) {
-                        IconButton(onClick = { viewModel.onExpressionQueryChange("") }) {
-                            Icon(Icons.Default.Close, contentDescription = "Xóa", tint = TextSecondary)
-                        }
-                    }
+                onSearch = {
+                    focusManager.clearFocus()
+                    viewModel.performExpressionSearch()
                 },
-                singleLine = true,
-                shape = nihonStyleShape(false),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = TextPrimary,
-                    unfocusedTextColor = TextPrimary,
-                    focusedBorderColor = SakuraPink,
-                    unfocusedBorderColor = CardBorder,
-                    focusedContainerColor = InkDarkSolid,
-                    unfocusedContainerColor = InkDarkSolid
-                )
+                placeholder = "Tìm thành ngữ (nhấn Enter)...",
+                accent = SakuraPink,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
 
             Row(
@@ -96,16 +82,11 @@ fun ExpressionsScreen(
             ) {
                 listOf("ALL", "N5", "N4", "N3", "N2", "N1").forEach { lvl ->
                     val selected = level == lvl
-                    FilterChip(
+                    NihonStyleFilterChip(
                         selected = selected,
                         onClick = { viewModel.setExpressionLevel(lvl) },
-                        label = { Text(if (lvl == "ALL") "Tất cả" else lvl, fontWeight = FontWeight.Bold) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = NihonRedLight,
-                            selectedLabelColor = TextPrimary,
-                            containerColor = InkDark,
-                            labelColor = TextSecondary
-                        )
+                        label = if (lvl == "ALL") "Tất cả" else lvl,
+                        accent = NihonRedLight
                     )
                 }
             }

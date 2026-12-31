@@ -130,10 +130,14 @@ class ReferenceViewModel(application: Application) : AndroidViewModel(applicatio
     fun onExpressionQueryChange(query: String) {
         _expressionQuery.value = query
         exprSearchJob?.cancel()
-        exprSearchJob = viewModelScope.launch {
-            delay(180)
+        if (query.isBlank()) {
             loadExpressions(reset = true)
         }
+    }
+
+    fun performExpressionSearch() {
+        exprSearchJob?.cancel()
+        loadExpressions(reset = true)
     }
 
     fun loadExpressions(reset: Boolean = false) {
@@ -171,10 +175,14 @@ class ReferenceViewModel(application: Application) : AndroidViewModel(applicatio
     fun onAtejiQueryChange(query: String) {
         _atejiQuery.value = query
         atejiSearchJob?.cancel()
-        atejiSearchJob = viewModelScope.launch {
-            delay(160)
+        if (query.isBlank()) {
             loadAtejiWords()
         }
+    }
+
+    fun performAtejiSearch() {
+        atejiSearchJob?.cancel()
+        loadAtejiWords()
     }
 
     fun loadAtejiWords() {

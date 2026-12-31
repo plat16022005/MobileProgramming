@@ -44,23 +44,10 @@ fun DictionarySelectionScreen(
     }
     Scaffold(
         topBar = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                CenterAlignedTopAppBar(
-                    title = {
-                        Text(
-                            text = "Tra cứu & Công cụ",
-                            fontFamily = NotoSansJP,
-                            fontWeight = FontWeight.Bold,
-                            color = TextPrimary,
-                            fontSize = 20.sp
-                        )
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = topBarColor
-                    )
-                )
-                HorizontalDivider(color = CardBorder, thickness = 0.8.dp)
-            }
+            NihonStyleTopBar(
+                title = "Tra cứu & Công cụ",
+                jpCaption = "辞書"
+            )
         },
         containerColor = InkBlack
     ) { innerPadding ->
@@ -197,11 +184,7 @@ fun DictionarySelectionScreen(
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val alphaShape = when (uiStyle) {
-                        NihonlishUiStyle.WASHI_EDITORIAL -> RoundedCornerShape(3.dp)
-                        NihonlishUiStyle.PLAYFUL_3D -> RoundedCornerShape(16.dp)
-                        NihonlishUiStyle.CLASSIC -> RoundedCornerShape(14.dp)
-                    }
+                    val alphaShape = nihonStyleIconShape(uiStyle)
                     Box(
                         modifier = Modifier
                             .size(56.dp)

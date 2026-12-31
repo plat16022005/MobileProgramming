@@ -45,6 +45,7 @@ import com.group02.mobile.data.model.alphabet.KanaType
 import com.group02.mobile.data.model.content.KanaDbInfo
 import com.group02.mobile.data.repository.ContentRepository
 import com.group02.mobile.data.repository.KanaRepository
+import com.group02.mobile.ui.components.*
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.TtsManager
 
@@ -103,6 +104,8 @@ fun KanaRowListScreen(
         KanaProgressStore.countPracticedFromSet(practicedSet, displayedRows, activeType)
     }
 
+    val hasWp = NihonlishThemeState.hasActiveWallpaper
+    val barColor = if (hasWp) InkDarkSolid.copy(alpha = 0.94f) else InkDark
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -111,189 +114,145 @@ fun KanaRowListScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
                 .navigationBarsPadding()
         ) {
-            // Top bar with inline Script Segmented Switcher
-            Surface(color = InkDark, modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = onNavigateBack) {
+            // Top bar with inline Script Segmented Switcher (edge-to-edge behind status bar)
+            NihonStyleTopBar(
+                title = "",
+                onNavigateBack = onNavigateBack,
+                titleContent = {
+                    NihonStyleTabBar(
+                        tabs = listOf(
+                            NihonTabItem(label = "ひらがな", accent = SakuraPink),
+                            NihonTabItem(label = "カタカナ", accent = GoldAccent)
+                        ),
+                        selectedIndex = if (activeType == KanaType.HIRAGANA) 0 else 1,
+                        onSelectTab = { idx ->
+                            activeType = if (idx == 0) KanaType.HIRAGANA else KanaType.KATAKANA
+                        }
+                    )
+                },
+                actions = {
+                    NihonStyleIconButton(
+                        onClick = { isGridMode = !isGridMode },
+                        size = 36.dp
+                    ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Quay lại",
-                            tint = TextPrimary
+                            imageVector = if (isGridMode) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
+                            contentDescription = if (isGridMode) "Xem dạng danh sách" else "Xem dạng bảng 5 cột",
+                            tint = accent,
+                            modifier = Modifier.size(19.dp)
                         )
                     }
+                }
+            )
 
+            // 3 Category Tabs
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(barColor)
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+            ) {
+                NihonStyleTabBar(
+                    tabs = listOf(
+                        NihonTabItem(label = "Cơ bản (46)", accent = accent),
+                        NihonTabItem(label = "Âm đục (25)", accent = accent),
+                        NihonTabItem(label = "Âm ghép (33)", accent = accent)
+                    ),
+                    selectedIndex = selectedTab,
+                    onSelectTab = { selectedTab = it }
+                )
+            }
+
+            // Frosted progress, counterpart toolbar & Gojūon column headers
+            Surface(
+                color = if (hasWp) InkDarkSolid.copy(alpha = 0.90f) else Color.Transparent,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 8.dp)
-                            .background(InkBlack, RoundedCornerShape(12.dp))
-                            .border(1.dp, CardBorder, RoundedCornerShape(12.dp))
-                            .padding(3.dp)
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        listOf(
-                            KanaType.HIRAGANA to "ひらがな",
-                            KanaType.KATAKANA to "カタカナ"
-                        ).forEach { (type, label) ->
-                            val selected = activeType == type
-                            val pillColor = if (type == KanaType.HIRAGANA) SakuraPink else GoldAccent
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             Box(
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(9.dp))
-                                    .background(if (selected) pillColor.copy(alpha = 0.22f) else Color.Transparent)
-                                    .border(
-                                        width = if (selected) 1.dp else 0.dp,
-                                        color = if (selected) pillColor else Color.Transparent,
-                                        shape = RoundedCornerShape(9.dp)
-                                    )
-                                    .clickable { activeType = type }
-                                    .padding(vertical = 8.dp),
-                                contentAlignment = Alignment.Center
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(GoldAccent)
+                            )
+                            Text(
+                                text = "Đã luyện $tabPracticedChars / $tabTotalChars chữ",
+                                color = TextPrimary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                fontFamily = NotoSansJP
+                            )
+                        }
+
+                        if (isGridMode) {
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = if (showCounterpart) accent.copy(alpha = 0.16f) else InkMedium,
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (showCounterpart) accent.copy(alpha = 0.7f) else CardBorder
+                                ),
+                                modifier = Modifier.clickable { showCounterpart = !showCounterpart }
                             ) {
-                                Text(
-                                    text = label,
-                                    color = if (selected) pillColor else TextSecondary,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    fontFamily = NotoSansJP
-                                )
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.SwapHoriz,
+                                        contentDescription = null,
+                                        tint = if (showCounterpart) accent else TextSecondary,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = "Đối chiếu あ↔ア",
+                                        color = if (showCounterpart) accent else TextSecondary,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                             }
                         }
                     }
 
-                    IconButton(onClick = { isGridMode = !isGridMode }) {
-                        Icon(
-                            imageVector = if (isGridMode) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
-                            contentDescription = if (isGridMode) "Xem dạng danh sách" else "Xem dạng bảng 5 cột",
-                            tint = accent
-                        )
-                    }
-                }
-            }
-
-            // 3 Category Tabs
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(InkDark)
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                listOf(
-                    0 to "Cơ bản (46)",
-                    1 to "Âm đục (25)",
-                    2 to "Âm ghép (33)"
-                ).forEach { (idx, label) ->
-                    val selected = selectedTab == idx
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (selected) accent else InkMedium,
-                        border = BorderStroke(1.dp, if (selected) accent else CardBorder),
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable { selectedTab = idx }
-                    ) {
-                        Text(
-                            text = label,
-                            color = if (selected) InkBlack else TextSecondary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = NotoSansJP,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp)
-                        )
-                    }
-                }
-            }
-
-            // Compact progress & counterpart toolbar
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(GoldAccent)
-                    )
-                    Text(
-                        text = "Đã luyện $tabPracticedChars / $tabTotalChars chữ",
-                        color = TextSecondary,
-                        fontSize = 12.sp,
-                        fontFamily = NotoSansJP
-                    )
-                }
-
-                if (isGridMode) {
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = if (showCounterpart) accent.copy(alpha = 0.16f) else InkDark,
-                        border = BorderStroke(
-                            1.dp,
-                            if (showCounterpart) accent.copy(alpha = 0.7f) else CardBorder
-                        ),
-                        modifier = Modifier.clickable { showCounterpart = !showCounterpart }
-                    ) {
+                    // Column headers for Gojūon chart in Grid Mode
+                    if (isGridMode) {
+                        val colHeaders = if (selectedTab == 2) listOf("YA", "YU", "YO") else listOf("A", "I", "U", "E", "O")
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
+                                .padding(bottom = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.SwapHoriz,
-                                contentDescription = null,
-                                tint = if (showCounterpart) accent else TextSecondary,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Text(
-                                text = "Đối chiếu あ↔ア",
-                                color = if (showCounterpart) accent else TextSecondary,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold
-                            )
+                            colHeaders.forEach { header ->
+                                Text(
+                                    text = header,
+                                    color = TextSecondary,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = NotoSansJP,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                         }
                     }
-                }
-            }
-
-            // Column headers for Gojūon chart in Grid Mode
-            if (isGridMode) {
-                val colHeaders = if (selectedTab == 2) listOf("YA", "YU", "YO") else listOf("A", "I", "U", "E", "O")
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .padding(bottom = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    colHeaders.forEach { header ->
-                        Text(
-                            text = header,
-                            color = TextHint,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = NotoSansJP,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
+                    HorizontalDivider(color = CardBorder, thickness = 0.8.dp)
                 }
             }
 
@@ -573,7 +532,7 @@ fun KanaRowListScreen(
                                 val found = KanaLearningHints.findCharacterAndRow(confGlyph)
                                 Surface(
                                     shape = RoundedCornerShape(10.dp),
-                                    color = InkBlack,
+                                    color = InkMedium,
                                     border = BorderStroke(1.dp, WarningOrange.copy(alpha = 0.55f)),
                                     modifier = Modifier.clickable {
                                         if (found != null) {
@@ -718,62 +677,72 @@ private fun GojuonRowBlock(
     onCharTap: (KanaCharacter) -> Unit,
     onRowPractice: () -> Unit
 ) {
+    val hasWp = NihonlishThemeState.hasActiveWallpaper
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = if (hasWp) InkDarkSolid.copy(alpha = 0.90f) else Color.Transparent,
+            border = if (hasWp) BorderStroke(0.8.dp, CardBorder) else null,
+            modifier = Modifier.fillMaxWidth()
         ) {
             Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (hasWp) Modifier.padding(horizontal = 10.dp, vertical = 6.dp) else Modifier),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = row.rowNameDisplay,
-                    color = TextPrimary,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = NotoSansJP
-                )
-                if (bestScore > 0) {
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = SuccessGreen.copy(alpha = 0.16f)
-                    ) {
-                        Text(
-                            text = "Cao nhất $bestScore%",
-                            color = SuccessGreen,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
-                    }
-                }
-            }
-
-            Surface(
-                shape = RoundedCornerShape(999.dp),
-                color = InkDark,
-                border = BorderStroke(0.8.dp, accent.copy(alpha = 0.45f)),
-                modifier = Modifier.clickable { onRowPractice() }
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "Luyện",
-                        color = accent,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
+                        text = row.rowNameDisplay,
+                        color = TextPrimary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = NotoSansJP
                     )
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.size(12.dp)
-                    )
+                    if (bestScore > 0) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = SuccessGreen.copy(alpha = 0.16f)
+                        ) {
+                            Text(
+                                text = "Cao nhất $bestScore%",
+                                color = SuccessGreen,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = InkDark,
+                    border = BorderStroke(0.8.dp, accent.copy(alpha = 0.45f)),
+                    modifier = Modifier.clickable { onRowPractice() }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Text(
+                            text = "Luyện",
+                            color = accent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(12.dp)
+                        )
+                    }
                 }
             }
         }

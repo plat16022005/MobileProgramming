@@ -30,6 +30,7 @@ import com.group02.mobile.data.model.alphabet.KanaType
 import com.group02.mobile.data.model.content.KanaDbInfo
 import com.group02.mobile.data.repository.ContentRepository
 import com.group02.mobile.data.repository.KanaRepository
+import com.group02.mobile.ui.components.*
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.TtsManager
 import com.group02.mobile.viewmodel.KanaViewModel
@@ -178,28 +179,10 @@ fun StudyContent(
                 .fillMaxSize()
                 .navigationBarsPadding()
         ) {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = title,
-                        fontFamily = NotoSansJP,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
-                        fontSize = 19.sp
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Quay lại",
-                            tint = TextPrimary
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = InkDark
-                )
+            NihonStyleTopBar(
+                title = title,
+                jpCaption = "学",
+                onNavigateBack = onNavigateBack
             )
 
             LinearProgressIndicator(
@@ -238,7 +221,7 @@ fun StudyContent(
                             ) {
                                 Text(
                                     text = glyph,
-                                    color = if (selected) InkBlack else TextSecondary,
+                                    color = if (selected) OnAccent else TextSecondary,
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     fontFamily = NotoSansJP,

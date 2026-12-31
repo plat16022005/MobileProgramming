@@ -56,49 +56,75 @@ fun DailyLessonScreen(
                 .navigationBarsPadding()
         ) {
             // ── Top Bar ────────────────────────────────────────────────────────
-            CenterAlignedTopAppBar(
-                title = {
+            NihonStyleTopBar(
+                title = "Từ cần học hôm nay",
+                jpCaption = "学習",
+                onNavigateBack = onNavigateBack,
+                titleContent = {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = "Từ cần học hôm nay",
                             fontFamily = NotoSansJP,
                             fontWeight = FontWeight.Bold,
                             color = TextPrimary,
-                            fontSize = 20.sp
+                            fontSize = 18.sp
                         )
                         if (totalCount > 0) {
                             val remainingCount = totalCount - learnedCount
                             Text(
                                 text = "Còn $remainingCount từ chưa thuộc",
                                 color = GoldAccent,
-                                fontSize = 13.sp,
+                                fontSize = 12.sp,
                                 fontFamily = NotoSansJP
                             )
                         }
                     }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Quay lại",
-                            tint = TextPrimary
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = InkDark
-                )
+                }
             )
 
-            // ── Progress Bar ───────────────────────────────────────────────────
+            // ── Progress Card ──────────────────────────────────────────────────
             if (totalCount > 0) {
-                NihonStyleProgressBar(
-                    progress = learnedCount.toFloat() / totalCount,
-                    color = GoldAccent,
-                    trackColor = InkLight,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                NihonStyleCard(
+                    containerColor = InkDarkSolid,
+                    borderColor = CardBorder,
+                    accentStripeColor = GoldAccent,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 4.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Tiến độ hôm nay",
+                                color = TextSecondary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                fontFamily = NotoSansJP
+                            )
+                            Text(
+                                text = "$learnedCount/$totalCount từ",
+                                color = GoldAccent,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                        NihonStyleProgressBar(
+                            progress = learnedCount.toFloat() / totalCount,
+                            color = GoldAccent,
+                            trackColor = InkLight,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
             }
 
             // ── Content ────────────────────────────────────────────────────────
@@ -110,14 +136,44 @@ fun DailyLessonScreen(
                 }
 
                 dailyWords.isEmpty() -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "Hôm nay chưa có từ mới.\nBạn đã hoàn thành tất cả! 🎉",
-                            color = TextPrimary,
-                            fontSize = 18.sp,
-                            textAlign = TextAlign.Center,
-                            fontFamily = NotoSansJP
-                        )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(20.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            NihonResultSummaryCard(
+                                outcome = NihonResultOutcome.VICTORY,
+                                badgeText = "完了 · HOÀN THÀNH HÔM NAY",
+                                title = "Đã hoàn thành tất cả từ mới!",
+                                subtitle = "Hôm nay chưa có từ mới cần học thêm. Hãy ôn tập hoặc quay lại vào ngày mai nhé!",
+                                stats = listOf(
+                                    NihonResultStat(
+                                        label = "Trạng thái",
+                                        value = "Hoàn tất",
+                                        valueColor = SuccessGreen
+                                    )
+                                ),
+                                emblem = {
+                                    NihonAccuracyRing(
+                                        pct = 100,
+                                        subtitle = "Xong hôm nay"
+                                    )
+                                }
+                            )
+                            NihonStyleButton(
+                                onClick = onNavigateBack,
+                                containerColor = NihonRedLight,
+                                contentColor = OnAccentLight,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Quay lại Trang chủ", fontWeight = FontWeight.Bold)
+                            }
+                        }
                     }
                 }
 
@@ -148,46 +204,39 @@ fun DailyLessonScreen(
                         // Completion banner
                         if (learnedCount == totalCount && totalCount > 0) {
                             item {
-                                Spacer(modifier = Modifier.height(8.dp))
-                                NihonStyleCard(
-                                    large = true,
-                                    borderColor = GoldAccent,
-                                    accentStripeColor = GoldAccent,
+                                Spacer(modifier = Modifier.height(6.dp))
+                                NihonResultSummaryCard(
+                                    outcome = NihonResultOutcome.VICTORY,
+                                    badgeText = "完了 · MỤC TIÊU HÔM NAY",
+                                    title = "Tuyệt vời! Học xong $totalCount từ!",
+                                    subtitle = "Tất cả từ đã được thêm vào hệ thống ôn tập thông minh. Quay lại ngày mai nhé!",
+                                    stats = listOf(
+                                        NihonResultStat(
+                                            label = "Từ mới đã học",
+                                            value = "$totalCount từ",
+                                            valueColor = GoldAccent
+                                        ),
+                                        NihonResultStat(
+                                            label = "Trạng thái",
+                                            value = "Hoàn thành",
+                                            valueColor = SuccessGreen
+                                        )
+                                    ),
+                                    emblem = {
+                                        NihonAccuracyRing(
+                                            pct = 100,
+                                            subtitle = "$totalCount/$totalCount từ"
+                                        )
+                                    }
+                                )
+                                Spacer(modifier = Modifier.height(10.dp))
+                                NihonStyleButton(
+                                    onClick = onNavigateBack,
+                                    containerColor = GoldAccent,
+                                    contentColor = OnAccent,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(24.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally
-                                    ) {
-                                        Text("🎉", fontSize = 40.sp)
-                                        Spacer(modifier = Modifier.height(8.dp))
-                                        Text(
-                                            text = "Tuyệt vời! Bạn đã học xong\n$totalCount từ hôm nay!",
-                                            color = GoldAccent,
-                                            fontSize = 18.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            textAlign = TextAlign.Center,
-                                            fontFamily = NotoSansJP
-                                        )
-                                        Spacer(modifier = Modifier.height(8.dp))
-                                        Text(
-                                            text = "Quay lại ngày mai để ôn lại nhé.",
-                                            color = TextSecondary,
-                                            fontSize = 14.sp,
-                                            textAlign = TextAlign.Center,
-                                            fontFamily = NotoSansJP
-                                        )
-                                        Spacer(modifier = Modifier.height(16.dp))
-                                        NihonStyleButton(
-                                            onClick = onNavigateBack,
-                                            containerColor = GoldAccent,
-                                            contentColor = OnAccent
-                                        ) {
-                                            Text("Hoàn thành", fontWeight = FontWeight.Bold)
-                                        }
-                                    }
+                                    Text("Hoàn thành", fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -246,36 +295,36 @@ private fun DailyWordItem(
                 }
 
                 // Action buttons
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     // "Đã thuộc" toggle
-                    IconButton(
+                    NihonStyleIconButton(
                         onClick = onToggleLearned,
-                        modifier = Modifier
-                            .padding(end = 4.dp)
-                            .background(
-                                if (isLearned) GoldAccent.copy(alpha = 0.15f) else InkBlack,
-                                RoundedCornerShape(50)
-                            )
+                        containerColor = if (isLearned) GoldAccent.copy(alpha = 0.18f) else InkMedium,
+                        size = 40.dp
                     ) {
                         Icon(
                             imageVector = if (isLearned) Icons.Filled.CheckCircle
                                           else Icons.Outlined.CheckCircle,
                             contentDescription = "Đã thuộc",
-                            tint = if (isLearned) GoldAccent else TextHint
+                            tint = if (isLearned) GoldAccent else TextHint,
+                            modifier = Modifier.size(21.dp)
                         )
                     }
 
                     // TTS button
-                    IconButton(
+                    NihonStyleIconButton(
                         onClick = onSpeak,
-                        modifier = Modifier
-                            .background(InkBlack, RoundedCornerShape(50))
-                            .padding(4.dp)
+                        containerColor = InkMedium,
+                        size = 40.dp
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.VolumeUp,
                             contentDescription = "Phát âm",
-                            tint = SakuraPink
+                            tint = SakuraPink,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -293,15 +342,20 @@ private fun DailyWordItem(
                 fontFamily = NotoSansJP
             )
 
-            // ── Learned badge ─────────────────────────────────────────────────
-            if (isLearned) {
+            // ── Level / Learned badges ───────────────────────────────────────
+            if (word.level.isNotBlank() || isLearned) {
                 Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = "✅ Đã thêm vào hệ thống ôn tập",
-                    color = GoldAccent,
-                    fontSize = 13.sp,
-                    fontFamily = NotoSansJP
-                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (word.level.isNotBlank()) {
+                        NihonStyleBadge(text = word.level, accent = SakuraPink)
+                    }
+                    if (isLearned) {
+                        NihonStyleBadge(text = "Đã thuộc ✓", accent = GoldAccent)
+                    }
+                }
             }
         }
     }

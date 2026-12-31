@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.group02.mobile.R
+import com.group02.mobile.ui.components.*
 import com.group02.mobile.ui.theme.*
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -70,10 +71,12 @@ fun BossInfoDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        Card(
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = InkDark),
-            border = BorderStroke(1.5.dp, GoldAccent.copy(alpha = 0.65f)),
+        val bossAvatarShape = nihonStyleAvatarShape()
+        NihonStyleCard(
+            containerColor = InkDarkSolid,
+            borderColor = GoldAccent.copy(alpha = 0.72f),
+            accentStripeColor = accentColor,
+            large = true,
             modifier = Modifier
                 .fillMaxWidth(0.94f)
                 .heightIn(max = 680.dp)
@@ -101,15 +104,15 @@ fun BossInfoDialog(
                                 fontWeight = FontWeight.ExtraBold,
                                 fontFamily = NotoSansJP
                             )
-                            IconButton(
+                            NihonStyleIconButton(
                                 onClick = onDismiss,
-                                modifier = Modifier.size(28.dp)
+                                size = 30.dp
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Close,
                                     contentDescription = "Đóng",
                                     tint = TextSecondary,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
                             }
                         }
@@ -128,7 +131,7 @@ fun BossInfoDialog(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(4.dp),
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(10.dp))
+                                        .clip(nihonStyleShape(false))
                                         .clickable { selectedBoss = b }
                                         .padding(horizontal = 2.dp, vertical = 2.dp)
                                 ) {
@@ -138,11 +141,11 @@ fun BossInfoDialog(
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier
                                             .size(42.dp)
-                                            .clip(CircleShape)
+                                            .clip(bossAvatarShape)
                                             .border(
                                                 width = if (isSel) 2.2.dp else 1.dp,
                                                 color = if (isSel) GoldAccent else CardBorder,
-                                                shape = CircleShape
+                                                shape = bossAvatarShape
                                             )
                                     )
                                     Text(
@@ -218,8 +221,8 @@ fun BossInfoDialog(
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .size(82.dp)
-                                .clip(RoundedCornerShape(18.dp))
-                                .border(2.dp, GoldAccent.copy(alpha = 0.9f), RoundedCornerShape(18.dp))
+                                .clip(bossAvatarShape)
+                                .border(2.dp, GoldAccent.copy(alpha = 0.9f), bossAvatarShape)
                         )
                         Column(
                             modifier = Modifier.weight(1f),
@@ -550,6 +553,32 @@ fun BossInfoDialog(
                                     )
                                 }
                             }
+
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = GoldAccent.copy(alpha = 0.11f),
+                                border = BorderStroke(0.8.dp, GoldAccent.copy(alpha = 0.45f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = "Cơ chế Phản Đòn",
+                                        color = GoldAccent,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                    Text(
+                                        text = "Khi Boss tung chiêu đặc biệt, bạn có thể vẽ Kanji hoặc đọc câu hội thoại trong Chương trước khi hết giờ. Đúng không gợi ý: chặn 100% chiêu và phản công thường (không tích nội tại). Dùng gợi ý: giảm 50% sát thương chiêu. Sát thương trả lời sai cơ bản vẫn tính.",
+                                        color = TextPrimary,
+                                        fontSize = 12.sp,
+                                        lineHeight = 17.sp,
+                                        fontFamily = NotoSansJP
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -677,16 +706,16 @@ private fun liveSkillStatusLine(
         "Hũ Vàng: ${state.manekiCoins}/4 đồng · Đã hồi máu ${state.manekiHealsUsed}/2 lần"
     BossSkillId.TENGU_WIND_PRESSURE -> {
         val sec = ceil(windRemainingMs / 1000.0).toInt().coerceAtLeast(0)
-        if (windRemainingMs > 0L) "Thanh gió còn ${sec}s (Thuận Phong · 112% ST)" else "Đã hết gió (Ngược Gió · 94% ST)"
+        if (windRemainingMs > 0L) "Thanh gió còn ${sec}s (Thuận Phong · 122% ST)" else "Đã hết gió (Ngược Gió · 94% ST)"
     }
     BossSkillId.DARUMA_UNYIELDING -> when (state.darumaPhase) {
         1 -> "Giai đoạn 1 · Giảm sát thương (88%), dưới 70% sẽ bật khiên"
         2 -> "Giai đoạn 2 · Đang bật Khiên Bất Khuất ${state.darumaShieldStacks}/3 tầng"
-        else -> "Giai đoạn 3 · Phá Thế (gây 128% sát thương)"
+        else -> "Giai đoạn 3 · Phá Thế (gây 140% sát thương)"
     }
     BossSkillId.KAPPA_TIDE_CYCLE -> {
         val high = BossSkillEngine.isKappaHighTide(questionIndex)
         if (high) "Nhịp hiện tại: Nước Lên (85% ST) · Đã hồi ${state.kappaHealsUsed}/2 lần"
-        else "Nhịp hiện tại: Nước Rút (132% ST) · Đã hồi ${state.kappaHealsUsed}/2 lần"
+        else "Nhịp hiện tại: Nước Rút (145% ST) · Đã hồi ${state.kappaHealsUsed}/2 lần"
     }
 }

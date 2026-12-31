@@ -43,7 +43,8 @@ import com.group02.mobile.data.repository.ResolvedExerciseDraft
 import com.group02.mobile.ui.components.CurriculumExerciseDialog
 import com.group02.mobile.ui.components.JlptBadge
 import com.group02.mobile.ui.components.NihonStyleButton
-import com.group02.mobile.ui.components.NihonStyleOutlinedButton
+import com.group02.mobile.ui.components.NihonStyleCard
+import com.group02.mobile.ui.components.*
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.SoundEffectManager
 import com.group02.mobile.utils.TtsManager
@@ -214,23 +215,10 @@ fun LessonDetailScreen(
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = content?.lesson?.titleVi ?: "Bài học",
-                        fontFamily = NotoSansJP,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
-                        fontSize = 18.sp,
-                        maxLines = 1
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại", tint = TextPrimary)
-                    }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = InkDark)
+            NihonStyleTopBar(
+                title = content?.lesson?.titleVi ?: "Bài học",
+                jpCaption = "学",
+                onNavigateBack = onNavigateBack
             )
         },
         bottomBar = {
@@ -443,19 +431,20 @@ fun LessonDetailScreen(
                     )
 
                     completionMessage?.let { msg ->
-                        Surface(
-                            color = SuccessGreen.copy(alpha = 0.18f),
-                            border = BorderStroke(1.dp, SuccessGreen.copy(alpha = 0.6f)),
-                            shape = RoundedCornerShape(10.dp),
+                        NihonStyleCard(
+                            containerColor = InkDarkSolid,
+                            borderColor = SuccessGreen.copy(alpha = 0.7f),
+                            accentStripeColor = SuccessGreen,
+                            onClick = { viewModel.clearCompletionMessage() },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 8.dp)
-                                .clickable { viewModel.clearCompletionMessage() }
                         ) {
                             Text(
                                 text = msg,
                                 color = SuccessGreen,
                                 fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.padding(12.dp)
                             )
                         }
@@ -467,56 +456,27 @@ fun LessonDetailScreen(
                             "kaiwa" to "Hội thoại (${loaded.kaiwa.size})"
                         )
                         val kanaTabIdx = selectedTab.coerceIn(0, 1)
-                        TabRow(
-                            selectedTabIndex = kanaTabIdx,
-                            containerColor = InkDark,
-                            contentColor = GoldAccent
-                        ) {
-                            kanaTabs.forEachIndexed { idx, (secKey, label) ->
-                                val isSelected = kanaTabIdx == idx
-                                val subLabel = if (secKey == "kaiwa") {
-                                    if (isKaiwaPracticed) "Đã luyện ✓" else "Luyện thêm"
+                        NihonStyleTabBar(
+                            tabs = kanaTabs.map { (secKey, label) ->
+                                val sub = if (secKey == "kaiwa") {
+                                    if (isKaiwaPracticed) "✓" else "+"
                                 } else {
                                     when {
-                                        secKey !in requiredSections -> "Không có"
-                                        secKey in passedSections.value || isCompleted -> "Đã đạt ✓"
-                                        else -> "Bắt buộc"
+                                        secKey !in requiredSections -> null
+                                        secKey in passedSections.value || isCompleted -> "✓"
+                                        else -> "!"
                                     }
                                 }
-                                val subColor = if (secKey == "kaiwa") {
-                                    if (isKaiwaPracticed) GoldAccent else GoldAccent.copy(alpha = 0.85f)
-                                } else {
-                                    when {
-                                        secKey !in requiredSections -> TextHint
-                                        secKey in passedSections.value || isCompleted -> SuccessGreen
-                                        else -> SakuraPink
-                                    }
-                                }
-                                Tab(
-                                    selected = isSelected,
-                                    onClick = { selectedTab = idx },
-                                    text = {
-                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                            Text(
-                                                text = label,
-                                                fontSize = 12.sp,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                                color = if (isSelected) GoldAccent else TextSecondary
-                                            )
-                                            Text(
-                                                text = subLabel,
-                                                fontSize = 9.sp,
-                                                maxLines = 1,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = subColor
-                                            )
-                                        }
-                                    }
+                                NihonTabItem(
+                                    label = label,
+                                    badge = sub,
+                                    accent = if (secKey == "kaiwa") GoldAccent else if (secKey in passedSections.value || isCompleted) SuccessGreen else SakuraPink
                                 )
-                            }
-                        }
+                            },
+                            selectedIndex = kanaTabIdx,
+                            onSelectTab = { selectedTab = it },
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                        )
                         if (kanaTabIdx == 0) {
                             val kanaResume = remember(lessonId, draftRevision) { draftProgress("kana") }
                             KanaLessonContent(
@@ -563,61 +523,29 @@ fun LessonDetailScreen(
                             "grammar" to "Ngữ pháp",
                             "kaiwa" to "Hội thoại"
                         )
-                        TabRow(
-                            selectedTabIndex = selectedTab.coerceIn(0, tabs.lastIndex),
-                            containerColor = InkDark,
-                            contentColor = GoldAccent
-                        ) {
-                            tabs.forEachIndexed { idx, (secKey, label) ->
-                                val isSelected = selectedTab == idx
+                        val lessonTabIdx = selectedTab.coerceIn(0, tabs.lastIndex)
+                        NihonStyleTabBar(
+                            tabs = tabs.map { (secKey, label) ->
                                 val secDone = secKey != "kaiwa" && (secKey in passedSections.value || isCompleted)
-                                val subLabel = if (secKey == "kaiwa") {
-                                    if (isKaiwaPracticed) "Đã luyện ✓" else "Luyện thêm"
+                                val sub = if (secKey == "kaiwa") {
+                                    if (isKaiwaPracticed) "✓" else "+"
                                 } else {
                                     when {
-                                        secKey !in requiredSections -> "Không có"
-                                        secDone -> "Đã đạt ✓"
-                                        else -> "Bắt buộc"
+                                        secKey !in requiredSections -> null
+                                        secDone -> "✓"
+                                        else -> "!"
                                     }
                                 }
-                                val subColor = if (secKey == "kaiwa") {
-                                    if (isKaiwaPracticed) GoldAccent else GoldAccent.copy(alpha = 0.85f)
-                                } else {
-                                    when {
-                                        secKey !in requiredSections -> TextHint
-                                        secDone -> SuccessGreen
-                                        else -> SakuraPink
-                                    }
-                                }
-                                Tab(
-                                    selected = isSelected,
-                                    onClick = { selectedTab = idx },
-                                    text = {
-                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                            Text(
-                                                text = label,
-                                                fontSize = 11.sp,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                fontWeight = if (isSelected || secDone) FontWeight.Bold else FontWeight.Normal,
-                                                color = when {
-                                                    isSelected -> GoldAccent
-                                                    secDone -> SuccessGreen
-                                                    else -> TextSecondary
-                                                }
-                                            )
-                                            Text(
-                                                text = subLabel,
-                                                fontSize = 9.sp,
-                                                maxLines = 1,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = subColor
-                                            )
-                                        }
-                                    }
+                                NihonTabItem(
+                                    label = label,
+                                    badge = sub,
+                                    accent = if (secKey == "kaiwa") GoldAccent else if (secDone) SuccessGreen else SakuraPink
                                 )
-                            }
-                        }
+                            },
+                            selectedIndex = lessonTabIdx,
+                            onSelectTab = { selectedTab = it },
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
 
                         when (selectedTab) {
                             0 -> LazyColumn(

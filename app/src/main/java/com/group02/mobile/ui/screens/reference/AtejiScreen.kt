@@ -8,6 +8,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -18,12 +20,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.group02.mobile.ui.components.JlptBadge
 import com.group02.mobile.ui.components.NihonStyleCard
-import com.group02.mobile.ui.components.nihonStyleShape
+import com.group02.mobile.ui.components.*
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.TtsManager
 import com.group02.mobile.viewmodel.ReferenceViewModel
@@ -36,6 +40,7 @@ fun AtejiScreen(
     onWordClick: (String) -> Unit
 ) {
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
     val items by viewModel.atejiWords.collectAsState()
     val level by viewModel.atejiLevel.collectAsState()
     val query by viewModel.atejiQuery.collectAsState()
@@ -48,22 +53,10 @@ fun AtejiScreen(
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        "239 Từ Ateji (Mượn âm)",
-                        fontFamily = NotoSansJP,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
-                        fontSize = 20.sp
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại", tint = TextPrimary)
-                    }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = InkDark)
+            NihonStyleTopBar(
+                title = "239 Từ Ateji (Mượn âm)",
+                jpCaption = "当",
+                onNavigateBack = onNavigateBack
             )
         },
         containerColor = InkBlack
@@ -82,29 +75,16 @@ fun AtejiScreen(
                 )
             }
 
-            OutlinedTextField(
+            NihonStyleSearchField(
                 value = query,
                 onValueChange = { viewModel.onAtejiQueryChange(it) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                placeholder = { Text("Tìm từ Ateji (vd: 寿司, cà phê, chúc mừng...)", color = TextHint, fontSize = 14.sp) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = SakuraPink) },
-                trailingIcon = {
-                    if (query.isNotEmpty()) {
-                        IconButton(onClick = { viewModel.onAtejiQueryChange("") }) {
-                            Icon(Icons.Default.Close, contentDescription = "Xóa", tint = TextSecondary)
-                        }
-                    }
+                onSearch = {
+                    focusManager.clearFocus()
+                    viewModel.performAtejiSearch()
                 },
-                singleLine = true,
-                shape = nihonStyleShape(false),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = TextPrimary,
-                    unfocusedTextColor = TextPrimary,
-                    focusedBorderColor = SakuraPink,
-                    unfocusedBorderColor = CardBorder,
-                    focusedContainerColor = InkDarkSolid,
-                    unfocusedContainerColor = InkDarkSolid
-                )
+                placeholder = "Tìm từ Ateji (nhấn Enter)...",
+                accent = SakuraPink,
+                modifier = Modifier.padding(horizontal = 16.dp)
             )
 
             Row(
@@ -116,22 +96,11 @@ fun AtejiScreen(
             ) {
                 listOf("ALL", "N5", "N4", "N3", "N2", "N1").forEach { lvl ->
                     val selected = level == lvl
-                    FilterChip(
+                    NihonStyleFilterChip(
                         selected = selected,
                         onClick = { viewModel.setAtejiLevel(lvl) },
-                        label = { Text(if (lvl == "ALL") "Tất cả" else lvl, fontWeight = FontWeight.Bold, fontSize = 12.sp) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = NihonRedLight,
-                            selectedLabelColor = TextPrimary,
-                            containerColor = InkDark,
-                            labelColor = TextSecondary
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = selected,
-                            borderColor = CardBorder,
-                            selectedBorderColor = NihonRedLight
-                        )
+                        label = if (lvl == "ALL") "Tất cả" else lvl,
+                        accent = NihonRedLight
                     )
                 }
             }

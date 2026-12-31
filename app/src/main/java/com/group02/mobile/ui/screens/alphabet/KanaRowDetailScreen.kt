@@ -39,6 +39,7 @@ import com.group02.mobile.data.model.alphabet.KanaType
 import com.group02.mobile.data.model.content.KanaDbInfo
 import com.group02.mobile.data.repository.ContentRepository
 import com.group02.mobile.data.repository.KanaRepository
+import com.group02.mobile.ui.components.*
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.TtsManager
 
@@ -115,15 +116,18 @@ fun KanaRowDetailScreen(
                 .fillMaxSize()
                 .navigationBarsPadding()
         ) {
-            CenterAlignedTopAppBar(
-                title = {
+            NihonStyleTopBar(
+                title = row.rowNameDisplay,
+                jpCaption = if (kanaType == KanaType.HIRAGANA) "平" else "片",
+                onNavigateBack = onNavigateBack,
+                titleContent = {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = row.rowNameDisplay,
                             fontFamily = NotoSansJP,
                             fontWeight = FontWeight.Bold,
                             color = TextPrimary,
-                            fontSize = 19.sp
+                            fontSize = 18.sp
                         )
                         Text(
                             text = if (kanaType == KanaType.HIRAGANA) "Hiragana • ${row.characters.size} chữ" else "Katakana • ${row.characters.size} chữ",
@@ -132,19 +136,7 @@ fun KanaRowDetailScreen(
                             fontWeight = FontWeight.Medium
                         )
                     }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Quay lại",
-                            tint = TextPrimary
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = InkDark
-                )
+                }
             )
 
             Column(

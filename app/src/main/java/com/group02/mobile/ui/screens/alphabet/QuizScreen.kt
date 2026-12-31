@@ -2,7 +2,9 @@ package com.group02.mobile.ui.screens.alphabet
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
@@ -19,6 +21,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.group02.mobile.data.model.alphabet.KanaType
 import com.group02.mobile.data.repository.DashboardRepository
 import com.group02.mobile.data.repository.KanaRepository
+import com.group02.mobile.ui.components.*
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.SoundEffectManager
 import com.group02.mobile.viewmodel.KanaViewModel
@@ -214,67 +217,67 @@ fun QuizContent(
                 .fillMaxSize()
                 .navigationBarsPadding()
         ) {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = title,
-                        fontFamily = NotoSansJP,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
-                        fontSize = 20.sp
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Quay lại",
-                            tint = TextPrimary
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = InkDark
-                )
+            NihonStyleTopBar(
+                title = title,
+                jpCaption = "試",
+                onNavigateBack = onNavigateBack
             )
 
             if (showResult) {
-                // Result Screen
+                val pct = if (totalQuestions <= 0) 0 else (score * 100) / totalQuestions
+                val grade = resolveNihonResultGrade(pct)
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(24.dp),
+                        .verticalScroll(rememberScrollState())
+                        .padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                    verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)
                 ) {
-                    Text(
-                        text = "Kết quả",
-                        fontSize = 32.sp,
-                        color = TextPrimary,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = NotoSansJP
+                    NihonResultSummaryCard(
+                        outcome = if (pct >= 70) NihonResultOutcome.VICTORY else NihonResultOutcome.SUMMARY,
+                        badgeText = "完了 · KẾT QUẢ TRẮC NGHIỆM",
+                        title = grade.labelVi,
+                        subtitle = if (pct >= 80) {
+                            "Bạn nhận diện bảng chữ cái rất tốt!"
+                        } else {
+                            "Ôn thêm một lượt nữa để thuộc nằm lòng nhé."
+                        },
+                        stats = listOf(
+                            NihonResultStat(
+                                label = "Số câu đúng",
+                                value = "$score / $totalQuestions",
+                                valueColor = if (pct >= 70) com.group02.mobile.ui.theme.SuccessGreen else TextPrimary
+                            ),
+                            NihonResultStat(
+                                label = "Độ chính xác",
+                                value = "$pct%",
+                                valueColor = GoldAccent
+                            )
+                        ),
+                        emblem = {
+                            NihonAccuracyRing(
+                                pct = pct,
+                                subtitle = "$score / $totalQuestions câu"
+                            )
+                        }
                     )
-                    Spacer(modifier = Modifier.height(24.dp))
-                    Text(
-                        text = "$score / $totalQuestions",
-                        fontSize = 48.sp,
-                        color = SakuraPink,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = NotoSansJP
-                    )
-                    Spacer(modifier = Modifier.height(32.dp))
-                    Button(
+                    NihonStyleButton(
                         onClick = onRetry,
-                        colors = ButtonDefaults.buttonColors(containerColor = NihonRedLight)
+                        containerColor = NihonRedLight,
+                        contentColor = OnAccentLight,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Thử Lại")
+                        Text("Thử lại", fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     }
-                    Spacer(modifier = Modifier.height(16.dp))
-                    OutlinedButton(
+                    NihonStyleOutlinedButton(
                         onClick = onNavigateBack,
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = SakuraPink)
+                        borderColor = CardBorder,
+                        contentColor = SakuraPink,
+                        containerColor = InkDarkSolid,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Về Menu")
+                        Text("Quay lại", fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     }
                 }
             } else if (options.isNotEmpty()) {
@@ -390,7 +393,7 @@ fun QuizContent(
                             onClick = onNextQuestion,
                             colors = ButtonDefaults.buttonColors(containerColor = SakuraPink)
                         ) {
-                            Text(if (totalAnswered >= totalQuestions) "Xem kết quả" else "Câu Tiếp Theo", color = InkBlack)
+                            Text(if (totalAnswered >= totalQuestions) "Xem kết quả" else "Câu Tiếp Theo", color = OnAccent, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

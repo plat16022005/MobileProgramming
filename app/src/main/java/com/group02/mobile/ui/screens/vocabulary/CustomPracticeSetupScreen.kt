@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.group02.mobile.data.model.vocabulary.PracticeMode
+import com.group02.mobile.ui.components.*
 import com.group02.mobile.viewmodel.CustomPracticeViewModel
 import com.group02.mobile.ui.theme.*
 
@@ -53,20 +54,10 @@ fun CustomPracticeSetupScreen(
     Scaffold(
         containerColor = InkBlack,
         topBar = {
-            TopAppBar(
-                title = { 
-                    Text("Luyện tập Tùy chỉnh", fontFamily = NotoSansJP, fontWeight = FontWeight.Bold) 
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Trở về")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = InkDark,
-                    titleContentColor = TextPrimary,
-                    navigationIconContentColor = TextPrimary
-                )
+            NihonStyleTopBar(
+                title = "Luyện tập Tùy chỉnh",
+                jpCaption = "定",
+                onNavigateBack = onNavigateBack
             )
         }
     ) { padding ->

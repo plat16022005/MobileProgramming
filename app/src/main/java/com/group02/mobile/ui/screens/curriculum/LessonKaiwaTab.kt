@@ -38,6 +38,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import com.group02.mobile.ui.components.NihonStyleButton
+import com.group02.mobile.ui.components.NihonStyleCard
+import com.group02.mobile.ui.components.NihonStyleFilterChip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -62,6 +65,7 @@ import com.group02.mobile.ui.theme.GoldAccent
 import com.group02.mobile.ui.theme.HeroGradientStart
 import com.group02.mobile.ui.theme.InkBlack
 import com.group02.mobile.ui.theme.InkDark
+import com.group02.mobile.ui.theme.InkDarkSolid
 import com.group02.mobile.ui.theme.InkMedium
 import com.group02.mobile.ui.theme.NihonRed
 import com.group02.mobile.ui.theme.OnAccent
@@ -158,15 +162,10 @@ fun LessonKaiwaTab(
         // Optional Kaiwa practice CTA (counts toward streak, never blocks lesson completion)
         if (kaiwaExerciseCount > 0 && onStartKaiwaExercises != null) {
             item {
-                Button(
-                    onClick = {
-                        onStartKaiwaExercises()
-                    },
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = GoldAccent,
-                        contentColor = OnAccent
-                    ),
+                NihonStyleButton(
+                    onClick = { onStartKaiwaExercises() },
+                    containerColor = GoldAccent,
+                    contentColor = OnAccent,
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -255,13 +254,11 @@ fun LessonKaiwaTab(
 
         items(dialogues, key = { it.id }) { dialogue ->
             val isPlaying = playingDialogueId == dialogue.id
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = InkDark),
-                border = BorderStroke(
-                    width = if (isPlaying) 1.5.dp else 1.dp,
-                    color = if (isPlaying) GoldAccent.copy(alpha = 0.85f) else CardBorder
-                ),
+            NihonStyleCard(
+                containerColor = InkDarkSolid,
+                borderColor = if (isPlaying) GoldAccent.copy(alpha = 0.85f) else CardBorder,
+                accentStripeColor = if (isPlaying) GoldAccent else SakuraPink,
+                large = true,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -461,29 +458,11 @@ private fun KaiwaToggleChip(
     activeColor: Color = SakuraPink,
     onClick: () -> Unit
 ) {
-    FilterChip(
+    NihonStyleFilterChip(
         selected = selected,
         onClick = onClick,
-        label = {
-            Text(
-                text = label,
-                fontSize = 12.sp,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                fontFamily = NotoSansJP
-            )
-        },
-        colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = activeColor.copy(alpha = 0.18f),
-            selectedLabelColor = activeColor,
-            containerColor = InkDark,
-            labelColor = TextSecondary
-        ),
-        border = FilterChipDefaults.filterChipBorder(
-            enabled = true,
-            selected = selected,
-            borderColor = CardBorder,
-            selectedBorderColor = activeColor.copy(alpha = 0.7f)
-        )
+        label = label,
+        accent = activeColor
     )
 }
 

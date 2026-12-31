@@ -49,6 +49,7 @@ sealed class AuthScreen(val route: String) {
     object Ateji : AuthScreen("ateji")
     object Review : AuthScreen("review")
     object DailyLesson : AuthScreen("daily_lesson")
+    object Omikuji : AuthScreen("omikuji")
     object GrammarList : AuthScreen("grammar_list")
     object GrammarLevel : AuthScreen("grammar_level/{level}") {
         fun createRoute(level: String) = "grammar_level/$level"

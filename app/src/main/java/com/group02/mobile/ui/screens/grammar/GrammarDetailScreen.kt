@@ -33,7 +33,7 @@ import com.group02.mobile.ui.components.NihonStyleBadge
 import com.group02.mobile.ui.components.NihonStyleButton
 import com.group02.mobile.ui.components.NihonStyleCard
 import com.group02.mobile.ui.components.NihonStyleSectionHeader
-import com.group02.mobile.ui.components.SentenceWithVocabCard
+import com.group02.mobile.ui.components.*
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.TtsManager
 
@@ -66,26 +66,10 @@ fun GrammarDetailScreen(
                 .fillMaxSize()
                 .navigationBarsPadding()
         ) {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Chi tiết ngữ pháp",
-                        fontFamily = NotoSansJP,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
-                        fontSize = 20.sp
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Quay lại",
-                            tint = TextPrimary
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = InkDark)
+            NihonStyleTopBar(
+                title = "Chi tiết ngữ pháp",
+                jpCaption = "文法",
+                onNavigateBack = onNavigateBack
             )
 
             Column(
@@ -230,12 +214,18 @@ fun GrammarDetailScreen(
                 if (grammar.longExplanation.isNotBlank()) {
                     Column {
                         SectionTitle("Giải thích chi tiết")
-                        Text(
-                            text = grammar.longExplanation,
-                            fontSize = 15.sp,
-                            color = TextSecondary,
-                            lineHeight = 22.sp
-                        )
+                        NihonStyleCard(
+                            accentStripeColor = SakuraPink,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = grammar.longExplanation,
+                                fontSize = 15.sp,
+                                color = TextPrimary,
+                                lineHeight = 23.sp,
+                                modifier = Modifier.padding(14.dp)
+                            )
+                        }
                     }
                 }
 

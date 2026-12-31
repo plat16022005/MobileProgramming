@@ -55,19 +55,37 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.group02.mobile.R
 import com.group02.mobile.data.model.content.CurriculumExercise
+import com.group02.mobile.data.model.content.UnitCounterChallenge
 import com.group02.mobile.data.repository.ExerciseSampler
 import com.group02.mobile.ui.components.MatchPairsExerciseView
+import com.group02.mobile.ui.components.NihonBossOutcomeEmblem
+import com.group02.mobile.ui.components.NihonMistakeReviewCard
+import com.group02.mobile.ui.components.NihonResultOutcome
+import com.group02.mobile.ui.components.NihonResultStat
+import com.group02.mobile.ui.components.NihonResultSummaryCard
+import com.group02.mobile.ui.components.NihonStyleBadge
+import com.group02.mobile.ui.components.NihonStyleButton
+import com.group02.mobile.ui.components.NihonStyleCard
+import com.group02.mobile.ui.components.NihonStyleIconButton
+import com.group02.mobile.ui.components.NihonStyleOutlinedButton
+import com.group02.mobile.ui.components.NihonStyleSectionHeader
+import com.group02.mobile.ui.components.NihonStyleTopBar
 import com.group02.mobile.ui.components.SentenceBuildExerciseView
 import com.group02.mobile.ui.components.SpeakingPracticeExerciseView
 import com.group02.mobile.ui.components.StarOrderTemplateText
 import com.group02.mobile.ui.components.TrueFalseExerciseView
 import com.group02.mobile.ui.components.TypingInputExerciseView
+import com.group02.mobile.ui.components.nihonStyleAvatarShape
+import com.group02.mobile.ui.components.nihonStyleShape
 import com.group02.mobile.ui.theme.*
+import com.group02.mobile.utils.DigitalInkManager
 import com.group02.mobile.utils.SoundEffectManager
 import com.group02.mobile.utils.TtsManager
 import com.group02.mobile.viewmodel.CurriculumViewModel
@@ -76,16 +94,6 @@ import kotlinx.coroutines.launch
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlin.math.sin
-
-private data class VictoryParticle(
-    val xFraction: Float,
-    val startY: Float,
-    val speed: Float,
-    val radius: Float,
-    val driftAmp: Float,
-    val phase: Float,
-    val isSakura: Boolean
-)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -100,6 +108,7 @@ fun UnitTestScreen(
     val context = LocalContext.current
     val unit by viewModel.unitTestUnit.collectAsState()
     val questions by viewModel.unitTestQuestions.collectAsState()
+    val counterChallenges by viewModel.unitCounterChallenges.collectAsState()
     val isLoading by viewModel.isUnitTestLoading.collectAsState()
     val rewardGold by viewModel.lastBossRewardGold.collectAsState()
     val firstClear by viewModel.lastBossFirstClear.collectAsState()
@@ -135,6 +144,11 @@ fun UnitTestScreen(
     var showBossInfoDialog by remember(unitId) { mutableStateOf(false) }
     var bossDefeatedPromptShown by remember(unitId) { mutableStateOf(false) }
     var showBossDefeatedChoiceDialog by remember(unitId) { mutableStateOf(false) }
+    var activeCounterChallenge by remember(unitId) { mutableStateOf<UnitCounterChallenge?>(null) }
+    var alternateCounterChallenge by remember(unitId) { mutableStateOf<UnitCounterChallenge?>(null) }
+    var lastCounterKey by remember(unitId) { mutableStateOf("") }
+    var lastCounterWasDraw by remember(unitId) { mutableStateOf(false) }
+    var lastCounterOutcome by remember(unitId, currentIndex) { mutableStateOf<CounterOutcome?>(null) }
     var battlePhase by remember(unitId) { mutableStateOf(BattlePhase.INTRO) }
     var bossAnimState by remember(unitId) { mutableStateOf(BossAnimState.IDLE) }
     var animEventId by remember(unitId) { mutableIntStateOf(0) }
@@ -266,8 +280,21 @@ fun UnitTestScreen(
     // 4b. Skill Burst VFX Overlay Clock
     LaunchedEffect(vfxEventId) {
         if (vfxEventId == 0 || activeVfx == BattleVfxType.NONE) return@LaunchedEffect
+        val duration = when (activeVfx) {
+            BattleVfxType.COUNTER_PERFECT_STRIKE -> 1180
+            BattleVfxType.COUNTER_GUARD_HALF -> 960
+            else -> 680
+        }
+        val easing = if (
+            activeVfx == BattleVfxType.COUNTER_PERFECT_STRIKE ||
+            activeVfx == BattleVfxType.COUNTER_GUARD_HALF
+        ) {
+            LinearEasing
+        } else {
+            FastOutSlowInEasing
+        }
         vfxProgress.snapTo(0f)
-        vfxProgress.animateTo(1f, animationSpec = tween(durationMillis = 680, easing = FastOutSlowInEasing))
+        vfxProgress.animateTo(1f, animationSpec = tween(durationMillis = duration, easing = easing))
     }
 
     // 4c. Player Avatar Flash & Floating Damage/Heal/Shield Popup
@@ -351,6 +378,7 @@ fun UnitTestScreen(
     LaunchedEffect(unitId) {
         TtsManager.init(context)
         SoundEffectManager.init(context)
+        DigitalInkManager.setup("ja")
         viewModel.clearBossRewardState()
         viewModel.loadUnitTest(unitId)
     }
@@ -375,6 +403,11 @@ fun UnitTestScreen(
         showBossInfoDialog = false
         bossDefeatedPromptShown = false
         showBossDefeatedChoiceDialog = false
+        activeCounterChallenge = null
+        alternateCounterChallenge = null
+        lastCounterKey = ""
+        lastCounterWasDraw = false
+        lastCounterOutcome = null
         battlePhase = BattlePhase.INTRO
         bossAnimState = BossAnimState.IDLE
         animEventId++
@@ -391,60 +424,35 @@ fun UnitTestScreen(
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Đấu Boss · Chương $unitOrder",
-                        fontFamily = NotoSansJP,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
-                        fontSize = 18.sp
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Quay lại",
-                            tint = TextPrimary
-                        )
-                    }
-                },
+            NihonStyleTopBar(
+                title = "Đấu Boss · Chương $unitOrder",
+                jpCaption = "戦",
+                containerColor = InkDarkSolid,
+                onNavigateBack = onNavigateBack,
                 actions = {
                     if (combo >= 2 && !isFinished) {
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = InkMedium,
-                            border = BorderStroke(
-                                1.dp,
-                                if (combo >= 3) GoldAccent.copy(alpha = 0.55f) else CardBorder
-                            ),
-                            modifier = Modifier.padding(end = 4.dp)
-                        ) {
-                            Text(
-                                text = "Chuỗi $combo",
-                                color = if (combo >= 3) GoldAccent else TextSecondary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
-                        }
+                        NihonStyleBadge(
+                            text = "Chuỗi $combo",
+                            accent = if (combo >= 3) GoldAccent else TextSecondary
+                        )
                     }
                     if (!isFinished) {
-                        IconButton(onClick = { showBossInfoDialog = true }) {
+                        NihonStyleIconButton(
+                            onClick = { showBossInfoDialog = true },
+                            size = 36.dp
+                        ) {
                             Icon(
                                 imageVector = Icons.Outlined.Info,
                                 contentDescription = "Thông tin Boss",
-                                tint = GoldAccent
+                                tint = GoldAccent,
+                                modifier = Modifier.size(19.dp)
                             )
                         }
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = InkDark)
+                }
             )
         },
-        containerColor = InkBlack
+        containerColor = InkBlackSolid
     ) { innerPadding ->
         when {
             isLoading -> {
@@ -474,44 +482,7 @@ fun UnitTestScreen(
                 val bossRemainPct = if (questions.isEmpty()) 100 else bossHpPercent(skillState.currentHp, skillState.maxHp)
                 val passed = skillState.playerHp > 0 && bossRemainPct <= 30
 
-                // 5. Victory Chest Spring Entrance & Falling Particles
-                val chestScale = remember(passed, submitted) { Animatable(if (passed) 0.6f else 1f) }
-
-                val particles = remember {
-                    List(18) { i ->
-                        VictoryParticle(
-                            xFraction = ((i * 37 + 13) % 100) / 100f,
-                            startY = ((i * 53) % 100) / 100f,
-                            speed = 0.25f + ((i * 17) % 10) * 0.04f,
-                            radius = 4f + (i % 4) * 2.2f,
-                            driftAmp = 14f + (i % 5) * 4f,
-                            phase = i * 0.9f,
-                            isSakura = i % 2 == 0
-                        )
-                    }
-                }
-                val particleClock by infiniteTransition.animateFloat(
-                    initialValue = 0f,
-                    targetValue = 1f,
-                    animationSpec = infiniteRepeatable(
-                        animation = tween(durationMillis = 4800, easing = LinearEasing),
-                        repeatMode = RepeatMode.Restart
-                    ),
-                    label = "victoryParticles"
-                )
-
                 LaunchedEffect(Unit) {
-                    if (passed) {
-                        launch {
-                            chestScale.animateTo(
-                                targetValue = 1f,
-                                animationSpec = spring(
-                                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                                    stiffness = Spring.StiffnessMedium
-                                )
-                            )
-                        }
-                    }
                     if (!submitted) {
                         submitted = true
                         if (passed) {
@@ -538,279 +509,227 @@ fun UnitTestScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Card(
-                        shape = RoundedCornerShape(22.dp),
-                        colors = CardDefaults.cardColors(containerColor = InkDark),
-                        border = BorderStroke(1.8.dp, if (passed) GoldAccent else ErrorRed),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(
-                                    Brush.verticalGradient(
-                                        if (passed) {
-                                            listOf(HeroGradientStart, InkDark)
-                                        } else {
-                                            listOf(HeroGradientMid, InkDark)
+                    NihonResultSummaryCard(
+                        outcome = if (passed) NihonResultOutcome.VICTORY else NihonResultOutcome.DEFEAT,
+                        badgeText = if (passed) {
+                            "勝利 · CHIẾN THẮNG CHƯƠNG $unitOrder"
+                        } else {
+                            "再挑戦 · CHƯA VƯỢT QUA CHƯƠNG $unitOrder"
+                        },
+                        title = if (passed) "CHIẾN THẮNG!" else "CHƯA VƯỢT QUA CHƯƠNG",
+                        subtitle = if (passed) {
+                            boss.defeatLine
+                        } else if (skillState.playerHp <= 0) {
+                            "Bạn đã cạn HP trước khi kết thúc trận đấu với ${boss.nameVi}. Giữ HP > 0 và hạ máu Boss xuống ≤30% để chiến thắng."
+                        } else {
+                            "${boss.nameVi} vẫn còn $bossRemainPct% HP. Hãy hạ máu Boss xuống ≤30% (vạch vàng) và giữ HP > 0 để chiến thắng!"
+                        },
+                        stats = listOf(
+                            NihonResultStat(
+                                label = "Độ chính xác",
+                                value = "$pct% · $score/${questions.size}",
+                                valueColor = if (passed) SuccessGreen else TextPrimary
+                            ),
+                            NihonResultStat(
+                                label = "Máu Boss",
+                                value = "$bossRemainPct% HP",
+                                valueColor = if (bossRemainPct <= 30) GoldAccent else NihonRedLight,
+                                accentBorder = if (bossRemainPct <= 30) GoldAccent.copy(alpha = 0.65f) else null
+                            ),
+                            NihonResultStat(
+                                label = "Máu của bạn",
+                                value = "${skillState.playerHp}/${skillState.playerMaxHp} HP",
+                                valueColor = if (skillState.playerHp > 0) SuccessGreen else ErrorRed
+                            ),
+                            NihonResultStat(
+                                label = "Combo cao nhất",
+                                value = "x$bestCombo",
+                                valueColor = GoldAccent
+                            )
+                        ),
+                        emblem = {
+                            NihonBossOutcomeEmblem(
+                                passed = passed,
+                                bossDrawableRes = boss.drawableRes,
+                                bossNameVi = boss.nameVi,
+                                bossRemainPct = bossRemainPct,
+                                victoryChestDrawableRes = R.drawable.victory_chest_seal
+                            )
+                        },
+                        extraContent = {
+                            // Boss HP threshold visual bar with 30% victory marker
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = nihonStyleShape(false),
+                                color = InkMedium,
+                                border = BorderStroke(1.dp, CardBorder.copy(alpha = 0.6f))
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "Thanh máu Boss",
+                                            color = TextSecondary,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        Text(
+                                            text = "Mục tiêu ≤30%",
+                                            color = GoldAccent,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(10.dp)
+                                            .clip(RoundedCornerShape(999.dp))
+                                            .background(InkLight)
+                                    ) {
+                                        val remainFraction = (bossRemainPct / 100f).coerceIn(0f, 1f)
+                                        if (remainFraction > 0f) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxHeight()
+                                                    .fillMaxWidth(remainFraction)
+                                                    .clip(RoundedCornerShape(999.dp))
+                                                    .background(if (bossRemainPct <= 30) GoldAccent else ErrorRed)
+                                            )
                                         }
-                                    )
-                                )
-                        ) {
-                            if (passed) {
-                                Canvas(modifier = Modifier.matchParentSize()) {
-                                    particles.forEach { p ->
-                                        val progressY = (p.startY + particleClock * p.speed * 2.2f) % 1f
-                                        val py = progressY * size.height
-                                        val px = p.xFraction * size.width +
-                                            sin((particleClock * 6.283f + p.phase).toDouble()).toFloat() * p.driftAmp
-                                        val alpha = (1f - progressY * 0.65f).coerceIn(0.15f, 0.72f)
-                                        drawCircle(
-                                            color = if (p.isSakura) {
-                                                SakuraPink.copy(alpha = alpha * 0.75f)
-                                            } else {
-                                                GoldAccent.copy(alpha = alpha * 0.85f)
-                                            },
-                                            radius = p.radius,
-                                            center = Offset(px.coerceIn(0f, size.width), py)
+                                        // 30% victory threshold tick
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxHeight()
+                                                .fillMaxWidth(0.30f)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .align(Alignment.CenterEnd)
+                                                    .width(2.dp)
+                                                    .fillMaxHeight()
+                                                    .background(Color.White.copy(alpha = 0.9f))
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (passed && rewardGold > 0 && firstClear) {
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = nihonStyleShape(false),
+                                    color = GoldAccent.copy(alpha = 0.16f),
+                                    border = BorderStroke(1.2.dp, GoldAccent)
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.Center,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 14.dp, vertical = 9.dp)
+                                    ) {
+                                        Image(
+                                            painter = painterResource(id = R.drawable.ic_game_coin),
+                                            contentDescription = "Xu thưởng",
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(
+                                            text = "+$rewardGold Xu thưởng vượt Chương!",
+                                            color = GoldAccent,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.ExtraBold
                                         )
                                     }
                                 }
                             }
 
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(22.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                if (passed) {
-                                    Image(
-                                        painter = painterResource(id = R.drawable.victory_chest_seal),
-                                        contentDescription = "Rương chiến thắng",
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier
-                                            .size(144.dp)
-                                            .graphicsLayer(
-                                                scaleX = chestScale.value,
-                                                scaleY = chestScale.value
-                                            )
-                                            .clip(RoundedCornerShape(22.dp))
-                                            .border(2.dp, GoldAccent.copy(alpha = 0.85f), RoundedCornerShape(22.dp))
-                                    )
-                                    Text(
-                                        text = "CHIẾN THẮNG!",
-                                        color = GoldAccent,
-                                        fontSize = 20.sp,
-                                        fontWeight = FontWeight.ExtraBold
-                                    )
-                                    Text(
-                                        text = boss.defeatLine,
-                                        color = TextPrimary,
-                                        fontSize = 13.sp,
-                                        textAlign = TextAlign.Center
-                                    )
-                                } else {
-                                    Image(
-                                        painter = painterResource(id = boss.drawableRes),
-                                        contentDescription = boss.nameVi,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier
-                                            .size(76.dp)
-                                            .clip(CircleShape)
-                                            .border(2.dp, ErrorRed, CircleShape)
-                                    )
-                                    Text(
-                                        text = "CHƯA VƯỢT QUA CHƯƠNG",
-                                        color = ErrorRed,
-                                        fontSize = 18.sp,
-                                        fontWeight = FontWeight.ExtraBold
-                                    )
-                                    Text(
-                                        text = if (skillState.playerHp <= 0) {
-                                            "Bạn đã cạn HP trước khi kết thúc trận đấu với ${boss.nameVi}. Giữ HP > 0 và hạ máu Boss xuống ≤30% để chiến thắng."
-                                        } else {
-                                            "${boss.nameVi} vẫn còn $bossRemainPct% HP. Hãy hạ máu Boss xuống ≤30% (vạch vàng) và giữ HP > 0 để chiến thắng!"
-                                        },
-                                        color = TextSecondary,
-                                        fontSize = 13.sp,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
-
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                            if (passed) {
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = nihonStyleShape(false),
+                                    color = SuccessGreen.copy(alpha = 0.12f),
+                                    border = BorderStroke(1.dp, SuccessGreen.copy(alpha = 0.45f))
                                 ) {
-                                    Surface(
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = InkMedium,
-                                        border = BorderStroke(1.dp, CardBorder)
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.Center,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 12.dp, vertical = 8.dp)
                                     ) {
+                                        Icon(
+                                            imageVector = Icons.Default.CheckCircle,
+                                            contentDescription = null,
+                                            tint = SuccessGreen,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
                                         Text(
-                                            text = "$pct% · $score/${questions.size}",
-                                            color = if (passed) SuccessGreen else TextPrimary,
+                                            text = "Đã mở khóa Chương ${unitOrder + 1}",
+                                            color = SuccessGreen,
                                             fontSize = 13.sp,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                            fontWeight = FontWeight.Bold
                                         )
                                     }
-                                    Surface(
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = InkMedium,
-                                        border = BorderStroke(
-                                            1.dp,
-                                            if (bossRemainPct <= 30) GoldAccent.copy(alpha = 0.7f) else CardBorder
-                                        )
-                                    ) {
-                                        Text(
-                                            text = "Boss còn $bossRemainPct%",
-                                            color = if (bossRemainPct <= 30) GoldAccent else NihonRedLight,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                        )
-                                    }
-                                    Surface(
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = InkMedium,
-                                        border = BorderStroke(1.dp, CardBorder)
-                                    ) {
-                                        Text(
-                                            text = "${skillState.playerHp}/${skillState.playerMaxHp} HP",
-                                            color = if (skillState.playerHp > 0) SuccessGreen else ErrorRed,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                        )
-                                    }
-                                    Surface(
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = InkMedium,
-                                        border = BorderStroke(1.dp, CardBorder)
-                                    ) {
-                                        Text(
-                                            text = "Combo x$bestCombo",
-                                            color = GoldAccent,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                        )
-                                    }
-                                }
-
-                                if (passed && rewardGold > 0 && firstClear) {
-                                    Surface(
-                                        shape = RoundedCornerShape(14.dp),
-                                        color = GoldAccent.copy(alpha = 0.2f),
-                                        border = BorderStroke(1.2.dp, GoldAccent)
-                                    ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
-                                        ) {
-                                            Image(
-                                                painter = painterResource(id = R.drawable.ic_game_coin),
-                                                contentDescription = "Xu thưởng",
-                                                modifier = Modifier.size(20.dp)
-                                            )
-                                            Text(
-                                                text = "+$rewardGold Xu thưởng vượt Chương!",
-                                                color = GoldAccent,
-                                                fontSize = 14.sp,
-                                                fontWeight = FontWeight.ExtraBold
-                                            )
-                                        }
-                                    }
-                                }
-
-                                if (passed) {
-                                    Text(
-                                        text = "Đã mở khóa Chương ${unitOrder + 1}",
-                                        color = SakuraPink,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        textAlign = TextAlign.Center
-                                    )
                                 }
                             }
                         }
-                    }
+                    )
 
                     if (!passed) {
-                        Button(
+                        NihonStyleButton(
                             onClick = { restart() },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(50.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = OnAccent),
-                            shape = RoundedCornerShape(12.dp)
+                            containerColor = GoldAccent,
+                            contentColor = OnAccent,
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Icon(Icons.Default.Refresh, contentDescription = null)
+                            Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("Thách đấu lại", fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         }
-                    }
-                    Button(
-                        onClick = onNavigateBack,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(50.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (passed) SuccessGreen else InkDark,
-                            contentColor = if (passed) InkDark else SakuraPink
-                        ),
-                        border = if (!passed) BorderStroke(1.dp, SakuraPink) else null,
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text(
-                            text = if (passed) "Tiếp tục hành trình" else "Quay lại ôn tập",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp
-                        )
+                        NihonStyleOutlinedButton(
+                            onClick = onNavigateBack,
+                            borderColor = SakuraPink.copy(alpha = 0.7f),
+                            contentColor = SakuraPink,
+                            containerColor = InkDarkSolid,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Quay lại ôn tập", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        }
+                    } else {
+                        NihonStyleButton(
+                            onClick = onNavigateBack,
+                            containerColor = SuccessGreen,
+                            contentColor = OnAccentLight,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Tiếp tục hành trình", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        }
                     }
 
                     if (mistakes.isNotEmpty()) {
-                        Text(
-                            text = "Các câu cần chú ý (${mistakes.size})",
-                            color = SakuraPink,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.align(Alignment.Start)
+                        NihonStyleSectionHeader(
+                            title = "Các câu cần chú ý (${mistakes.size})",
+                            jpCaption = "復習"
                         )
                         mistakes.forEach { (ex, userAns) ->
-                            Card(
-                                shape = RoundedCornerShape(12.dp),
-                                colors = CardDefaults.cardColors(containerColor = InkDark),
-                                border = BorderStroke(1.dp, ErrorRed.copy(alpha = 0.4f)),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Text(
-                                        ex.prompt,
-                                        color = TextPrimary,
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        fontFamily = NotoSansJP
-                                    )
-                                    if (ex.contextJp.isNotBlank()) {
-                                        Text(ex.contextJp, color = TextSecondary, fontSize = 13.sp, fontFamily = NotoSansJP)
-                                    }
-                                    Text(
-                                        "Bạn chọn: $userAns  ·  Đúng: ${ex.correctAnswer}",
-                                        color = GoldAccent,
-                                        fontSize = 12.sp
-                                    )
-                                    if (ex.explanation.isNotBlank()) {
-                                        Text(ex.explanation, color = TextSecondary, fontSize = 12.sp, lineHeight = 17.sp)
-                                    }
-                                }
-                            }
+                            NihonMistakeReviewCard(
+                                prompt = ex.prompt,
+                                userAnswer = userAns,
+                                correctAnswer = ex.correctAnswer,
+                                contextJp = ex.contextJp.takeIf { it.isNotBlank() },
+                                explanation = ex.explanation.takeIf { it.isNotBlank() }
+                            )
                         }
                     }
                 }
@@ -838,7 +757,8 @@ fun UnitTestScreen(
                             ok = ok,
                             prevCombo = prevComboVal,
                             newCombo = nextCombo,
-                            answeredInWind = windRemainingMs > 0L
+                            answeredInWind = windRemainingMs > 0L,
+                            deferSpecialAttack = counterChallenges.isNotEmpty()
                         )
 
                         scope.launch {
@@ -945,6 +865,75 @@ fun UnitTestScreen(
                             } else {
                                 combo = 0
                                 mistakes.add(q to userChoice)
+                                if (updated.pendingSpecialBonusDamage > 0 && counterChallenges.isNotEmpty()) {
+                                    // First play normal wrong-answer hit and deduct base miss damage
+                                    bossAnimState = BossAnimState.ATTACK_NORMAL
+                                    animEventId++
+                                    delay(240L)
+                                    skillState = updated
+                                    if (updated.lastPlayerDamageTaken > 0) {
+                                        wrongCount++
+                                    }
+                                    if (updated.lastVfx != BattleVfxType.NONE) {
+                                        activeVfx = updated.lastVfx
+                                        vfxEventId++
+                                    }
+                                    if (updated.lastPlayerDamageTaken == 0 && updated.lastShieldAbsorbed > 0) {
+                                        playerPopupText = "Giáp đỡ ${updated.lastShieldAbsorbed}"
+                                        playerPopupColor = Color(0xFF4FC3F7)
+                                        playerFlashColor = Color(0xFF4FC3F7)
+                                        playerFeedbackEventId++
+                                        SoundEffectManager.playSelectSound()
+                                    } else {
+                                        playerPopupText = "-${updated.lastPlayerDamageTaken} HP"
+                                        playerPopupColor = ErrorRed
+                                        playerFlashColor = ErrorRed
+                                        playerFeedbackEventId++
+                                        missEventId++
+                                        SoundEffectManager.playSound(false)
+                                    }
+                                    delay(420L)
+
+                                    if (updated.playerHp <= 0) {
+                                        val failed = BossSkillEngine.resolveSpecialCounter(
+                                            state = updated,
+                                            totalQuestions = questions.size,
+                                            outcome = CounterOutcome.FAILED
+                                        )
+                                        skillState = failed
+                                        lastCounterOutcome = CounterOutcome.FAILED
+                                        bossLine = failed.lastSkillNote.ifBlank { boss.missLine }
+                                        bossAnimState = restingBossAnim(failed.currentHp, failed.maxHp)
+                                        animEventId++
+                                        battlePhase = BattlePhase.RESULT_SHEET
+                                        return@launch
+                                    }
+
+                                    // Pick alternating Draw (Kanji/Kana) vs Speak (Kaiwa) challenge from this Unit
+                                    val drawPool = counterChallenges.filterIsInstance<UnitCounterChallenge.DrawCharacter>()
+                                    val speakPool = counterChallenges.filterIsInstance<UnitCounterChallenge.SpeakKaiwa>()
+                                    val preferDraw = when {
+                                        drawPool.isNotEmpty() && speakPool.isNotEmpty() -> !lastCounterWasDraw
+                                        drawPool.isNotEmpty() -> true
+                                        else -> false
+                                    }
+                                    val primaryPool = if (preferDraw) drawPool else speakPool
+                                    val altPool = if (preferDraw) speakPool else drawPool
+                                    val primary = primaryPool.filter { it.uniqueKey != lastCounterKey }.randomOrNull()
+                                        ?: primaryPool.random()
+                                    val alternate = altPool.randomOrNull()
+                                    lastCounterKey = primary.uniqueKey
+                                    lastCounterWasDraw = primary is UnitCounterChallenge.DrawCharacter
+                                    activeCounterChallenge = primary
+                                    alternateCounterChallenge = alternate
+                                    bossAnimState = BossAnimState.SKILL_ACTIVATE
+                                    animEventId++
+                                    bossLine = "${boss.skillNameVi}! Phản đòn ngay để chặn -${updated.pendingSpecialBonusDamage} HP!"
+                                    SoundEffectManager.playSelectSound()
+                                    battlePhase = BattlePhase.COUNTER_ATTACK
+                                    return@launch
+                                }
+
                                 bossLine = updated.lastSkillNote.ifBlank { boss.missLine }
                                 val isSpecial = updated.lastBossBonusDamage > 0
                                 bossAnimState = if (isSpecial) BossAnimState.ATTACK_SPECIAL else BossAnimState.ATTACK_NORMAL
@@ -980,6 +969,128 @@ fun UnitTestScreen(
                             bossAnimState = restingBossAnim(updated.currentHp, updated.maxHp)
                             animEventId++
                             // Always show Result Sheet first so learner reads explanation & sees closing speech
+                            battlePhase = BattlePhase.RESULT_SHEET
+                        }
+                    }
+                }
+                val resolveCounterAttack: (CounterOutcome) -> Unit = { outcome ->
+                    if (battlePhase == BattlePhase.COUNTER_ATTACK) {
+                        val beforeState = skillState
+                        val resolvedState = BossSkillEngine.resolveSpecialCounter(
+                            state = beforeState,
+                            totalQuestions = questions.size,
+                            outcome = outcome
+                        )
+                        activeCounterChallenge = null
+                        alternateCounterChallenge = null
+                        lastCounterOutcome = outcome
+                        battlePhase = BattlePhase.ACTION_CINEMATIC
+                        scope.launch {
+                            when (outcome) {
+                                CounterOutcome.PERFECT_COUNTER -> {
+                                    // Beat 1: Shield Parry shatters the incoming Boss Special Attack
+                                    activeVfx = BattleVfxType.COUNTER_PERFECT_STRIKE
+                                    vfxEventId++
+                                    bossAnimState = BossAnimState.ATTACK_SPECIAL
+                                    animEventId++
+                                    bossLine = "Chặn trọn chiêu đặc biệt! Phản công!"
+                                    playerPopupText = "CHẶN 100%!"
+                                    playerPopupColor = SuccessGreen
+                                    playerFlashColor = SuccessGreen
+                                    playerFeedbackEventId++
+                                    SoundEffectManager.playSelectSound()
+                                    delay(420L)
+
+                                    // Beat 2: Counter-Slash rockets upward and hits the Boss
+                                    skillState = resolvedState
+                                    bossLine = resolvedState.lastSkillNote
+                                    lastHitWasCrit = true
+                                    lastDamagePct = resolvedState.lastHitDamagePct
+                                    hitEventId++
+                                    bossAnimState = BossAnimState.HIT
+                                    animEventId++
+                                    playerPopupText = "PHẢN CÔNG!"
+                                    playerPopupColor = GoldAccent
+                                    playerFlashColor = GoldAccent
+                                    playerFeedbackEventId++
+                                    SoundEffectManager.playCollectSound()
+                                    if (resolvedState.currentHp <= 0.001f) {
+                                        delay(340L)
+                                        bossAnimState = BossAnimState.DIE
+                                        animEventId++
+                                        bossLine = boss.defeatLine
+                                        SoundEffectManager.playCollectSound()
+                                        delay(880L)
+                                        if (currentIndex < questions.lastIndex && resolvedState.playerHp > 0 && !bossDefeatedPromptShown) {
+                                            bossDefeatedPromptShown = true
+                                            showBossDefeatedChoiceDialog = true
+                                            return@launch
+                                        }
+                                    } else {
+                                        delay(860L)
+                                    }
+                                }
+
+                                CounterOutcome.HINT_GUARD -> {
+                                    // Kekkai Shield reduces the incoming Boss Special Attack by 50%
+                                    activeVfx = BattleVfxType.COUNTER_GUARD_HALF
+                                    vfxEventId++
+                                    bossAnimState = BossAnimState.ATTACK_SPECIAL
+                                    animEventId++
+                                    bossLine = resolvedState.lastSkillNote
+                                    SoundEffectManager.playSelectSound()
+                                    delay(380L)
+                                    val extraTaken = (resolvedState.lastPlayerDamageTaken - beforeState.lastPlayerDamageTaken).coerceAtLeast(0)
+                                    skillState = resolvedState
+                                    if (extraTaken == 0 && resolvedState.lastShieldAbsorbed > beforeState.lastShieldAbsorbed) {
+                                        val blocked = resolvedState.lastShieldAbsorbed - beforeState.lastShieldAbsorbed
+                                        playerPopupText = "Giáp đỡ $blocked"
+                                        playerPopupColor = Color(0xFF4FC3F7)
+                                        playerFlashColor = Color(0xFF4FC3F7)
+                                        playerFeedbackEventId++
+                                        SoundEffectManager.playSelectSound()
+                                    } else {
+                                        playerPopupText = "ĐỠ ĐÒN -50% · -$extraTaken HP"
+                                        playerPopupColor = WarningOrange
+                                        playerFlashColor = WarningOrange
+                                        playerFeedbackEventId++
+                                        missEventId++
+                                        SoundEffectManager.playSound(false)
+                                    }
+                                    delay(780L)
+                                }
+
+                                CounterOutcome.FAILED -> {
+                                    bossLine = resolvedState.lastSkillNote
+                                    bossAnimState = BossAnimState.ATTACK_SPECIAL
+                                    animEventId++
+                                    delay(240L)
+                                    val extraTaken = (resolvedState.lastPlayerDamageTaken - beforeState.lastPlayerDamageTaken).coerceAtLeast(0)
+                                    skillState = resolvedState
+                                    if (resolvedState.lastVfx != BattleVfxType.NONE) {
+                                        activeVfx = resolvedState.lastVfx
+                                        vfxEventId++
+                                    }
+                                    if (extraTaken == 0 && resolvedState.lastShieldAbsorbed > beforeState.lastShieldAbsorbed) {
+                                        val blocked = resolvedState.lastShieldAbsorbed - beforeState.lastShieldAbsorbed
+                                        playerPopupText = "Giáp đỡ $blocked"
+                                        playerPopupColor = Color(0xFF4FC3F7)
+                                        playerFlashColor = Color(0xFF4FC3F7)
+                                        playerFeedbackEventId++
+                                        SoundEffectManager.playSelectSound()
+                                    } else {
+                                        playerPopupText = "-$extraTaken HP"
+                                        playerPopupColor = ErrorRed
+                                        playerFlashColor = ErrorRed
+                                        playerFeedbackEventId++
+                                        missEventId++
+                                        SoundEffectManager.playSound(false)
+                                    }
+                                    delay(760L)
+                                }
+                            }
+                            bossAnimState = restingBossAnim(resolvedState.currentHp, resolvedState.maxHp)
+                            animEventId++
                             battlePhase = BattlePhase.RESULT_SHEET
                         }
                     }
@@ -1101,18 +1212,15 @@ fun UnitTestScreen(
 
                     // 2. STRICT NON-OVERLAPPING 3-ROW COLUMN (Top Boss HUD · Overlay Stage · Bottom Player HUD)
                     Column(modifier = Modifier.fillMaxSize().zIndex(5f)) {
-                        // 2A. Compact Top Boss HUD (with Circular Boss Avatar + HP + Skill Strip)
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = InkBlack.copy(alpha = 0.80f),
-                            border = BorderStroke(
-                                width = if (isRageMode || hudDangerFlash.value > 0.01f) 1.5.dp else 1.dp,
-                                color = when {
-                                    hudDangerFlash.value > 0.01f -> ErrorRed.copy(alpha = 0.7f)
-                                    isRageMode -> Color(0xFFFF5252).copy(alpha = 0.55f + auraPulse * 0.4f)
-                                    else -> GoldAccent.copy(alpha = 0.45f)
-                                }
-                            ),
+                        // 2A. Compact Top Boss HUD (with style-aware Boss Avatar + HP + Skill Strip)
+                        NihonStyleCard(
+                            containerColor = InkDarkSolid.copy(alpha = 0.88f),
+                            borderColor = when {
+                                hudDangerFlash.value > 0.01f -> ErrorRed.copy(alpha = 0.75f)
+                                isRageMode -> Color(0xFFFF5252).copy(alpha = 0.55f + auraPulse * 0.4f)
+                                else -> GoldAccent.copy(alpha = 0.55f)
+                            },
+                            accentStripeColor = if (isRageMode) ErrorRed else GoldAccent,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 12.dp, vertical = 6.dp)
@@ -1126,18 +1234,19 @@ fun UnitTestScreen(
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    // Boss Circular Avatar (tap to open full Boss Dossier)
+                                    // Boss Avatar (tap to open full Boss Dossier)
+                                    val bossHudAvatarShape = nihonStyleAvatarShape()
                                     Image(
                                         painter = painterResource(id = boss.drawableRes),
                                         contentDescription = "Xem thông tin ${boss.nameVi}",
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier
                                             .size(44.dp)
-                                            .clip(CircleShape)
+                                            .clip(bossHudAvatarShape)
                                             .border(
                                                 width = if (isRageMode) 2.dp else 1.6.dp,
                                                 color = if (isRageMode) Color(0xFFFF5252) else GoldAccent,
-                                                shape = CircleShape
+                                                shape = bossHudAvatarShape
                                             )
                                             .clickable { showBossInfoDialog = true }
                                     )
@@ -1313,14 +1422,11 @@ fun UnitTestScreen(
                                     .align(Alignment.BottomCenter)
                                     .padding(bottom = 12.dp)
                             ) {
-                                Button(
+                                NihonStyleButton(
                                     onClick = { peekStage = false },
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = GoldAccent,
-                                        contentColor = OnAccent
-                                    ),
-                                    shape = RoundedCornerShape(999.dp),
-                                    contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp)
+                                    containerColor = GoldAccent,
+                                    contentColor = OnAccent,
+                                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp)
                                 ) {
                                     Text("Hiện câu hỏi", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
                                 }
@@ -1339,15 +1445,18 @@ fun UnitTestScreen(
                                 val ok = lastAnswerOk == true
                                 val defeatedPlayer = skillState.playerHp <= 0
                                 val fullyBlocked = !ok && skillState.lastPlayerDamageTaken == 0 && skillState.lastShieldAbsorbed > 0
+                                val counterPerfect = lastCounterOutcome == CounterOutcome.PERFECT_COUNTER
+                                val counterHintGuard = lastCounterOutcome == CounterOutcome.HINT_GUARD
                                 val cardAccent = when {
-                                    ok -> SuccessGreen
+                                    ok || counterPerfect -> SuccessGreen
+                                    counterHintGuard -> WarningOrange
                                     fullyBlocked -> Color(0xFF4FC3F7)
                                     else -> ErrorRed
                                 }
-                                Card(
-                                    shape = RoundedCornerShape(16.dp),
-                                    colors = CardDefaults.cardColors(containerColor = InkDark.copy(alpha = 0.96f)),
-                                    border = BorderStroke(1.3.dp, cardAccent),
+                                NihonStyleCard(
+                                    containerColor = InkDarkSolid.copy(alpha = 0.96f),
+                                    borderColor = cardAccent,
+                                    accentStripeColor = cardAccent,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Column(
@@ -1358,6 +1467,10 @@ fun UnitTestScreen(
                                             text = when {
                                                 ok && combo >= 3 -> "Chính xác · Chuỗi $combo câu đúng!"
                                                 ok -> "Chính xác!"
+                                                counterPerfect ->
+                                                    "Phản đòn hoàn hảo! (Mất ${skillState.lastPlayerDamageTaken} HP sai · Chặn chiêu & phản công -${skillState.lastHitDamagePct}% HP Boss) · Đáp án: ${q.correctAnswer}"
+                                                counterHintGuard ->
+                                                    "Đỡ 50% chiêu Boss! (Tổng mất ${skillState.lastPlayerDamageTaken} HP) · Đáp án: ${q.correctAnswer}"
                                                 fullyBlocked -> "Giáp đỡ trọn đòn! Đáp án: ${q.correctAnswer}"
                                                 defeatedPlayer -> "Cạn HP rồi! Đáp án: ${q.correctAnswer}"
                                                 skillState.lastBossBonusDamage > 0 ->
@@ -1394,7 +1507,7 @@ fun UnitTestScreen(
                                                 )
                                             }
                                         }
-                                        Button(
+                                        NihonStyleButton(
                                             onClick = {
                                                 if (currentIndex >= questions.lastIndex || defeatedPlayer) {
                                                     finishWithBossClosingSpeech()
@@ -1404,6 +1517,9 @@ fun UnitTestScreen(
                                                     answered = false
                                                     pickedOption = null
                                                     lastAnswerOk = null
+                                                    lastCounterOutcome = null
+                                                    activeCounterChallenge = null
+                                                    alternateCounterChallenge = null
                                                     peekStage = false
                                                     val tanukiFlip = boss.skillId == BossSkillId.TANUKI_LEAF_GUARD &&
                                                         BossSkillEngine.isTanukiLeafTurn(nextIdx)
@@ -1419,7 +1535,7 @@ fun UnitTestScreen(
                                                             } else if (BossSkillEngine.isKappaHighTide(nextIdx)) {
                                                                 "Thủy Triều Lên · Kappa giảm 15% sát thương!"
                                                             } else {
-                                                                "Thủy Triều Rút · Lộ điểm yếu (132% ST)!"
+                                                                "Thủy Triều Rút · Lộ điểm yếu (145% ST)!"
                                                             }
                                                             delay(700L)
                                                             bossAnimState = restingBossAnim(skillState.currentHp, skillState.maxHp)
@@ -1431,14 +1547,9 @@ fun UnitTestScreen(
                                                     }
                                                 }
                                             },
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(44.dp),
-                                            colors = ButtonDefaults.buttonColors(
-                                                containerColor = GoldAccent,
-                                                contentColor = OnAccent
-                                            ),
-                                            shape = RoundedCornerShape(10.dp)
+                                            modifier = Modifier.fillMaxWidth(),
+                                            containerColor = GoldAccent,
+                                            contentColor = OnAccent
                                         ) {
                                             Text(
                                                 text = if (currentIndex >= questions.lastIndex || defeatedPlayer) {
@@ -1455,12 +1566,14 @@ fun UnitTestScreen(
                         }
 
                         // 2C. Bottom-Pinned Player HUD (no redundant navigationBarsPadding — Scaffold innerPadding handles it!)
-                        Surface(
-                            color = InkDark.copy(alpha = 0.96f),
-                            border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.36f)),
-                            shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
+                        NihonStyleCard(
+                            containerColor = InkDarkSolid.copy(alpha = 0.96f),
+                            borderColor = GoldAccent.copy(alpha = 0.45f),
+                            accentStripeColor = GoldAccent,
+                            large = true,
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
                                 .onGloballyPositioned { coords ->
                                     val rel = coords.boundsInRoot().center - arenaOriginInRoot
                                     val prev = playerCenterInArena
@@ -1505,7 +1618,47 @@ fun UnitTestScreen(
                             .zIndex(10f)
                     )
 
-                    // 3b. Unclipped Player Floating Feedback Popup anchored above Bottom Player HUD
+                    // 3b. Bold Action Callout Banner for Parry / Counter-Strike
+                    if (vfxProgress.value < 0.88f && (
+                            activeVfx == BattleVfxType.COUNTER_PERFECT_STRIKE ||
+                                activeVfx == BattleVfxType.COUNTER_GUARD_HALF
+                            )
+                    ) {
+                        val isPerfect = activeVfx == BattleVfxType.COUNTER_PERFECT_STRIKE
+                        val calloutAccent = if (isPerfect) SuccessGreen else WarningOrange
+                        val calloutBorder = if (isPerfect) GoldAccent else WarningOrange
+                        val calloutAlpha = when {
+                            vfxProgress.value < 0.14f -> vfxProgress.value / 0.14f
+                            vfxProgress.value > 0.72f -> (0.88f - vfxProgress.value) / 0.16f
+                            else -> 1f
+                        }.coerceIn(0f, 1f)
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = InkDarkSolid.copy(alpha = 0.94f),
+                            border = BorderStroke(1.8.dp, calloutBorder),
+                            shadowElevation = 6.dp,
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(top = 128.dp)
+                                .zIndex(14f)
+                                .graphicsLayer(
+                                    alpha = calloutAlpha,
+                                    scaleX = 0.92f + 0.08f * calloutAlpha,
+                                    scaleY = 0.92f + 0.08f * calloutAlpha
+                                )
+                        ) {
+                            Text(
+                                text = if (isPerfect) "CHẶN 100% · PHẢN CÔNG!" else "ĐỠ ĐÒN · GIẢM 50% SÁT THƯƠNG!",
+                                color = calloutAccent,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp)
+                            )
+                        }
+                    }
+
+                    // 3c. Unclipped Player Floating Feedback Popup anchored above Bottom Player HUD
                     if (playerPopupProgress.value < 0.98f && playerPopupText.isNotBlank()) {
                         Surface(
                             shape = RoundedCornerShape(12.dp),
@@ -1531,6 +1684,36 @@ fun UnitTestScreen(
                         }
                     }
 
+                    // 4b. TOP-MOST Counter-Attack ("Phản Đòn") Layer (zIndex 25f — full arena height so ALL buttons stay visible without scrolling)
+                    val activeCounter = activeCounterChallenge
+                    AnimatedVisibility(
+                        visible = battlePhase == BattlePhase.COUNTER_ATTACK && activeCounter != null,
+                        enter = fadeIn() + slideInVertically(initialOffsetY = { it / 6 }),
+                        exit = fadeOut() + slideOutVertically(targetOffsetY = { it / 6 }),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .zIndex(25f)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(InkBlack.copy(alpha = 0.62f))
+                                .clickable(enabled = true, onClick = {})
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (activeCounter != null) {
+                                BossCounterAttackOverlay(
+                                    boss = boss,
+                                    challenge = activeCounter,
+                                    alternateChallenge = alternateCounterChallenge,
+                                    incomingBonusDmg = skillState.pendingSpecialBonusDamage,
+                                    onResolve = resolveCounterAttack
+                                )
+                            }
+                        }
+                    }
+
                     // 4. TOP-MOST Question & Answer Form Layer (zIndex 20f — strictly ABOVE Boss, VFX, and both HUDs!)
                     AnimatedVisibility(
                         visible = battlePhase == BattlePhase.QUESTION_OPEN && !peekStage,
@@ -1545,21 +1728,22 @@ fun UnitTestScreen(
                                 .fillMaxSize()
                                 .background(InkBlack.copy(alpha = 0.62f))
                                 .clickable(enabled = true, onClick = {})
-                                .padding(horizontal = 16.dp, vertical = 20.dp),
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Card(
-                                shape = RoundedCornerShape(22.dp),
-                                colors = CardDefaults.cardColors(containerColor = InkDark.copy(alpha = 0.98f)),
-                                border = BorderStroke(1.4.dp, GoldAccent.copy(alpha = 0.65f)),
+                            NihonStyleCard(
+                                containerColor = InkDarkSolid.copy(alpha = 0.98f),
+                                borderColor = GoldAccent.copy(alpha = 0.72f),
+                                accentStripeColor = GoldAccent,
+                                large = true,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .verticalScroll(rememberScrollState())
-                                        .padding(18.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                        .padding(15.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Row(
@@ -1760,15 +1944,13 @@ fun UnitTestScreen(
                                             )
                                             else -> {
                                                 q.options.forEach { opt ->
-                                                    Surface(
-                                                        shape = RoundedCornerShape(12.dp),
-                                                        color = InkMedium,
-                                                        border = BorderStroke(1.dp, CardBorder),
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .clickable(enabled = !answered) {
-                                                                submitAnswer(opt == q.correctAnswer, opt)
-                                                            }
+                                                    NihonStyleCard(
+                                                        containerColor = InkMedium,
+                                                        borderColor = CardBorder,
+                                                        onClick = if (!answered) {
+                                                            { submitAnswer(opt == q.correctAnswer, opt) }
+                                                        } else null,
+                                                        modifier = Modifier.fillMaxWidth()
                                                     ) {
                                                         Text(
                                                             text = opt,
@@ -1793,64 +1975,88 @@ fun UnitTestScreen(
 
     if (showBossDefeatedChoiceDialog) {
         val remainingCount = (questions.size - (currentIndex + 1)).coerceAtLeast(0)
-        AlertDialog(
-            onDismissRequest = {},
-            containerColor = InkDark,
-            title = {
-                Text(
-                    text = "Boss đã bị hạ gục!",
-                    color = GoldAccent,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontFamily = NotoSansJP
-                )
-            },
-            text = {
-                Text(
-                    text = "${boss.nameVi} đã cạn sạch máu (0/100 HP). Bạn có muốn tiếp tục làm nốt $remainingCount câu còn lại để luyện tập thêm không?",
-                    color = TextPrimary,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                    fontFamily = NotoSansJP
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showBossDefeatedChoiceDialog = false
-                        isFinished = true
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = GoldAccent,
-                        contentColor = OnAccent
-                    ),
-                    shape = RoundedCornerShape(10.dp)
+        Dialog(onDismissRequest = {}) {
+            NihonStyleCard(
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = InkDarkSolid,
+                borderColor = GoldAccent,
+                accentStripeColor = GoldAccent,
+                large = true
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text("Tổng kết ngay", fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                OutlinedButton(
-                    onClick = {
-                        showBossDefeatedChoiceDialog = false
-                        if (currentIndex < questions.lastIndex) {
-                            currentIndex++
-                            answered = false
-                            pickedOption = null
-                            lastAnswerOk = null
-                            peekStage = false
-                            bossAnimState = BossAnimState.DIE
-                            battlePhase = BattlePhase.QUESTION_OPEN
-                        } else {
+                    NihonStyleBadge(
+                        text = "撃破 · ĐÃ HẠ GỤC BOSS",
+                        accent = GoldAccent
+                    )
+    val bossDefeatedAvatarShape = nihonStyleAvatarShape()
+    Image(
+        painter = painterResource(id = boss.drawableRes),
+        contentDescription = boss.nameVi,
+        contentScale = ContentScale.Crop,
+        modifier = Modifier
+            .size(56.dp)
+            .clip(bossDefeatedAvatarShape)
+            .border(1.5.dp, GoldAccent, bossDefeatedAvatarShape)
+    )
+                    Text(
+                        text = "Boss đã bị hạ gục!",
+                        color = GoldAccent,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = NotoSansJP,
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        text = "${boss.nameVi} đã cạn sạch máu (0/100 HP). Bạn có muốn tiếp tục làm nốt $remainingCount câu còn lại để luyện tập thêm không?",
+                        color = TextPrimary,
+                        fontSize = 13.5.sp,
+                        lineHeight = 20.sp,
+                        fontFamily = NotoSansJP,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    NihonStyleButton(
+                        onClick = {
+                            showBossDefeatedChoiceDialog = false
                             isFinished = true
-                        }
-                    },
-                    border = BorderStroke(1.dp, CardBorder),
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    Text("Tiếp tục làm bài", color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                        },
+                        containerColor = GoldAccent,
+                        contentColor = OnAccent,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Tổng kết ngay", fontWeight = FontWeight.Bold, fontSize = 14.5.sp)
+                    }
+                    NihonStyleOutlinedButton(
+                        onClick = {
+                            showBossDefeatedChoiceDialog = false
+                            if (currentIndex < questions.lastIndex) {
+                                currentIndex++
+                                answered = false
+                                pickedOption = null
+                                lastAnswerOk = null
+                                peekStage = false
+                                bossAnimState = BossAnimState.DIE
+                                battlePhase = BattlePhase.QUESTION_OPEN
+                            } else {
+                                isFinished = true
+                            }
+                        },
+                        borderColor = CardBorder,
+                        contentColor = TextPrimary,
+                        containerColor = InkMedium,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Tiếp tục làm bài", fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp)
+                    }
                 }
             }
-        )
+        }
     }
 
     if (showBossInfoDialog) {
@@ -1893,7 +2099,7 @@ private fun BossSkillStatusStrip(
     }
 
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = nihonStyleShape(false),
         color = InkBlack.copy(alpha = 0.65f),
         border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f)),
         modifier = Modifier
@@ -2036,7 +2242,7 @@ private fun BossSkillStatusStrip(
                                     }
                                 }
                                 else -> Text(
-                                    text = "Phá Thế (+28%)",
+                                    text = "Phá Thế (+40%)",
                                     color = Color(0xFFFF5252),
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold
@@ -2047,7 +2253,7 @@ private fun BossSkillStatusStrip(
                         BossSkillId.KAPPA_TIDE_CYCLE -> {
                             val high = BossSkillEngine.isKappaHighTide(questionIndex)
                             Text(
-                                text = if (high) "Nước Lên (85%)" else "Nước Rút (132%)",
+                                text = if (high) "Nước Lên (85%)" else "Nước Rút (145%)",
                                 color = if (high) Color(0xFF4FC3F7) else GoldAccent,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold

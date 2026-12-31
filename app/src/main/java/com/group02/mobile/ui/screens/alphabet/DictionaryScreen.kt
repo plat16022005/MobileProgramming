@@ -34,6 +34,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.group02.mobile.ui.components.JlptBadge
 import com.group02.mobile.ui.components.NihonStyleCard
+import com.group02.mobile.ui.components.NihonStyleFilterChip
+import com.group02.mobile.ui.components.NihonStyleSearchField
+import com.group02.mobile.ui.components.NihonStyleTopBar
+import com.group02.mobile.ui.components.nihonStyleShape
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.viewmodel.DictionaryViewModel
 import com.group02.mobile.viewmodel.FilterType
@@ -72,48 +76,41 @@ fun DictionaryScreen(
                 .fillMaxSize()
                 .navigationBarsPadding()
         ) {
-            CenterAlignedTopAppBar(
-                title = {
-                        Text(
-                            text = if (searchQuery.isEmpty()) {
-                                val lvlLabel = if (currentLevel == "ALL") "Tất cả" else currentLevel
-                                "Từ Điển ($lvlLabel)"
-                            } else "Tìm kiếm",
-                            fontFamily = NotoSansJP,
-                            fontWeight = FontWeight.Bold,
-                            color = TextPrimary,
-                            fontSize = 20.sp
-                        )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Quay lại",
-                            tint = TextPrimary
-                        )
-                    }
-                },
+            NihonStyleTopBar(
+                title = if (searchQuery.isEmpty()) {
+                    val lvlLabel = if (currentLevel == "ALL") "Tất cả" else currentLevel
+                    "Từ Điển ($lvlLabel)"
+                } else "Tìm kiếm",
+                jpCaption = "辞",
+                onNavigateBack = onNavigateBack,
                 actions = {
-                    TextButton(onClick = onNavigateToMyVocabulary) {
-                        Icon(
-                            imageVector = Icons.Default.LibraryBooks,
-                            contentDescription = "Từ của tôi",
-                            tint = SakuraPink,
-                            modifier = Modifier.padding(end = 4.dp)
-                        )
-                        Text("Từ của tôi", color = SakuraPink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                    }
+                    NihonStyleFilterChip(
+                        selected = false,
+                        onClick = onNavigateToMyVocabulary,
+                        label = "Của tôi",
+                        accent = SakuraPink,
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.LibraryBooks,
+                                contentDescription = "Từ của tôi",
+                                tint = SakuraPink,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    )
                     if (searchQuery.isEmpty()) {
                         Box {
-                            TextButton(onClick = { expanded = true }) {
-                                Text(text = currentLevel, color = SakuraPink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                                Icon(imageVector = Icons.Default.ArrowDropDown, contentDescription = null, tint = SakuraPink)
-                            }
+                            NihonStyleFilterChip(
+                                selected = true,
+                                onClick = { expanded = true },
+                                label = currentLevel,
+                                accent = SakuraPink
+                            )
                             DropdownMenu(
                                 expanded = expanded,
                                 onDismissRequest = { expanded = false },
-                                modifier = Modifier.background(InkDark)
+                                shape = nihonStyleShape(false),
+                                containerColor = InkDarkSolid
                             ) {
                                 viewModel.levels.forEach { level ->
                                     DropdownMenuItem(
@@ -127,54 +124,18 @@ fun DictionaryScreen(
                             }
                         }
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = InkDark
-                )
+                }
             )
 
             // Search Bar
-            OutlinedTextField(
+            NihonStyleSearchField(
                 value = searchQuery,
                 onValueChange = { viewModel.onSearchQueryChange(it) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                placeholder = { Text("Tìm kiếm Kanji, Hiragana, Romaji, Nghĩa...", color = TextHint, fontSize = 14.sp) },
-                leadingIcon = { 
-                    IconButton(onClick = { viewModel.performSearch() }) {
-                        Icon(Icons.Default.Search, contentDescription = "Tìm kiếm", tint = SakuraPink)
-                    }
-                },
-                trailingIcon = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (isSearching) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(24.dp).padding(end = 8.dp),
-                                color = SakuraPink,
-                                strokeWidth = 2.dp
-                            )
-                        }
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { viewModel.onSearchQueryChange("") }) {
-                                Icon(Icons.Default.Close, contentDescription = "Xóa", tint = TextSecondary)
-                            }
-                        }
-                    }
-                },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { viewModel.performSearch() }),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = TextPrimary,
-                    unfocusedTextColor = TextPrimary,
-                    focusedBorderColor = SakuraPink,
-                    unfocusedBorderColor = CardBorder,
-                    cursorColor = SakuraPink,
-                    focusedContainerColor = InkDarkSolid,
-                    unfocusedContainerColor = InkDarkSolid
-                ),
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp)
+                onSearch = { viewModel.performSearch() },
+                placeholder = "Tìm kiếm Kanji, Hiragana, Romaji, Nghĩa...",
+                accent = SakuraPink,
+                isLoading = isSearching,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
 
             // Filters
@@ -184,62 +145,23 @@ fun DictionaryScreen(
                     .padding(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                FilterChip(
+                NihonStyleFilterChip(
                     selected = filterType == FilterType.ALL,
                     onClick = { viewModel.setFilterType(FilterType.ALL) },
-                    label = { Text("Tất cả", fontSize = 12.sp) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = SakuraPink,
-                        selectedLabelColor = Color.White,
-                        containerColor = InkDark,
-                        labelColor = TextSecondary
-                    ),
-                    border = FilterChipDefaults.filterChipBorder(
-                        borderColor = CardBorder,
-                        selectedBorderColor = SakuraPink,
-                        borderWidth = 1.dp,
-                        selectedBorderWidth = 1.dp,
-                        enabled = true,
-                        selected = filterType == FilterType.ALL
-                    )
+                    label = "Tất cả",
+                    accent = SakuraPink
                 )
-                FilterChip(
+                NihonStyleFilterChip(
                     selected = filterType == FilterType.LEARNED,
                     onClick = { viewModel.setFilterType(FilterType.LEARNED) },
-                    label = { Text("Đã thuộc", fontSize = 12.sp) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = SuccessGreen,
-                        selectedLabelColor = Color.White,
-                        containerColor = InkDark,
-                        labelColor = TextSecondary
-                    ),
-                    border = FilterChipDefaults.filterChipBorder(
-                        borderColor = CardBorder,
-                        selectedBorderColor = SuccessGreen,
-                        borderWidth = 1.dp,
-                        selectedBorderWidth = 1.dp,
-                        enabled = true,
-                        selected = filterType == FilterType.LEARNED
-                    )
+                    label = "Đã thuộc",
+                    accent = SuccessGreen
                 )
-                FilterChip(
+                NihonStyleFilterChip(
                     selected = filterType == FilterType.NOT_LEARNED,
                     onClick = { viewModel.setFilterType(FilterType.NOT_LEARNED) },
-                    label = { Text("Chưa thuộc", fontSize = 12.sp) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = NihonRedLight,
-                        selectedLabelColor = Color.White,
-                        containerColor = InkDark,
-                        labelColor = TextSecondary
-                    ),
-                    border = FilterChipDefaults.filterChipBorder(
-                        borderColor = CardBorder,
-                        selectedBorderColor = NihonRedLight,
-                        borderWidth = 1.dp,
-                        selectedBorderWidth = 1.dp,
-                        enabled = true,
-                        selected = filterType == FilterType.NOT_LEARNED
-                    )
+                    label = "Chưa thuộc",
+                    accent = NihonRedLight
                 )
             }
 
@@ -248,29 +170,16 @@ fun DictionaryScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 2.dp),
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 WordCategoryFilter.entries.forEach { cat ->
                     val selected = categoryFilter == cat
-                    FilterChip(
+                    NihonStyleFilterChip(
                         selected = selected,
                         onClick = { viewModel.setCategoryFilter(cat) },
-                        label = { Text(cat.label, fontSize = 11.sp) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = GoldAccent,
-                            selectedLabelColor = InkDark,
-                            containerColor = InkDark,
-                            labelColor = TextSecondary
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            borderColor = CardBorder,
-                            selectedBorderColor = GoldAccent,
-                            borderWidth = 1.dp,
-                            selectedBorderWidth = 1.dp,
-                            enabled = true,
-                            selected = selected
-                        )
+                        label = cat.label,
+                        accent = GoldAccent
                     )
                 }
             }

@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.group02.mobile.R
+import com.group02.mobile.ui.components.nihonStyleAvatarShape
+import com.group02.mobile.ui.components.nihonStyleChipShape
 import com.group02.mobile.ui.theme.*
 import kotlin.math.PI
 import kotlin.math.cos
@@ -460,6 +462,14 @@ fun BossBurstVfxOverlay(
             ImageBitmap.imageResource(id = R.drawable.fx_kappa_wave)
         else -> null
     }
+    val counterGuardSprite: ImageBitmap? = if (
+        vfxType == BattleVfxType.COUNTER_GUARD_HALF || vfxType == BattleVfxType.COUNTER_PERFECT_STRIKE
+    ) {
+        ImageBitmap.imageResource(id = R.drawable.fx_counter_guard)
+    } else null
+    val counterSlashSprite: ImageBitmap? = if (vfxType == BattleVfxType.COUNTER_PERFECT_STRIKE) {
+        ImageBitmap.imageResource(id = R.drawable.fx_counter_slash)
+    } else null
 
     Canvas(modifier = modifier) {
         val p = progress.coerceIn(0f, 1f)
@@ -922,6 +932,206 @@ fun BossBurstVfxOverlay(
                 }
             }
 
+            BattleVfxType.COUNTER_GUARD_HALF -> {
+                val guardPos = Offset(playerPos.x, playerPos.y - 76f)
+                if (p <= 0.42f) {
+                    val t = (p / 0.42f).coerceIn(0f, 1f)
+                    // Incoming crimson-gold Boss special energy bolt
+                    val boltPos = Offset(
+                        bossPos.x + (guardPos.x - bossPos.x) * t,
+                        bossPos.y + (guardPos.y - bossPos.y) * t
+                    )
+                    drawLine(
+                        color = Color(0xFFFF5252).copy(alpha = 0.72f),
+                        start = Offset(
+                            bossPos.x + (guardPos.x - bossPos.x) * (t - 0.25f).coerceAtLeast(0f),
+                            bossPos.y + (guardPos.y - bossPos.y) * (t - 0.25f).coerceAtLeast(0f)
+                        ),
+                        end = boltPos,
+                        strokeWidth = 10f,
+                        cap = StrokeCap.Round
+                    )
+                    drawCircle(
+                        color = Color(0xFFFFD54F).copy(alpha = 0.90f),
+                        radius = 18f,
+                        center = boltPos
+                    )
+                    // Snapping open Kekkai Guard Shield
+                    val shieldPop = (t * 1.4f).coerceIn(0f, 1f)
+                    drawCircle(
+                        color = Color(0xFF4CC38A).copy(alpha = 0.30f * shieldPop),
+                        radius = 96f * shieldPop,
+                        center = guardPos
+                    )
+                    counterGuardSprite?.let { sp ->
+                        drawSpriteCentered(
+                            sprite = sp,
+                            center = guardPos,
+                            sizePx = 210f * (0.55f + 0.45f * shieldPop),
+                            rotationDeg = t * 40f,
+                            alpha = (0.35f + 0.65f * shieldPop).coerceIn(0f, 1f)
+                        )
+                    }
+                } else {
+                    val bt = ((p - 0.42f) / 0.58f).coerceIn(0f, 1f)
+                    val bf = (1f - bt).coerceIn(0f, 1f)
+                    // Absorbed ripple & sideways deflected sparks
+                    drawCircle(
+                        color = Color(0xFFFFB74D).copy(alpha = bf * 0.90f),
+                        radius = 52f + bt * 150f,
+                        center = guardPos,
+                        style = Stroke(width = 8f * bf)
+                    )
+                    drawCircle(
+                        color = Color(0xFF4CC38A).copy(alpha = bf * 0.72f),
+                        radius = 36f + bt * 115f,
+                        center = guardPos,
+                        style = Stroke(width = 5f * bf)
+                    )
+                    counterGuardSprite?.let { sp ->
+                        drawSpriteCentered(
+                            sprite = sp,
+                            center = guardPos,
+                            sizePx = 214f + bt * 38f,
+                            rotationDeg = 40f + bt * 50f,
+                            alpha = bf
+                        )
+                    }
+                    for (i in 0 until 10) {
+                        val side = if (i % 2 == 0) 1f else -1f
+                        val spread = (i / 2) * 0.24f - 0.42f
+                        val a = (if (side > 0f) 0f else PI.toFloat()) + spread
+                        val d = 48f + bt * 165f
+                        drawCircle(
+                            color = (if (i % 3 == 0) Color(0xFF4FC3F7) else Color(0xFFFFD54F)).copy(alpha = bf),
+                            radius = 6f * bf + 2f,
+                            center = Offset(guardPos.x + cos(a) * d, guardPos.y + sin(a) * d * 0.75f)
+                        )
+                    }
+                }
+            }
+
+            BattleVfxType.COUNTER_PERFECT_STRIKE -> {
+                val guardPos = Offset(playerPos.x, playerPos.y - 76f)
+                // Beat 1: Luminous Parry Shield shatters Boss attack at player
+                if (p <= 0.42f) {
+                    val bt = (p / 0.42f).coerceIn(0f, 1f)
+                    val bf = (1f - bt * 0.55f).coerceIn(0f, 1f)
+                    if (bt <= 0.45f) {
+                        val it = (bt / 0.45f).coerceIn(0f, 1f)
+                        drawLine(
+                            color = Color(0xFFFF3D00).copy(alpha = 0.80f * (1f - it * 0.5f)),
+                            start = bossPos,
+                            end = Offset(
+                                bossPos.x + (guardPos.x - bossPos.x) * it,
+                                bossPos.y + (guardPos.y - bossPos.y) * it
+                            ),
+                            strokeWidth = 10f,
+                            cap = StrokeCap.Round
+                        )
+                    }
+                    drawCircle(
+                        color = Color(0xFF4CC38A).copy(alpha = 0.34f * bf),
+                        radius = 48f + bt * 120f,
+                        center = guardPos
+                    )
+                    drawCircle(
+                        color = Color(0xFFFFE082).copy(alpha = bf),
+                        radius = 40f + bt * 145f,
+                        center = guardPos,
+                        style = Stroke(width = 9f * bf)
+                    )
+                    counterGuardSprite?.let { sp ->
+                        drawSpriteCentered(
+                            sprite = sp,
+                            center = guardPos,
+                            sizePx = 155f + bt * 85f,
+                            rotationDeg = bt * 65f,
+                            alpha = (if (bt < 0.75f) 1f else (1f - bt) * 4f).coerceIn(0f, 1f)
+                        )
+                    }
+                    for (i in 0 until 10) {
+                        val a = i * (2f * PI.toFloat() / 10f)
+                        val d = 42f + bt * 150f
+                        drawCircle(
+                            color = (if (i % 2 == 0) Color(0xFFFFF59D) else Color(0xFF4CC38A)).copy(alpha = bf),
+                            radius = 6f * bf + 2f,
+                            center = Offset(guardPos.x + cos(a) * d, guardPos.y + sin(a) * d * 0.72f)
+                        )
+                    }
+                }
+
+                // Beat 2: Blazing Golden-Crimson Counter-Slash rockets back & slices Boss
+                if (p >= 0.30f) {
+                    val ct = ((p - 0.30f) / 0.70f).coerceIn(0f, 1f)
+                    if (ct <= 0.42f) {
+                        val rt = (ct / 0.42f).coerceIn(0f, 1f)
+                        val shotPos = Offset(
+                            guardPos.x + (bossPos.x - guardPos.x) * rt,
+                            guardPos.y + (bossPos.y - guardPos.y) * rt
+                        )
+                        drawLine(
+                            color = Color(0xFFFFD54F).copy(alpha = 0.85f),
+                            start = guardPos,
+                            end = shotPos,
+                            strokeWidth = 14f * (1f - rt * 0.3f),
+                            cap = StrokeCap.Round
+                        )
+                        drawLine(
+                            color = Color.White.copy(alpha = 0.90f),
+                            start = guardPos,
+                            end = shotPos,
+                            strokeWidth = 5f,
+                            cap = StrokeCap.Round
+                        )
+                        counterSlashSprite?.let { sp ->
+                            drawSpriteCentered(
+                                sprite = sp,
+                                center = shotPos,
+                                sizePx = 148f + rt * 56f,
+                                rotationDeg = -45f + rt * 25f,
+                                alpha = 0.98f
+                            )
+                        }
+                    } else {
+                        val st = ((ct - 0.42f) / 0.58f).coerceIn(0f, 1f)
+                        val sf = (1f - st).coerceIn(0f, 1f)
+                        // White-gold impact shockwave at Boss
+                        drawCircle(
+                            color = Color(0xFFFFF59D).copy(alpha = sf * 0.38f),
+                            radius = bossR * (0.45f + st * 1.15f),
+                            center = bossPos
+                        )
+                        drawCircle(
+                            color = Color(0xFFFFD54F).copy(alpha = sf * 0.95f),
+                            radius = bossR * (0.35f + st * 1.35f),
+                            center = bossPos,
+                            style = Stroke(width = 11f * sf)
+                        )
+                        // Giant diagonal counter-slash sprite across Boss
+                        counterSlashSprite?.let { sp ->
+                            drawSpriteCentered(
+                                sprite = sp,
+                                center = bossPos,
+                                sizePx = bossR * (2.30f + st * 0.45f),
+                                rotationDeg = -18f + st * 22f,
+                                alpha = (sf * 1.15f).coerceIn(0f, 1f)
+                            )
+                        }
+                        // 12 golden-vermilion counter sparks
+                        for (i in 0 until 12) {
+                            val a = i * (2f * PI.toFloat() / 12f) + st * 0.35f
+                            val d = bossR * (0.28f + st * 1.45f)
+                            drawCircle(
+                                color = (if (i % 2 == 0) Color(0xFFFFE082) else Color(0xFFFF5722)).copy(alpha = sf),
+                                radius = 7f * sf + 2f,
+                                center = Offset(bossPos.x + cos(a) * d, bossPos.y + sin(a) * d)
+                            )
+                        }
+                    }
+                }
+            }
+
             BattleVfxType.NONE -> Unit
         }
     }
@@ -980,11 +1190,12 @@ fun PlayerBattleStatusRow(
             modifier = Modifier.size(46.dp),
             contentAlignment = Alignment.Center
         ) {
+            val playerAvatarShape = nihonStyleAvatarShape()
             if (playerShield > 0) {
                 Box(
                     modifier = Modifier
                         .size(46.dp)
-                        .clip(CircleShape)
+                        .clip(playerAvatarShape)
                         .background(
                             Brush.radialGradient(
                                 listOf(
@@ -999,7 +1210,7 @@ fun PlayerBattleStatusRow(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(CircleShape)
+                    .clip(playerAvatarShape)
                     .border(
                         width = if (playerShield > 0) 2.2.dp else 1.5.dp,
                         color = when {
@@ -1008,7 +1219,7 @@ fun PlayerBattleStatusRow(
                             hpFraction <= 0.25f -> ErrorRed
                             else -> GoldAccent.copy(alpha = 0.8f)
                         },
-                        shape = CircleShape
+                        shape = playerAvatarShape
                     )
             ) {
                 if (playerAvatarUrl.isNotBlank()) {
@@ -1089,7 +1300,7 @@ fun PlayerBattleStatusRow(
                         modifier = Modifier.weight(1f, fill = false)
                     )
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        shape = nihonStyleChipShape(),
                         color = SakuraPink.copy(alpha = 0.16f)
                     ) {
                         Text(

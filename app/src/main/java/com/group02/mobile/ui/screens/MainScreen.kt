@@ -8,6 +8,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
@@ -23,8 +24,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -62,6 +70,7 @@ fun MainScreen(
     authViewModel: AuthViewModel,
     reviewViewModel: ReviewViewModel,
     grammarViewModel: GrammarViewModel,
+    kanjiViewModel: KanjiViewModel,
     onNavigateToSetupProfile: () -> Unit,
     onNavigateToProfile: () -> Unit,
     onNavigateToSettings: () -> Unit = {},
@@ -90,7 +99,8 @@ fun MainScreen(
     onNavigateToExpressions: () -> Unit = {},
     onNavigateToAteji: () -> Unit = {},
     onNavigateToSmartPractice: (String, String, Int) -> Unit = { _, _, _ -> },
-    onNavigateToKanjiPractice: () -> Unit = {}
+    onNavigateToKanjiPractice: () -> Unit = {},
+    onNavigateToOmikuji: () -> Unit = {}
 ) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -173,6 +183,9 @@ fun MainScreen(
                 HomeScreen(
                     viewModel = authViewModel,
                     reviewViewModel = reviewViewModel,
+                    kanjiViewModel = kanjiViewModel,
+                    onNavigateToKanjiPractice = onNavigateToKanjiPractice,
+                    onNavigateToOmikuji = onNavigateToOmikuji,
                     onNavigateToSetupProfile = onNavigateToSetupProfile,
                     onNavigateToProfile = onNavigateToProfile,
                     onNavigateToSettings = onNavigateToSettings,
@@ -296,6 +309,11 @@ private fun NihonStyleBottomBar(
 ) {
     val hasWp = NihonlishThemeState.hasActiveWallpaper
     val barColor = if (hasWp) InkDarkSolid.copy(alpha = 0.94f) else InkDark
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(InkBlack)
+    ) {
     when (NihonlishThemeState.uiStyle) {
         NihonlishUiStyle.CLASSIC -> {
             Surface(
@@ -400,7 +418,6 @@ private fun NihonStyleBottomBar(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(InkBlack)
                     .navigationBarsPadding()
                     .padding(horizontal = 14.dp, vertical = 8.dp)
             ) {
@@ -620,5 +637,578 @@ private fun NihonStyleBottomBar(
                 }
             }
         }
+
+        NihonlishUiStyle.SHOJI_GLASS -> {
+            val isDark = NihonlishThemeState.isDarkMode
+            val wood = if (isDark) Color(0xFF9C7654) else Color(0xFF8C5E3C)
+            val woodDark = if (isDark) Color(0xFF5D422C) else Color(0xFF5E3B22)
+            Surface(
+                color = InkDarkSolid.copy(alpha = if (hasWp) 0.90f else 0.96f),
+                shadowElevation = 0.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                ) {
+                    // Authentic wooden Shikii sliding-door track rail
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(2.4.dp)
+                            .background(wood)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(woodDark)
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(66.dp),
+                        horizontalArrangement = Arrangement.SpaceAround,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        navItems.forEachIndexed { idx, item ->
+                            val isScan = item == BottomNavItem.Scan
+                            val selected = !isScan && currentDestination?.hierarchy?.any {
+                                it.route == item.route
+                            } == true
+
+                            if (idx > 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .width(1.dp)
+                                        .fillMaxHeight(0.68f)
+                                        .background(wood.copy(alpha = 0.35f))
+                                )
+                            }
+
+                            if (isScan) {
+                                val scanShape = RoundedCornerShape(8.dp)
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                            onClick = { onItemClick(item) }
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .clip(scanShape)
+                                            .background(NihonRedLight, scanShape)
+                                            .border(2.dp, wood, scanShape),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = item.icon,
+                                            contentDescription = item.label,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                    }
+                                }
+                            } else {
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .background(
+                                            if (selected) Brush.verticalGradient(
+                                                listOf(GoldAccent.copy(alpha = 0.20f), Color.Transparent)
+                                            ) else Brush.verticalGradient(
+                                                listOf(Color.Transparent, Color.Transparent)
+                                            )
+                                        )
+                                        .clickable { onItemClick(item) },
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Top
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth(0.65f)
+                                            .height(2.5.dp)
+                                            .background(if (selected) NihonRedLight else Color.Transparent)
+                                    )
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .weight(1f),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = item.icon,
+                                            contentDescription = item.label,
+                                            tint = if (selected) NihonRedLight else TextSecondary,
+                                            modifier = Modifier.size(21.dp)
+                                        )
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        Text(
+                                            text = item.label,
+                                            fontFamily = NotoSansJP,
+                                            fontSize = 10.sp,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (selected) NihonRedLight else TextSecondary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        NihonlishUiStyle.MANGA_INK -> {
+            val ink = if (NihonlishThemeState.isDarkMode) Color(0xFFF0ECE4) else Color(0xFF1A171D)
+            Surface(
+                color = barColor,
+                shadowElevation = 0.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(2.dp)
+                            .background(ink)
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(68.dp)
+                            .padding(horizontal = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceAround,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        navItems.forEach { item ->
+                            val isScan = item == BottomNavItem.Scan
+                            val selected = !isScan && currentDestination?.hierarchy?.any {
+                                it.route == item.route
+                            } == true
+
+                            if (isScan) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                            onClick = { onItemClick(item) }
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .drawBehind {
+                                                val o = 2.5.dp.toPx()
+                                                drawRect(
+                                                    color = ink,
+                                                    topLeft = Offset(o, o),
+                                                    size = Size(size.width, size.height)
+                                                )
+                                            }
+                                            .size(46.dp)
+                                            .background(NihonRedLight, RoundedCornerShape(2.dp))
+                                            .border(2.dp, ink, RoundedCornerShape(2.dp)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = item.icon,
+                                            contentDescription = item.label,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(23.dp)
+                                        )
+                                    }
+                                }
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(horizontal = 2.dp)
+                                        .then(
+                                            if (selected) Modifier
+                                                .drawBehind {
+                                                    val o = 2.dp.toPx()
+                                                    drawRect(
+                                                        color = ink,
+                                                        topLeft = Offset(o, o),
+                                                        size = Size(size.width - o, size.height - o)
+                                                    )
+                                                }
+                                                .padding(end = 2.dp, bottom = 2.dp)
+                                                .background(NihonRedLight.copy(alpha = 0.14f), RoundedCornerShape(2.dp))
+                                                .border(1.8.dp, ink, RoundedCornerShape(2.dp))
+                                            else Modifier
+                                        )
+                                        .clickable { onItemClick(item) }
+                                        .padding(vertical = 6.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = item.icon,
+                                            contentDescription = item.label,
+                                            tint = if (selected) NihonRedLight else TextSecondary,
+                                            modifier = Modifier.size(21.dp)
+                                        )
+                                        Text(
+                                            text = item.label,
+                                            fontFamily = NotoSansJP,
+                                            fontSize = 10.sp,
+                                            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                            color = if (selected) NihonRedLight else TextSecondary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        NihonlishUiStyle.ZEN_MINIMAL -> {
+            Surface(
+                color = barColor,
+                shadowElevation = 0.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                ) {
+                    HorizontalDivider(color = CardBorder.copy(alpha = 0.65f), thickness = 0.6.dp)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(64.dp)
+                            .padding(horizontal = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceAround,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        navItems.forEach { item ->
+                            val isScan = item == BottomNavItem.Scan
+                            val selected = !isScan && currentDestination?.hierarchy?.any {
+                                it.route == item.route
+                            } == true
+
+                            if (isScan) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                            onClick = { onItemClick(item) }
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(46.dp)
+                                            .clip(CircleShape)
+                                            .background(NihonRedLight.copy(alpha = 0.12f))
+                                            .border(1.4.dp, NihonRedLight, CircleShape),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = item.icon,
+                                            contentDescription = item.label,
+                                            tint = NihonRedLight,
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                    }
+                                }
+                            } else {
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable { onItemClick(item) }
+                                        .padding(vertical = 6.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = item.icon,
+                                        contentDescription = item.label,
+                                        tint = if (selected) NihonRedLight else TextSecondary.copy(alpha = 0.78f),
+                                        modifier = Modifier.size(21.dp)
+                                    )
+                                    Text(
+                                        text = item.label,
+                                        fontFamily = NotoSansJP,
+                                        fontSize = 10.sp,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                        color = if (selected) NihonRedLight else TextSecondary.copy(alpha = 0.78f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(4.dp)
+                                            .clip(CircleShape)
+                                            .background(if (selected) NihonRedLight else Color.Transparent)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        NihonlishUiStyle.WAGASHI_SOFT -> {
+            val dockShape = RoundedCornerShape(30.dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+            ) {
+                Surface(
+                    shape = dockShape,
+                    color = barColor,
+                    border = BorderStroke(1.5.dp, SakuraPink.copy(alpha = 0.45f)),
+                    shadowElevation = 4.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(68.dp)
+                            .padding(horizontal = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceAround,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        navItems.forEach { item ->
+                            val isScan = item == BottomNavItem.Scan
+                            val selected = !isScan && currentDestination?.hierarchy?.any {
+                                it.route == item.route
+                            } == true
+
+                            if (isScan) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                            onClick = { onItemClick(item) }
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(54.dp)
+                                            .clip(CircleShape)
+                                            .background(SakuraPink.copy(alpha = 0.25f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(46.dp)
+                                                .clip(CircleShape)
+                                                .background(NihonRedLight),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = item.icon,
+                                                contentDescription = item.label,
+                                                tint = Color.White,
+                                                modifier = Modifier.size(23.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            } else {
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(20.dp))
+                                        .clickable { onItemClick(item) }
+                                        .padding(vertical = 4.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(34.dp)
+                                            .clip(CircleShape)
+                                            .background(if (selected) SakuraPink.copy(alpha = 0.26f) else Color.Transparent),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = item.icon,
+                                            contentDescription = item.label,
+                                            tint = if (selected) NihonRedLight else TextSecondary,
+                                            modifier = Modifier.size(21.dp)
+                                        )
+                                    }
+                                    Text(
+                                        text = item.label,
+                                        fontFamily = NotoSansJP,
+                                        fontSize = 10.sp,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (selected) NihonRedLight else TextSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        NihonlishUiStyle.SHIBUYA_NEON -> {
+            val isDark = NihonlishThemeState.isDarkMode
+            val neon1 = if (isDark) Color(0xFFFF4D9D) else Color(0xFFD81B60)
+            val neon2 = if (isDark) Color(0xFF00E5FF) else Color(0xFF00838F)
+            val bevelDp = 18.dp
+            val dockShape = CutCornerShape(topStart = bevelDp, topEnd = bevelDp)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .drawWithContent {
+                        drawContent()
+                        val bevel = bevelDp.toPx()
+                        val strokeW = 1.8.dp.toPx()
+                        val half = strokeW / 2f
+                        val path = Path().apply {
+                            moveTo(half, bevel)
+                            lineTo(bevel, half)
+                            lineTo(size.width - bevel, half)
+                            lineTo(size.width - half, bevel)
+                        }
+                        drawPath(
+                            path = path,
+                            brush = Brush.horizontalGradient(listOf(neon1, neon2)),
+                            style = Stroke(width = strokeW)
+                        )
+                    }
+            ) {
+                Surface(
+                    shape = dockShape,
+                    color = barColor,
+                    shadowElevation = 0.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                    ) {
+                        Spacer(modifier = Modifier.height(1.8.dp))
+                        Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(66.dp)
+                            .padding(horizontal = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceAround,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        navItems.forEach { item ->
+                            val isScan = item == BottomNavItem.Scan
+                            val selected = !isScan && currentDestination?.hierarchy?.any {
+                                it.route == item.route
+                            } == true
+
+                            if (isScan) {
+                                val scanShape = CutCornerShape(14.dp)
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                            onClick = { onItemClick(item) }
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .clip(scanShape)
+                                            .background(Brush.linearGradient(listOf(neon1, neon2)))
+                                            .padding(1.6.dp)
+                                            .clip(scanShape)
+                                            .background(InkDarkSolid),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = item.icon,
+                                            contentDescription = item.label,
+                                            tint = neon2,
+                                            modifier = Modifier.size(23.dp)
+                                        )
+                                    }
+                                }
+                            } else {
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .clickable { onItemClick(item) },
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        imageVector = item.icon,
+                                        contentDescription = item.label,
+                                        tint = if (selected) neon1 else TextSecondary,
+                                        modifier = Modifier.size(21.dp)
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = item.label,
+                                        fontFamily = NotoSansJP,
+                                        fontSize = 10.sp,
+                                        fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
+                                        color = if (selected) neon1 else TextSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Spacer(modifier = Modifier.height(3.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .width(24.dp)
+                                            .height(2.dp)
+                                            .background(
+                                                if (selected) Brush.horizontalGradient(listOf(neon1, neon2))
+                                                else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
+                                            )
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            }
+        }
+    }
     }
 }

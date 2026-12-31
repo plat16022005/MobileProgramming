@@ -50,26 +50,10 @@ fun PracticeSelectionScreen(
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Trung tâm Luyện tập",
-                        fontFamily = NotoSansJP,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
-                        fontSize = 20.sp
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Quay lại",
-                            tint = TextPrimary
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = InkDark)
+            NihonStyleTopBar(
+                title = "Trung tâm Luyện tập",
+                jpCaption = "練",
+                onNavigateBack = onNavigateBack
             )
         },
         containerColor = InkBlack
@@ -103,52 +87,22 @@ fun PracticeSelectionScreen(
                     ) {
                         levels.forEach { lvl ->
                             val isSel = selectedLevel == lvl
-                            FilterChip(
+                            NihonStyleFilterChip(
                                 selected = isSel,
                                 onClick = { selectedLevel = lvl },
-                                label = {
-                                    Text(
-                                        text = if (lvl == "LEARNED") "Từ đã học" else lvl,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = NihonRedLight,
-                                    selectedLabelColor = OnAccentLight,
-                                    containerColor = InkMedium,
-                                    labelColor = TextSecondary
-                                ),
-                                border = FilterChipDefaults.filterChipBorder(
-                                    enabled = true,
-                                    selected = isSel,
-                                    borderColor = CardBorder,
-                                    selectedBorderColor = NihonRedLight
-                                )
+                                label = if (lvl == "LEARNED") "Từ đã học" else lvl,
+                                accent = NihonRedLight
                             )
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(10, 15, 20).forEach { cnt ->
                             val isSel = selectedCount == cnt
-                            FilterChip(
+                            NihonStyleFilterChip(
                                 selected = isSel,
                                 onClick = { selectedCount = cnt },
-                                label = {
-                                    Text("$cnt câu", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = GoldAccent,
-                                    selectedLabelColor = OnAccent,
-                                    containerColor = InkMedium,
-                                    labelColor = TextSecondary
-                                ),
-                                border = FilterChipDefaults.filterChipBorder(
-                                    enabled = true,
-                                    selected = isSel,
-                                    borderColor = CardBorder,
-                                    selectedBorderColor = GoldAccent
-                                )
+                                label = "$cnt câu",
+                                accent = GoldAccent
                             )
                         }
                     }

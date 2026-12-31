@@ -4,7 +4,7 @@ These rules apply to all Jetpack Compose screens, dialogs, components, themes, a
 
 ## 1. Multi-Style & Dual-Theme UI Kit (Mandatory)
 
-Nihonlish supports **3 structural UI styles** (`NihonlishUiStyle`: `CLASSIC`, `PLAYFUL_3D`, `WASHI_EDITORIAL`) across **2 live color themes** (**Giấy Washi** light / **Đêm Kyoto** dark), totaling 6 combinations. Build every new screen **once** using the shared kit so all styles and themes work automatically:
+Nihonlish supports **8 structural UI styles** (`NihonlishUiStyle`: `CLASSIC`, `PLAYFUL_3D`, `WASHI_EDITORIAL`, `SHOJI_GLASS`, `MANGA_INK`, `ZEN_MINIMAL`, `WAGASHI_SOFT`, `SHIBUYA_NEON`) across **2 live color themes** (**Giấy Washi** light / **Đêm Kyoto** dark), totaling 16 combinations. Build every new screen **once** using the shared kit so all styles and themes work automatically:
 
 - **Reactive theme tokens (`com.group02.mobile.ui.theme.*` / `Color.kt`)**:
   - Always read colors from `Color.kt` (`InkBlack`, `InkDark`, `InkMedium`, `InkLight`, `CardBorder`, `TextPrimary`, `TextSecondary`, `TextHint`, `NihonRed`, `NihonRedLight`, `GoldAccent`, `SakuraPink`, `AizomeIndigo`, `SuccessGreen`, `WarningOrange`, `ErrorRed`, `OnAccent`, `OnAccentLight`, `HeroGradientStart`, `HeroGradientMid`).
@@ -21,8 +21,14 @@ Nihonlish supports **3 structural UI styles** (`NihonlishUiStyle`: `CLASSIC`, `P
     - `NihonStyleOutlinedButton(onClick, modifier, borderColor, contentColor, containerColor, enabled, contentPadding, content)`
     - `NihonStyleProgressBar(progress, modifier, color, trackColor)` — auto-renders 6dp bar (`CLASSIC`), 12dp glossy pill bar (`PLAYFUL_3D`), or razor-thin 3dp square rule (`WASHI_EDITORIAL`).
     - `NihonStyleSectionHeader(title, jpCaption, trailing, modifier)` — auto-renders bold title (`CLASSIC`), pill-accented title (`PLAYFUL_3D`), or Hanko stamp + horizontal divider rule (`WASHI_EDITORIAL`).
-    - `NihonStyleBadge(text, accent, modifier)` — auto-renders soft pill (`CLASSIC`), chunky bordered pill (`PLAYFUL_3D`), or square Hanko stamp (`WASHI_EDITORIAL`).
-    - `nihonStyleCornerRadius(large)` / `nihonStyleShape(large)` — use for inner thumbnails, avatars, and custom image frames so radii stay coherent.
+    - `NihonStyleBadge(text, accent, modifier)` — auto-renders style-matched status/rank chips.
+    - `NihonStyleTopBar(title, onNavigateBack, jpCaption, containerColor, actions, titleContent)` — edge-to-edge top navbar (never add `.statusBarsPadding()` outside it) matching all 8 styles.
+    - `NihonStyleIconButton(onClick, modifier, containerColor, size, content)` — icon action buttons across all 8 styles.
+    - `NihonStyleSwitch(checked, onCheckedChange, modifier, checkedColor)` — toggle switches across all 8 styles.
+    - `NihonStyleFilterChip(selected, onClick, label, modifier, accent, badgeCount, leadingIcon)` — filter, sort, level, and option chips across all 8 styles.
+    - `NihonStyleSearchField(value, onValueChange, onSearch, placeholder, modifier, accent, isLoading)` — submit-only opaque wallpaper-proof search bar wrapped in `NihonStyleCard`.
+    - `NihonStyleTabBar(tabs, selectedIndex, onSelectTab, modifier, scrollable)` + `NihonTabItem` — segmented tabs and script switchers across all 8 styles.
+    - `nihonStyleCornerRadius(large)` / `nihonStyleShape(large)` / `nihonStyleAvatarShape()` / `nihonStyleIconShape()` / `nihonStyleChipShape()` — use for inner thumbnails, avatars, badges, and custom image frames so radii stay coherent across all 8 styles.
 
 - **When to branch directly on `NihonlishThemeState.uiStyle`**:
   - Only branch explicitly when intentionally changing **layout geometry** (e.g., 2×2 grid in `CLASSIC`/`PLAYFUL_3D` vs vertical book-index list with hairline dividers in `WASHI_EDITORIAL`) or custom chrome (bottom navigation bar, avatar/streak badge shapes).

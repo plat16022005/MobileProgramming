@@ -8,6 +8,8 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
@@ -16,7 +18,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -24,7 +28,7 @@ import androidx.compose.ui.unit.sp
 import com.group02.mobile.ui.components.JlptBadge
 import com.group02.mobile.ui.components.NihonStyleCard
 import com.group02.mobile.ui.components.NihonStyleSectionHeader
-import com.group02.mobile.ui.components.nihonStyleShape
+import com.group02.mobile.ui.components.*
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.viewmodel.ReferenceViewModel
 
@@ -39,14 +43,21 @@ fun RadicalExplorerScreen(
     val selectedRadical by viewModel.selectedRadical.collectAsState()
     val radicalKanji by viewModel.radicalKanji.collectAsState()
     val isLoading by viewModel.isRadicalsLoading.collectAsState()
-    var query by remember { mutableStateOf("") }
+    val focusManager = LocalFocusManager.current
+    var searchInput by remember { mutableStateOf("") }
+    var appliedQuery by remember { mutableStateOf("") }
+
+    val submitSearch: () -> Unit = {
+        appliedQuery = searchInput.trim()
+        focusManager.clearFocus()
+    }
 
     LaunchedEffect(Unit) {
         viewModel.loadRadicals()
     }
 
-    val grouped = remember(radicals, query) {
-        val q = query.trim().lowercase()
+    val grouped = remember(radicals, appliedQuery) {
+        val q = appliedQuery.lowercase()
         val filtered = if (q.isEmpty()) radicals else radicals.filter {
             it.radical.contains(q) || it.meaningsVi.lowercase().contains(q)
         }
@@ -55,44 +66,25 @@ fun RadicalExplorerScreen(
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text("253 Bộ thủ Kanji", fontFamily = NotoSansJP, fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 20.sp)
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại", tint = TextPrimary)
-                    }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = InkDark)
+            NihonStyleTopBar(
+                title = "253 Bộ thủ Kanji",
+                jpCaption = "部",
+                onNavigateBack = onNavigateBack
             )
         },
         containerColor = InkBlack
     ) { innerPadding ->
         Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-                placeholder = { Text("Tìm bộ thủ hoặc nghĩa tiếng Việt...", color = TextHint, fontSize = 14.sp) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = SakuraPink) },
-                trailingIcon = {
-                    if (query.isNotEmpty()) {
-                        IconButton(onClick = { query = "" }) {
-                            Icon(Icons.Default.Close, contentDescription = "Xóa", tint = TextSecondary)
-                        }
-                    }
+            NihonStyleSearchField(
+                value = searchInput,
+                onValueChange = {
+                    searchInput = it
+                    if (it.isEmpty()) appliedQuery = ""
                 },
-                singleLine = true,
-                shape = nihonStyleShape(false),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = TextPrimary,
-                    unfocusedTextColor = TextPrimary,
-                    focusedBorderColor = SakuraPink,
-                    unfocusedBorderColor = CardBorder,
-                    focusedContainerColor = InkDarkSolid,
-                    unfocusedContainerColor = InkDarkSolid
-                )
+                onSearch = submitSearch,
+                placeholder = "Tìm bộ thủ hoặc nghĩa tiếng Việt...",
+                accent = SakuraPink,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
             )
 
             if (isLoading && radicals.isEmpty()) {
@@ -112,34 +104,43 @@ fun RadicalExplorerScreen(
                                     title = "$strokes nét (${list.size} bộ)",
                                     jpCaption = "画"
                                 )
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    list.forEach { r ->
-                                        NihonStyleCard(
-                                            accentStripeColor = SakuraPink,
-                                            onClick = { viewModel.selectRadical(r) },
-                                            modifier = Modifier.width(82.dp)
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    list.chunked(4).forEach { rowItems ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
-                                            Column(
-                                                modifier = Modifier.padding(8.dp),
-                                                horizontalAlignment = Alignment.CenterHorizontally
-                                            ) {
-                                                Text(r.radical, fontSize = 26.sp, color = TextPrimary, fontFamily = NotoSansJP, fontWeight = FontWeight.Bold)
-                                                Text(
-                                                    r.meaningsVi,
-                                                    fontSize = 10.sp,
-                                                    color = TextSecondary,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                    textAlign = TextAlign.Center
-                                                )
-                                                Text(
-                                                    "${r.kanjiList.size} chữ",
-                                                    fontSize = 9.sp,
-                                                    color = SakuraPink
-                                                )
+                                            rowItems.forEach { r ->
+                                                NihonStyleCard(
+                                                    accentStripeColor = SakuraPink,
+                                                    onClick = { viewModel.selectRadical(r) },
+                                                    modifier = Modifier.weight(1f)
+                                                ) {
+                                                    Column(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .padding(horizontal = 4.dp, vertical = 8.dp),
+                                                        horizontalAlignment = Alignment.CenterHorizontally
+                                                    ) {
+                                                        Text(r.radical, fontSize = 24.sp, color = TextPrimary, fontFamily = NotoSansJP, fontWeight = FontWeight.Bold)
+                                                        Text(
+                                                            r.meaningsVi,
+                                                            fontSize = 10.sp,
+                                                            color = TextSecondary,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                            textAlign = TextAlign.Center
+                                                        )
+                                                        Text(
+                                                            "${r.kanjiList.size} chữ",
+                                                            fontSize = 9.sp,
+                                                            color = SakuraPink
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                            repeat(4 - rowItems.size) {
+                                                Spacer(modifier = Modifier.weight(1f))
                                             }
                                         }
                                     }

@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -17,7 +19,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -37,7 +41,13 @@ fun GrammarLevelScreen(
     val grammarList by viewModel.grammarList.collectAsState()
     val exerciseCounts by viewModel.grammarExerciseCounts.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
-    var searchQuery by remember { mutableStateOf("") }
+    val focusManager = LocalFocusManager.current
+    var searchInput by remember { mutableStateOf("") }
+    var appliedQuery by remember { mutableStateOf("") }
+    val submitSearch: () -> Unit = {
+        appliedQuery = searchInput.trim()
+        focusManager.clearFocus()
+    }
 
     val accentColor = grammarLevelAccent(level)
 
@@ -45,25 +55,28 @@ fun GrammarLevelScreen(
         viewModel.selectLevel(level)
     }
 
-    val filteredList = remember(grammarList, searchQuery) {
-        if (searchQuery.isBlank()) grammarList
+    val filteredList = remember(grammarList, appliedQuery) {
+        if (appliedQuery.isBlank()) grammarList
         else grammarList.filter { g ->
-            g.title.contains(searchQuery, ignoreCase = true) ||
-                    g.shortExplanation.contains(searchQuery, ignoreCase = true)
+            g.title.contains(appliedQuery, ignoreCase = true) ||
+                    g.shortExplanation.contains(appliedQuery, ignoreCase = true)
         }
     }
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
+            NihonStyleTopBar(
+                title = "Ngữ pháp $level",
+                jpCaption = level,
+                onNavigateBack = onNavigateBack,
+                titleContent = {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = "Ngữ pháp $level",
                             fontFamily = NotoSansJP,
                             fontWeight = FontWeight.Bold,
                             color = TextPrimary,
-                            fontSize = 19.sp
+                            fontSize = 18.sp
                         )
                         if (grammarList.isNotEmpty()) {
                             Text(
@@ -74,19 +87,7 @@ fun GrammarLevelScreen(
                             )
                         }
                     }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Quay lại",
-                            tint = TextPrimary
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = InkDark
-                )
+                }
             )
         },
         containerColor = InkBlack
@@ -97,48 +98,16 @@ fun GrammarLevelScreen(
                 .padding(innerPadding)
         ) {
             // ── Always-visible sleek Search Bar ────────────────────
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                placeholder = {
-                    Text(
-                        "Tìm mẫu ngữ pháp hoặc nghĩa...",
-                        color = TextHint,
-                        fontSize = 14.sp
-                    )
+            NihonStyleSearchField(
+                value = searchInput,
+                onValueChange = {
+                    searchInput = it
+                    if (it.isEmpty()) appliedQuery = ""
                 },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = null,
-                        tint = accentColor
-                    )
-                },
-                trailingIcon = {
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { searchQuery = "" }) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = "Xóa tìm kiếm",
-                                tint = TextSecondary
-                            )
-                        }
-                    }
-                },
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = TextPrimary,
-                    unfocusedTextColor = TextPrimary,
-                    focusedBorderColor = accentColor,
-                    unfocusedBorderColor = CardBorder,
-                    cursorColor = accentColor,
-                    focusedContainerColor = InkDarkSolid,
-                    unfocusedContainerColor = InkDarkSolid
-                ),
-                singleLine = true,
-                shape = nihonStyleShape(false)
+                onSearch = submitSearch,
+                placeholder = "Tìm mẫu ngữ pháp (nhấn Enter)...",
+                accent = accentColor,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
             )
 
             // ── Content ───────────────────────────────────────────
@@ -175,10 +144,10 @@ fun GrammarLevelScreen(
                             ) {
                                 Text(text = "🔍", fontSize = 36.sp)
                                 Text(
-                                    text = if (searchQuery.isBlank()) {
+                                    text = if (appliedQuery.isBlank()) {
                                         "Chưa có dữ liệu ngữ pháp $level"
                                     } else {
-                                        "Không tìm thấy \"$searchQuery\""
+                                        "Không tìm thấy \"$appliedQuery\""
                                     },
                                     color = TextPrimary,
                                     fontSize = 15.sp,
@@ -224,11 +193,7 @@ fun GrammarLevelItem(
     onClick: () -> Unit
 ) {
     val uiStyle = NihonlishThemeState.uiStyle
-    val badgeShape = when (uiStyle) {
-        NihonlishUiStyle.WASHI_EDITORIAL -> RoundedCornerShape(3.dp)
-        NihonlishUiStyle.PLAYFUL_3D -> RoundedCornerShape(12.dp)
-        NihonlishUiStyle.CLASSIC -> RoundedCornerShape(10.dp)
-    }
+    val badgeShape = nihonStyleIconShape(uiStyle)
 
     NihonStyleCard(
         borderColor = if (uiStyle == NihonlishUiStyle.PLAYFUL_3D) accentColor.copy(alpha = 0.55f) else CardBorder,

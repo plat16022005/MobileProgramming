@@ -53,28 +53,10 @@ fun SettingsScreen(
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Cài đặt",
-                        fontFamily = NotoSansJP,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
-                        fontSize = 20.sp
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Quay lại",
-                            tint = TextPrimary
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = InkDark
-                )
+            NihonStyleTopBar(
+                title = "Cài đặt",
+                jpCaption = "設定",
+                onNavigateBack = onNavigateBack
             )
         },
         containerColor = InkBlack
@@ -263,19 +245,14 @@ fun SettingsScreen(
                                 fontSize = 11.sp
                             )
                         }
-                        Switch(
+                        NihonStyleSwitch(
                             checked = sfxEnabled,
                             onCheckedChange = { checked ->
                                 sfxEnabled = checked
                                 SoundEffectManager.setSoundEnabled(context, checked)
                                 if (checked) SoundEffectManager.playButtonClickSound()
                             },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = OnAccentLight,
-                                checkedTrackColor = GoldAccent,
-                                uncheckedThumbColor = TextSecondary,
-                                uncheckedTrackColor = InkLight
-                            )
+                            checkedColor = GoldAccent
                         )
                     }
 
@@ -318,31 +295,17 @@ fun SettingsScreen(
                             1.25f to "1.25x Nhanh"
                         ).forEach { (rate, label) ->
                             val selected = abs(speechRate - rate) < 0.05f
-                            Surface(
-                                shape = RoundedCornerShape(nihonStyleCornerRadius(false) / 1.5f),
-                                color = if (selected) GoldAccent.copy(alpha = 0.2f) else InkMedium,
-                                border = BorderStroke(
-                                    width = if (selected) 1.3.dp else 0.8.dp,
-                                    color = if (selected) GoldAccent else CardBorder
-                                ),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(nihonStyleCornerRadius(false) / 1.5f))
-                                    .clickable {
-                                        speechRate = rate
-                                        TtsManager.setDefaultSpeechRate(context, rate)
-                                        SoundEffectManager.playButtonClickSound()
-                                    }
-                            ) {
-                                Text(
-                                    text = label,
-                                    color = if (selected) GoldAccent else TextSecondary,
-                                    fontSize = 11.sp,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.padding(vertical = 9.dp, horizontal = 4.dp)
-                                )
-                            }
+                            NihonStyleFilterChip(
+                                selected = selected,
+                                onClick = {
+                                    speechRate = rate
+                                    TtsManager.setDefaultSpeechRate(context, rate)
+                                    SoundEffectManager.playButtonClickSound()
+                                },
+                                label = label,
+                                accent = GoldAccent,
+                                modifier = Modifier.weight(1f)
+                            )
                         }
                     }
 
@@ -366,38 +329,24 @@ fun SettingsScreen(
                             } else {
                                 GoldAccent
                             }
-                            Surface(
-                                shape = RoundedCornerShape(nihonStyleCornerRadius(false) / 1.5f),
-                                color = if (selected) accent.copy(alpha = 0.2f) else InkMedium,
-                                border = BorderStroke(
-                                    width = if (selected) 1.3.dp else 0.8.dp,
-                                    color = if (selected) accent else CardBorder
-                                ),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(nihonStyleCornerRadius(false) / 1.5f))
-                                    .clickable {
+                            NihonStyleFilterChip(
+                                selected = selected,
+                                onClick = {
+                                    voicePreset = preset
+                                    TtsManager.setDefaultVoicePreset(context, preset)
+                                    SoundEffectManager.playButtonClickSound()
+                                    TtsManager.speak(
+                                        context,
+                                        "こんにちは、よろしくおねがいします。",
+                                        "Konnichiwa, yoroshiku onegaishimasu.",
+                                        speechRate,
                                         voicePreset = preset
-                                        TtsManager.setDefaultVoicePreset(context, preset)
-                                        SoundEffectManager.playButtonClickSound()
-                                        TtsManager.speak(
-                                            context,
-                                            "こんにちは、よろしくおねがいします。",
-                                            "Konnichiwa, yoroshiku onegaishimasu.",
-                                            speechRate,
-                                            voicePreset = preset
-                                        )
-                                    }
-                            ) {
-                                Text(
-                                    text = preset.labelVi,
-                                    color = if (selected) accent else TextSecondary,
-                                    fontSize = 12.sp,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.padding(vertical = 9.dp, horizontal = 4.dp)
-                                )
-                            }
+                                    )
+                                },
+                                label = preset.labelVi,
+                                accent = accent,
+                                modifier = Modifier.weight(1f)
+                            )
                         }
                     }
                 }

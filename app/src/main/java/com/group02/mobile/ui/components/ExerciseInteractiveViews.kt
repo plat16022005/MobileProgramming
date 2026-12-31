@@ -349,7 +349,7 @@ fun SentenceBuildExerciseView(
     ) {
         // Answer Tray
         Surface(
-            shape = RoundedCornerShape(14.dp),
+            shape = nihonStyleShape(false),
             color = InkBlack,
             border = BorderStroke(
                 1.2.dp,
@@ -388,7 +388,7 @@ fun SentenceBuildExerciseView(
                 ) {
                     pickedIndices.forEachIndexed { pos, tileIdx ->
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = nihonStyleChipShape(),
                             color = GoldAccent.copy(alpha = 0.22f),
                             border = BorderStroke(1.dp, GoldAccent),
                             modifier = Modifier.clickable(enabled = !isAnswered) {
@@ -418,7 +418,7 @@ fun SentenceBuildExerciseView(
             tiles.forEachIndexed { tileIdx, chunk ->
                 val used = tileIdx in pickedIndices
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = nihonStyleChipShape(),
                     color = if (used) InkBlack.copy(alpha = 0.4f) else InkMedium,
                     border = BorderStroke(
                         1.dp,
@@ -445,25 +445,26 @@ fun SentenceBuildExerciseView(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedButton(
+                NihonStyleOutlinedButton(
                     onClick = { pickedIndices.clear() },
                     enabled = pickedIndices.isNotEmpty(),
-                    shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, CardBorder),
+                    borderColor = CardBorder,
+                    contentColor = TextSecondary,
+                    containerColor = InkMedium,
                     modifier = Modifier.weight(1f)
                 ) {
                     Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp), tint = TextSecondary)
                     Spacer(modifier = Modifier.width(4.dp))
                     Text("Xóa hết", color = TextSecondary, fontSize = 13.sp)
                 }
-                Button(
+                NihonStyleButton(
                     onClick = {
                         val ok = builtText == exercise.correctAnswer
                         onSubmit(ok, builtText)
                     },
                     enabled = allPlaced,
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = OnAccent),
+                    containerColor = GoldAccent,
+                    contentColor = OnAccent,
                     modifier = Modifier.weight(1.4f)
                 ) {
                     Text("Kiểm tra", fontWeight = FontWeight.Bold, fontSize = 14.sp)
@@ -581,7 +582,7 @@ fun MatchPairsExerciseView(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = nihonStyleShape(false),
                     color = leftBg,
                     border = BorderStroke(
                         1.2.dp,
@@ -621,7 +622,7 @@ fun MatchPairsExerciseView(
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = nihonStyleShape(false),
                     color = rightBg,
                     border = BorderStroke(
                         1.2.dp,
@@ -780,20 +781,22 @@ fun SpeakingPracticeExerciseView(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(
+            NihonStyleOutlinedButton(
                 onClick = { TtsManager.speak(context, exercise.speakText.ifBlank { exercise.prompt }, "", 1.0f) },
-                border = BorderStroke(1.dp, SakuraPink),
-                shape = RoundedCornerShape(10.dp),
+                borderColor = SakuraPink,
+                contentColor = SakuraPink,
+                containerColor = InkMedium,
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
             ) {
                 Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, tint = SakuraPink, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
                 Text("Nghe mẫu 1.0x", color = SakuraPink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
-            OutlinedButton(
+            NihonStyleOutlinedButton(
                 onClick = { TtsManager.speak(context, exercise.speakText.ifBlank { exercise.prompt }, "", 0.7f) },
-                border = BorderStroke(1.dp, GoldAccent),
-                shape = RoundedCornerShape(10.dp),
+                borderColor = GoldAccent,
+                contentColor = GoldAccent,
+                containerColor = InkMedium,
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
             ) {
                 Icon(Icons.Default.SlowMotionVideo, contentDescription = null, tint = GoldAccent, modifier = Modifier.size(16.dp))
@@ -1003,7 +1006,7 @@ fun TypingInputExerciseView(
                 focusedContainerColor = InkBlack,
                 unfocusedContainerColor = InkBlack
             ),
-            shape = RoundedCornerShape(12.dp)
+            shape = nihonStyleShape(false)
         )
 
         if (previewHira.isNotBlank() && previewHira != input.trim().lowercase()) {
@@ -1017,11 +1020,11 @@ fun TypingInputExerciseView(
         }
 
         if (!isAnswered) {
-            Button(
+            NihonStyleButton(
                 onClick = { checkInput() },
                 enabled = input.trim().isNotEmpty(),
-                shape = RoundedCornerShape(10.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = OnAccent),
+                containerColor = GoldAccent,
+                contentColor = OnAccent,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Kiểm tra", fontWeight = FontWeight.Bold, fontSize = 14.sp)
@@ -1057,13 +1060,12 @@ fun TrueFalseExerciseView(
                 isPicked -> ErrorRed
                 else -> CardBorder
             }
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = bg,
-                border = BorderStroke(1.4.dp, border),
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable(enabled = !isAnswered) { onSelect(opt) }
+            NihonStyleCard(
+                containerColor = bg,
+                borderColor = border,
+                accentStripeColor = border,
+                onClick = if (!isAnswered) ({ onSelect(opt) }) else null,
+                modifier = Modifier.weight(1f)
             ) {
                 Row(
                     modifier = Modifier.padding(vertical = 16.dp, horizontal = 10.dp),

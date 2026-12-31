@@ -60,37 +60,23 @@ fun DashboardScreen(
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Tiến trình & Thống kê",
-                        fontFamily = NotoSansJP,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
-                        fontSize = 20.sp
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Quay lại",
-                            tint = TextPrimary
-                        )
-                    }
-                },
+            NihonStyleTopBar(
+                title = "Tiến trình & Thống kê",
+                jpCaption = "統計",
+                onNavigateBack = onNavigateBack,
                 actions = {
-                    IconButton(onClick = { viewModel.loadStats() }) {
+                    NihonStyleIconButton(
+                        onClick = { viewModel.loadStats() },
+                        size = 36.dp
+                    ) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
                             contentDescription = "Làm mới",
-                            tint = SakuraPink
+                            tint = SakuraPink,
+                            modifier = Modifier.size(19.dp)
                         )
                     }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = InkDark
-                )
+                }
             )
         },
         containerColor = InkBlack

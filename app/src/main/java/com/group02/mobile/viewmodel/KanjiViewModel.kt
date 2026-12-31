@@ -207,9 +207,10 @@ class KanjiViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         searchJob = viewModelScope.launch {
-            delay(150)
             try {
-                val res = contentRepository.searchKanji(trimmed, limit = 80)
+                val res = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    contentRepository.searchKanji(trimmed, limit = 80)
+                }
                 res.forEach { detailCache.putIfAbsent(it.kanji, it) }
                 _searchResults.value = res
             } catch (_: Exception) {

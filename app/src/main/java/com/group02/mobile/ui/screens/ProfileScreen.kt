@@ -283,45 +283,29 @@ fun ProfileScreen(
                 .fillMaxSize()
                 .navigationBarsPadding()
         ) {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Hồ sơ cá nhân",
-                        fontFamily = NotoSansJP,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
-                        fontSize = 20.sp
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Quay lại",
-                            tint = TextPrimary
-                        )
-                    }
-                },
+            NihonStyleTopBar(
+                title = "Hồ sơ cá nhân",
+                jpCaption = "個人",
+                onNavigateBack = onNavigateBack,
                 actions = {
-                    TextButton(onClick = onNavigateToEdit) {
-                        Text(
-                            text = "Sửa",
-                            color = SakuraPink,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    IconButton(onClick = onNavigateToSettings) {
+                    NihonStyleFilterChip(
+                        selected = false,
+                        onClick = onNavigateToEdit,
+                        label = "Sửa",
+                        accent = SakuraPink
+                    )
+                    NihonStyleIconButton(
+                        onClick = onNavigateToSettings,
+                        size = 36.dp
+                    ) {
                         Icon(
                             imageVector = Icons.Default.Settings,
                             contentDescription = "Cài đặt",
-                            tint = TextPrimary
+                            tint = TextPrimary,
+                            modifier = Modifier.size(19.dp)
                         )
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = InkDark
-                )
+                }
             )
 
             if (profile == null || account == null) {
