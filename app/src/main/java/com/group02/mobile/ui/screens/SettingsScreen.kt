@@ -1,6 +1,7 @@
 package com.group02.mobile.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -11,16 +12,21 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.group02.mobile.R
 import com.group02.mobile.ui.components.*
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.SoundEffectManager
@@ -35,13 +41,16 @@ fun SettingsScreen(
     onNavigateBack: () -> Unit,
     onNavigateToEditProfile: () -> Unit,
     onNavigateToChangePassword: () -> Unit,
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    onNavigateToShop: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var sfxEnabled by remember { mutableStateOf(true) }
     var speechRate by remember { mutableFloatStateOf(1.0f) }
     var voicePreset by remember { mutableStateOf(TtsVoicePreset.FEMALE_1) }
     var showSignOutDialog by remember { mutableStateOf(false) }
+    var showWardrobeDialog by remember { mutableStateOf(false) }
+    var showPrivacyDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         SoundEffectManager.init(context)
@@ -196,7 +205,8 @@ fun SettingsScreen(
                         onSelectStyle = { style ->
                             NihonlishThemeState.setUiStyle(context, style)
                             SoundEffectManager.playButtonClickSound()
-                        }
+                        },
+                        onOpenShop = onNavigateToShop
                     )
 
                     HorizontalDivider(color = CardBorder, thickness = 0.7.dp)
@@ -209,7 +219,62 @@ fun SettingsScreen(
                         fontFamily = NotoSansJP
                     )
 
-                    WallpaperPickerSection()
+                    WallpaperPickerSection(onOpenShop = onNavigateToShop)
+
+                    NihonStyleOutlinedButton(
+                        onClick = {
+                            SoundEffectManager.playButtonClickSound()
+                            showWardrobeDialog = true
+                        },
+                        borderColor = SakuraPink.copy(alpha = 0.72f),
+                        contentColor = TextPrimary,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Palette,
+                            contentDescription = null,
+                            tint = SakuraPink,
+                            modifier = Modifier.size(17.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Tủ đồ Hồ sơ & Giấy quẻ",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    NihonStyleOutlinedButton(
+                        onClick = onNavigateToShop,
+                        borderColor = GoldAccent.copy(alpha = 0.78f),
+                        contentColor = GoldAccent,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Storefront,
+                            contentDescription = null,
+                            modifier = Modifier.size(17.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Mở Cửa hàng ·",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_game_coin),
+                            contentDescription = "Xu",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "${NihonlishShopState.gold}",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
 
@@ -371,6 +436,12 @@ fun SettingsScreen(
                         subtitle = "Tên hiển thị, ảnh đại diện, thông tin cá nhân",
                         onClick = onNavigateToEditProfile
                     )
+                    HorizontalDivider(color = CardBorder, thickness = 0.7.dp)
+                    SettingsActionRow(
+                        title = "Quyền riêng tư hồ sơ công khai",
+                        subtitle = "Ẩn/hiện thông tin cá nhân, thành tích, huy hiệu & kỷ lục game",
+                        onClick = { showPrivacyDialog = true }
+                    )
                     if (hasPasswordProvider) {
                         HorizontalDivider(color = CardBorder, thickness = 0.7.dp)
                         SettingsActionRow(
@@ -438,6 +509,21 @@ fun SettingsScreen(
                 }
             }
         )
+    }
+
+    if (showWardrobeDialog) {
+        CosmeticWardrobeDialog(
+            initialTab = 0,
+            onNavigateToShop = {
+                showWardrobeDialog = false
+                onNavigateToShop()
+            },
+            onDismiss = { showWardrobeDialog = false }
+        )
+    }
+
+    if (showPrivacyDialog) {
+        ProfilePrivacyDialog(onDismiss = { showPrivacyDialog = false })
     }
 }
 

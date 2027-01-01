@@ -1,6 +1,7 @@
 package com.group02.mobile.data.repository
 
 import android.content.Context
+import com.google.firebase.auth.FirebaseAuth
 import com.group02.mobile.data.model.content.CurriculumExercise
 import org.json.JSONArray
 import org.json.JSONObject
@@ -24,8 +25,14 @@ data class ResolvedExerciseDraft(
 object ExerciseDraftStore {
     private const val PREFS_NAME = "nihonlish_exercise_drafts"
 
+    private fun userKeyPrefix(): String {
+        val uid = runCatching { FirebaseAuth.getInstance().currentUser?.uid }.getOrNull()
+            ?.takeIf { it.isNotBlank() } ?: "guest"
+        return "u_${uid}_"
+    }
+
     fun sessionKey(lessonId: String, section: String, grammarId: String? = null): String =
-        "${lessonId}_${section}_${grammarId.orEmpty()}"
+        "${userKeyPrefix()}${lessonId}_${section}_${grammarId.orEmpty()}"
 
     fun save(context: Context, key: String, draft: ExerciseDraft) {
         if (key.isBlank() || draft.exerciseIds.isEmpty()) return

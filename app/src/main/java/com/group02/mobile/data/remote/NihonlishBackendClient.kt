@@ -52,7 +52,9 @@ data class UnitTestResultResponse(
     val streakUpdated: Boolean = false,
     val previousStreak: Int = 0,
     val newStreak: Int = 0,
-    val weekDaysActive: List<Boolean> = emptyList()
+    val weekDaysActive: List<Boolean> = emptyList(),
+    val freezeUsed: Boolean = false,
+    val remainingStreakFreezes: Int? = null
 )
 
 data class RecordActivityResult(
@@ -60,7 +62,9 @@ data class RecordActivityResult(
     val streakUpdated: Boolean = false,
     val previousStreak: Int = 0,
     val newStreak: Int = 0,
-    val weekDaysActive: List<Boolean> = emptyList()
+    val weekDaysActive: List<Boolean> = emptyList(),
+    val freezeUsed: Boolean = false,
+    val remainingStreakFreezes: Int? = null
 )
 
 data class DailyPlanRecord(
@@ -124,6 +128,235 @@ data class OmikujiRemoteState(
     val updatedAt: Long = 0L
 )
 
+data class OmikujiRackEntryRemote(
+    val id: String,
+    val uid: String,
+    val displayName: String,
+    val avatarUrl: String = "",
+    val photoUrl: String = "",
+    val date: String,
+    val entryId: String,
+    val fortune: String,
+    val tiedAt: Long = 0L,
+    val slipStyle: String = "",
+    val avatarFrameId: String = ""
+)
+
+data class OmikujiRackRemoteResponse(
+    val totalTied: Int = 0,
+    val items: List<OmikujiRackEntryRemote> = emptyList()
+)
+
+data class ShopInventoryRemote(
+    val gold: Int = 0,
+    val ownedIds: Set<String> = emptySet(),
+    val streakFreezes: Int = 0,
+    val omikujiTickets: Int = 0,
+    val equippedBannerId: String = "",
+    val equippedFrameId: String = "",
+    val equippedTitleId: String = "",
+    val equippedSlipStyleId: String = "",
+    val updatedAt: Long = 0L
+)
+
+data class BuyShopItemRemote(
+    val itemId: String,
+    val quantity: Int,
+    val totalCost: Int,
+    val inventory: ShopInventoryRemote
+)
+
+data class UseOmikujiTicketRemote(
+    val remainingTickets: Int,
+    val state: OmikujiRemoteState
+)
+
+data class DailyQuestItemRemote(
+    val id: String,
+    val titleVi: String,
+    val descriptionVi: String,
+    val target: Int,
+    val current: Int,
+    val points: Int,
+    val actionType: String,
+    val completed: Boolean
+)
+
+data class DailyQuestChestRemote(
+    val id: String,
+    val tier: String,
+    val nameVi: String,
+    val requiredPoints: Int,
+    val goldReward: Int,
+    val omikujiTicketReward: Int,
+    val unlocked: Boolean,
+    val claimed: Boolean
+)
+
+data class DailyQuestsRemote(
+    val date: String,
+    val totalPoints: Int,
+    val maxPoints: Int,
+    val gold: Int,
+    val quests: List<DailyQuestItemRemote>,
+    val chests: List<DailyQuestChestRemote>
+)
+
+data class ClaimQuestChestRemote(
+    val chestId: String,
+    val tier: String,
+    val nameVi: String,
+    val goldAwarded: Int,
+    val omikujiTicketsAwarded: Int,
+    val ticketConvertedToGold: Boolean,
+    val newGold: Int,
+    val newOmikujiTickets: Int,
+    val daily: DailyQuestsRemote
+)
+
+data class SocialFriendRemote(
+    val uid: String,
+    val friendCode: String = "",
+    val displayName: String = "Người học Nihonlish",
+    val avatarUrl: String = "",
+    val photoUrl: String = "",
+    val studyLevel: String = "N5",
+    val streak: Int = 0,
+    val totalPoints: Int = 0,
+    val equippedFrameId: String = "",
+    val equippedTitleId: String = "",
+    val sinceAt: Long = 0L
+)
+
+data class SocialRequestRemote(
+    val uid: String,
+    val friendCode: String = "",
+    val displayName: String = "Người học Nihonlish",
+    val avatarUrl: String = "",
+    val photoUrl: String = "",
+    val studyLevel: String = "N5",
+    val equippedFrameId: String = "",
+    val createdAt: Long = 0L
+)
+
+data class SocialPostcardRemote(
+    val id: String,
+    val fromUid: String,
+    val fromDisplayName: String = "Người học Nihonlish",
+    val fromAvatarUrl: String = "",
+    val fromPhotoUrl: String = "",
+    val fromFrameId: String = "",
+    val templateId: String,
+    val category: String = "cheer",
+    val jp: String = "",
+    val kana: String = "",
+    val vi: String = "",
+    val sentAt: Long = 0L,
+    val read: Boolean = false
+)
+
+data class SocialOverviewRemote(
+    val myFriendCode: String = "",
+    val friends: List<SocialFriendRemote> = emptyList(),
+    val incomingRequests: List<SocialRequestRemote> = emptyList(),
+    val outgoingRequests: List<SocialRequestRemote> = emptyList(),
+    val blockedUids: List<String> = emptyList(),
+    val unreadInboxCount: Int = 0
+)
+
+data class SocialSearchItemRemote(
+    val uid: String,
+    val friendCode: String = "",
+    val displayName: String = "Người học Nihonlish",
+    val avatarUrl: String = "",
+    val photoUrl: String = "",
+    val studyLevel: String = "N5",
+    val streak: Int = 0,
+    val totalPoints: Int = 0,
+    val equippedFrameId: String = "",
+    val equippedTitleId: String = "",
+    val relationship: String = "none"
+)
+
+data class ProfilePrivacyRemote(
+    val showStudyStats: Boolean = true,
+    val showAchievements: Boolean = true,
+    val showGameRecords: Boolean = true,
+    val showPersonalInfo: Boolean = false,
+    val showGender: Boolean = true,
+    val showBirthDate: Boolean = false,
+    val showAddress: Boolean = false,
+    val showPhone: Boolean = false,
+    val showEmail: Boolean = false
+)
+
+data class PublicStudyStatsRemote(
+    val learnedWordsCount: Int = 0,
+    val learnedKanjiCount: Int = 0,
+    val masteredKanjiCount: Int = 0,
+    val completedLessonsCount: Int = 0,
+    val completedUnitsCount: Int = 0,
+    val totalReviews: Int = 0,
+    val accuracyPercent: Int = 0
+)
+
+data class PublicGameStatRemote(
+    val highScore: Int = 0,
+    val gamesPlayed: Int = 0
+)
+
+data class PublicBadgeRemote(
+    val id: String,
+    val title: String,
+    val hint: String = "",
+    val category: String = "",
+    val tier: String = "bronze",
+    val unlockedAt: Long? = null
+)
+
+data class PublicPersonalInfoRemote(
+    val gender: String = "",
+    val birthDate: String = "",
+    val address: String = "",
+    val phoneNumber: String = "",
+    val email: String = ""
+) {
+    fun hasAnyValue(): Boolean =
+        gender.isNotBlank() || birthDate.isNotBlank() || address.isNotBlank() ||
+            phoneNumber.isNotBlank() || email.isNotBlank()
+}
+
+data class PublicProfileRemote(
+    val uid: String,
+    val friendCode: String = "",
+    val displayName: String = "Người học Nihonlish",
+    val avatarUrl: String = "",
+    val photoUrl: String = "",
+    val studyLevel: String = "N5",
+    val totalPoints: Int = 0,
+    val streak: Int = 0,
+    val equippedBannerId: String = "",
+    val equippedFrameId: String = "",
+    val equippedTitleId: String = "",
+    val joinedAt: Long = 0L,
+    val unlockedBadgesCount: Int = 0,
+    val topBadgeIds: List<String> = emptyList(),
+    val showStudyStats: Boolean = true,
+    val studyStats: PublicStudyStatsRemote? = null,
+    val showAchievements: Boolean = true,
+    val unlockedBadges: List<PublicBadgeRemote> = emptyList(),
+    val showGameRecords: Boolean = true,
+    val gameStats: Map<String, PublicGameStatRemote>? = null,
+    val personalInfo: PublicPersonalInfoRemote? = null,
+    val relationship: String = "none",
+    val canSendPostcard: Boolean = false
+)
+
+data class SocialInboxRemote(
+    val unreadCount: Int = 0,
+    val items: List<SocialPostcardRemote> = emptyList()
+)
+
 object NihonlishBackendClient {
     const val BASE_URL = "https://nihonlish-backend.onrender.com/api"
     const val MASTERED_NEXT_REVIEW_TIME = 4102444800000L // 2100-01-01T00:00:00Z
@@ -172,6 +405,22 @@ object NihonlishBackendClient {
     private var cachedOmikujiState: OmikujiRemoteState? = null
     private var omikujiAt: Long = 0L
 
+    private val omikujiRackMutex = Mutex()
+    private var cachedOmikujiRack: OmikujiRackRemoteResponse? = null
+    private var omikujiRackAt: Long = 0L
+
+    private val shopInventoryMutex = Mutex()
+    private var cachedShopInventory: ShopInventoryRemote? = null
+    private var shopInventoryAt: Long = 0L
+
+    private val dailyQuestsMutex = Mutex()
+    private var cachedDailyQuests: DailyQuestsRemote? = null
+    private var dailyQuestsAt: Long = 0L
+
+    private val socialOverviewMutex = Mutex()
+    private var cachedSocialOverview: SocialOverviewRemote? = null
+    private var socialOverviewAt: Long = 0L
+
     fun clearSessionCache() {
         cachedUid = null
         achievementsDirty = true
@@ -193,6 +442,14 @@ object NihonlishBackendClient {
         achievementsAt = 0L
         cachedOmikujiState = null
         omikujiAt = 0L
+        cachedOmikujiRack = null
+        omikujiRackAt = 0L
+        cachedShopInventory = null
+        shopInventoryAt = 0L
+        cachedDailyQuests = null
+        dailyQuestsAt = 0L
+        cachedSocialOverview = null
+        socialOverviewAt = 0L
     }
 
     private fun ensureCacheUser() {
@@ -696,8 +953,14 @@ object NihonlishBackendClient {
             streakUpdated = json.optBoolean("streakUpdated", false),
             previousStreak = json.optInt("previousStreak", 0),
             newStreak = json.optInt("newStreak", 0),
-            weekDaysActive = weekArr
+            weekDaysActive = weekArr,
+            freezeUsed = json.optBoolean("freezeUsed", false),
+            remainingStreakFreezes = if (json.has("remainingStreakFreezes")) json.optInt("remainingStreakFreezes", 0) else null
         )
+        if (response.freezeUsed) {
+            shopInventoryAt = 0L
+        }
+        dailyQuestsAt = 0L
         if (response.passed) {
             curriculumMutex.withLock {
                 ensureCacheUser()
@@ -958,6 +1221,16 @@ object NihonlishBackendClient {
             (newStreak - 1).coerceAtLeast(0)
         }
         val weekDaysActive = parseWeekDaysActive(json, progress.streakDates, newStreak)
+        val freezeUsed = json.optBoolean("freezeUsed", false)
+        val remainingStreakFreezes = if (json.has("remainingStreakFreezes")) {
+            json.optInt("remainingStreakFreezes", 0).coerceAtLeast(0)
+        } else {
+            null
+        }
+        if (freezeUsed) {
+            shopInventoryAt = 0L
+        }
+        dailyQuestsAt = 0L
         progressMutex.withLock {
             ensureCacheUser()
             cachedUserProgress = progress
@@ -970,7 +1243,9 @@ object NihonlishBackendClient {
             streakUpdated = streakUpdated,
             previousStreak = previousStreak,
             newStreak = newStreak,
-            weekDaysActive = weekDaysActive
+            weekDaysActive = weekDaysActive,
+            freezeUsed = freezeUsed,
+            remainingStreakFreezes = remainingStreakFreezes
         )
     }
 
@@ -1231,10 +1506,682 @@ object NihonlishBackendClient {
         }
         val json = executeJson("PUT", listOf("study", "omikuji"), body = payload)
         val merged = parseOmikujiStateJson(json)
+        achievementsDirty = true
         omikujiMutex.withLock {
             cachedOmikujiState = merged
             omikujiAt = System.currentTimeMillis()
         }
+        dailyQuestsAt = 0L
         return merged
+    }
+
+    private fun parseOmikujiRackJson(json: JSONObject): OmikujiRackRemoteResponse {
+        val arr = json.optJSONArray("items")
+        val items = ArrayList<OmikujiRackEntryRemote>()
+        if (arr != null) {
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val id = obj.optString("id").trim()
+                val uid = obj.optString("uid").trim()
+                val date = obj.optString("date").trim()
+                val entryId = obj.optString("entryId").trim()
+                if (id.isEmpty() || uid.isEmpty() || entryId.isEmpty()) continue
+                items.add(
+                    OmikujiRackEntryRemote(
+                        id = id,
+                        uid = uid,
+                        displayName = obj.optString("displayName").trim().ifEmpty { "Người học Nihonlish" },
+                        avatarUrl = obj.optString("avatarUrl").trim(),
+                        photoUrl = obj.optString("photoUrl").trim(),
+                        date = date,
+                        entryId = entryId,
+                        fortune = obj.optString("fortune").trim().ifEmpty {
+                            val lower = entryId.lowercase()
+                            when {
+                                lower.startsWith("daikichi_") -> "DAIKICHI"
+                                lower.startsWith("chukichi_") -> "CHUKICHI"
+                                lower.startsWith("shokichi_") -> "SHOKICHI"
+                                lower.startsWith("suekichi_") -> "SUEKICHI"
+                                lower.startsWith("kichi_") -> "KICHI"
+                                lower.startsWith("daikyo_") -> "DAIKYO"
+                                lower.startsWith("kyo_") -> "KYO"
+                                else -> "KICHI"
+                            }
+                        },
+                        tiedAt = obj.optLong("tiedAt", 0L),
+                        slipStyle = obj.optString("slipStyle").trim(),
+                        avatarFrameId = obj.optString("avatarFrameId").trim()
+                    )
+                )
+            }
+        }
+        return OmikujiRackRemoteResponse(
+            totalTied = json.optInt("totalTied", items.size),
+            items = items
+        )
+    }
+
+    suspend fun getOmikujiRack(forceRefresh: Boolean = false): OmikujiRackRemoteResponse {
+        ensureCacheUser()
+        return omikujiRackMutex.withLock {
+            val now = System.currentTimeMillis()
+            val cached = cachedOmikujiRack
+            if (!forceRefresh && cached != null && now - omikujiRackAt < SHORT_CACHE_TTL_MS) {
+                return@withLock cached
+            }
+            val json = executeJson("GET", listOf("study", "omikuji", "rack"))
+            val parsed = parseOmikujiRackJson(json)
+            cachedOmikujiRack = parsed
+            omikujiRackAt = System.currentTimeMillis()
+            parsed
+        }
+    }
+
+    suspend fun tieOmikujiToRack(date: String, entryId: String): OmikujiRackRemoteResponse {
+        ensureCacheUser()
+        val payload = JSONObject().apply {
+            put("date", date)
+            put("entryId", entryId)
+        }
+        val json = executeJson("POST", listOf("study", "omikuji", "rack", "tie"), body = payload)
+        val parsed = parseOmikujiRackJson(json)
+        omikujiRackMutex.withLock {
+            cachedOmikujiRack = parsed
+            omikujiRackAt = System.currentTimeMillis()
+        }
+        omikujiMutex.withLock {
+            omikujiAt = 0L
+        }
+        achievementsDirty = true
+        return parsed
+    }
+
+    // ===============================================================
+    // Shop (Omamori Utilities, UI Styles, Art Wallpapers)
+    // ===============================================================
+
+    private fun parseShopInventoryJson(json: JSONObject): ShopInventoryRemote {
+        val ownedSet = LinkedHashSet<String>()
+        val arr = json.optJSONArray("ownedIds")
+        if (arr != null) {
+            for (i in 0 until arr.length()) {
+                val id = arr.optString(i).trim()
+                if (id.isNotEmpty()) ownedSet.add(id)
+            }
+        }
+        return ShopInventoryRemote(
+            gold = json.optInt("gold", 0).coerceAtLeast(0),
+            ownedIds = ownedSet,
+            streakFreezes = json.optInt("streakFreezes", 0).coerceAtLeast(0),
+            omikujiTickets = json.optInt("omikujiTickets", 0).coerceAtLeast(0),
+            equippedBannerId = json.optString("equippedBannerId").trim(),
+            equippedFrameId = json.optString("equippedFrameId").trim(),
+            equippedTitleId = json.optString("equippedTitleId").trim(),
+            equippedSlipStyleId = json.optString("equippedSlipStyleId").trim(),
+            updatedAt = json.optLong("updatedAt", 0L)
+        )
+    }
+
+    suspend fun equipShopItem(slot: String, itemId: String): Result<ShopInventoryRemote> = runCatching {
+        ensureCacheUser()
+        val payload = JSONObject().apply {
+            put("slot", slot)
+            put("itemId", itemId)
+        }
+        val json = executeJson("PUT", listOf("shop", "equip"), body = payload)
+        val parsed = parseShopInventoryJson(json)
+        shopInventoryMutex.withLock {
+            cachedShopInventory = parsed
+            shopInventoryAt = System.currentTimeMillis()
+        }
+        parsed
+    }
+
+    suspend fun getShopInventory(forceRefresh: Boolean = false): ShopInventoryRemote? {
+        ensureCacheUser()
+        return shopInventoryMutex.withLock {
+            val now = System.currentTimeMillis()
+            val cached = cachedShopInventory
+            if (!forceRefresh && cached != null && now - shopInventoryAt < SHORT_CACHE_TTL_MS) {
+                return@withLock cached
+            }
+            val parsed = runCatching {
+                val json = executeJson("GET", listOf("shop", "inventory"))
+                parseShopInventoryJson(json)
+            }.getOrNull() ?: return@withLock cached
+            cachedShopInventory = parsed
+            shopInventoryAt = System.currentTimeMillis()
+            parsed
+        }
+    }
+
+    suspend fun buyShopItem(itemId: String, quantity: Int = 1): Result<BuyShopItemRemote> = runCatching {
+        ensureCacheUser()
+        val payload = JSONObject().apply {
+            put("itemId", itemId)
+            put("quantity", quantity)
+        }
+        val json = executeJson("POST", listOf("shop", "buy"), body = payload)
+        val invJson = json.optJSONObject("inventory") ?: JSONObject()
+        val parsedInv = parseShopInventoryJson(invJson)
+        shopInventoryMutex.withLock {
+            cachedShopInventory = parsedInv
+            shopInventoryAt = System.currentTimeMillis()
+        }
+        profileOverviewMutex.withLock {
+            profileOverviewAt = 0L
+        }
+        BuyShopItemRemote(
+            itemId = json.optString("itemId", itemId),
+            quantity = json.optInt("quantity", quantity),
+            totalCost = json.optInt("totalCost", 0),
+            inventory = parsedInv
+        )
+    }
+
+    suspend fun useOmikujiTicket(
+        date: String,
+        entryId: String,
+        luckyKanji: String,
+        luckyColorVi: String
+    ): Result<UseOmikujiTicketRemote> = runCatching {
+        ensureCacheUser()
+        val payload = JSONObject().apply {
+            put("date", date)
+            put("entryId", entryId)
+            put("luckyKanji", luckyKanji)
+            put("luckyColorVi", luckyColorVi)
+        }
+        val json = executeJson("POST", listOf("shop", "use-omikuji-ticket"), body = payload)
+        val stateJson = json.optJSONObject("state") ?: JSONObject()
+        val parsedState = parseOmikujiStateJson(stateJson)
+        val remaining = json.optInt("remainingTickets", 0).coerceAtLeast(0)
+        omikujiMutex.withLock {
+            cachedOmikujiState = parsedState
+            omikujiAt = System.currentTimeMillis()
+        }
+        shopInventoryMutex.withLock {
+            cachedShopInventory = cachedShopInventory?.copy(omikujiTickets = remaining)
+            shopInventoryAt = System.currentTimeMillis()
+        }
+        achievementsDirty = true
+        dailyQuestsAt = 0L
+        UseOmikujiTicketRemote(
+            remainingTickets = remaining,
+            state = parsedState
+        )
+    }
+
+    // ===============================================================
+    // Daily Quests & Milestone Chests
+    // ===============================================================
+
+    private fun parseDailyQuestsJson(json: JSONObject): DailyQuestsRemote {
+        val questsArr = json.optJSONArray("quests")
+        val quests = ArrayList<DailyQuestItemRemote>()
+        if (questsArr != null) {
+            for (i in 0 until questsArr.length()) {
+                val obj = questsArr.optJSONObject(i) ?: continue
+                quests.add(
+                    DailyQuestItemRemote(
+                        id = obj.optString("id").trim(),
+                        titleVi = obj.optString("titleVi").trim(),
+                        descriptionVi = obj.optString("descriptionVi").trim(),
+                        target = obj.optInt("target", 1).coerceAtLeast(1),
+                        current = obj.optInt("current", 0).coerceAtLeast(0),
+                        points = obj.optInt("points", 0).coerceAtLeast(0),
+                        actionType = obj.optString("actionType", "practice").trim(),
+                        completed = obj.optBoolean("completed", false)
+                    )
+                )
+            }
+        }
+        val chestsArr = json.optJSONArray("chests")
+        val chests = ArrayList<DailyQuestChestRemote>()
+        if (chestsArr != null) {
+            for (i in 0 until chestsArr.length()) {
+                val obj = chestsArr.optJSONObject(i) ?: continue
+                chests.add(
+                    DailyQuestChestRemote(
+                        id = obj.optString("id").trim(),
+                        tier = obj.optString("tier", "wood").trim(),
+                        nameVi = obj.optString("nameVi").trim(),
+                        requiredPoints = obj.optInt("requiredPoints", 30).coerceAtLeast(1),
+                        goldReward = obj.optInt("goldReward", 0).coerceAtLeast(0),
+                        omikujiTicketReward = obj.optInt("omikujiTicketReward", 0).coerceAtLeast(0),
+                        unlocked = obj.optBoolean("unlocked", false),
+                        claimed = obj.optBoolean("claimed", false)
+                    )
+                )
+            }
+        }
+        return DailyQuestsRemote(
+            date = json.optString("date", todayDateKey()).trim(),
+            totalPoints = json.optInt("totalPoints", 0).coerceAtLeast(0),
+            maxPoints = json.optInt("maxPoints", 100).coerceAtLeast(1),
+            gold = json.optInt("gold", 0).coerceAtLeast(0),
+            quests = quests,
+            chests = chests
+        )
+    }
+
+    suspend fun getDailyQuests(forceRefresh: Boolean = false): DailyQuestsRemote? {
+        ensureCacheUser()
+        val today = todayDateKey()
+        return dailyQuestsMutex.withLock {
+            val now = System.currentTimeMillis()
+            val cached = cachedDailyQuests
+            if (!forceRefresh && cached != null && cached.date == today && now - dailyQuestsAt < 30_000L) {
+                return@withLock cached
+            }
+            val parsed = runCatching {
+                val json = executeJson(
+                    "GET",
+                    listOf("quests", "daily"),
+                    query = mapOf("dateKey" to today)
+                )
+                parseDailyQuestsJson(json)
+            }.getOrNull() ?: return@withLock cached
+            cachedDailyQuests = parsed
+            dailyQuestsAt = System.currentTimeMillis()
+            parsed
+        }
+    }
+
+    suspend fun claimQuestChest(chestId: String): Result<ClaimQuestChestRemote> = runCatching {
+        ensureCacheUser()
+        val payload = JSONObject().apply {
+            put("chestId", chestId)
+            put("dateKey", todayDateKey())
+        }
+        val json = executeJson("POST", listOf("quests", "claim-chest"), body = payload)
+        val dailyObj = json.optJSONObject("daily") ?: JSONObject()
+        val parsedDaily = parseDailyQuestsJson(dailyObj)
+        val newGold = json.optInt("newGold", parsedDaily.gold).coerceAtLeast(0)
+        val newTickets = json.optInt("newOmikujiTickets", 0).coerceAtLeast(0)
+        dailyQuestsMutex.withLock {
+            cachedDailyQuests = parsedDaily
+            dailyQuestsAt = System.currentTimeMillis()
+        }
+        shopInventoryMutex.withLock {
+            cachedShopInventory = cachedShopInventory?.copy(
+                gold = newGold,
+                omikujiTickets = newTickets
+            )
+            shopInventoryAt = System.currentTimeMillis()
+        }
+        profileOverviewMutex.withLock {
+            profileOverviewAt = 0L
+        }
+        ClaimQuestChestRemote(
+            chestId = json.optString("chestId", chestId),
+            tier = json.optString("tier", "wood"),
+            nameVi = json.optString("nameVi", "Rương nhiệm vụ"),
+            goldAwarded = json.optInt("goldAwarded", 0).coerceAtLeast(0),
+            omikujiTicketsAwarded = json.optInt("omikujiTicketsAwarded", 0).coerceAtLeast(0),
+            ticketConvertedToGold = json.optBoolean("ticketConvertedToGold", false),
+            newGold = newGold,
+            newOmikujiTickets = newTickets,
+            daily = parsedDaily
+        )
+    }
+
+    // ===============================================================
+    // Social (Friends, Friend Code, Public Profiles, Postcards Inbox)
+    // ===============================================================
+
+    private fun parseSocialRequestJson(obj: JSONObject): SocialRequestRemote? {
+        val uid = obj.optString("uid").trim()
+        if (uid.isEmpty()) return null
+        return SocialRequestRemote(
+            uid = uid,
+            friendCode = obj.optString("friendCode").trim(),
+            displayName = obj.optString("displayName").trim().ifEmpty { "Người học Nihonlish" },
+            avatarUrl = obj.optString("avatarUrl").trim(),
+            photoUrl = obj.optString("photoUrl").trim(),
+            studyLevel = obj.optString("studyLevel").trim().ifEmpty { "N5" },
+            equippedFrameId = obj.optString("equippedFrameId").trim(),
+            createdAt = obj.optLong("createdAt", 0L)
+        )
+    }
+
+    private fun parseSocialOverviewJson(json: JSONObject): SocialOverviewRemote {
+        val friendsArr = json.optJSONArray("friends")
+        val friends = ArrayList<SocialFriendRemote>()
+        if (friendsArr != null) {
+            for (i in 0 until friendsArr.length()) {
+                val obj = friendsArr.optJSONObject(i) ?: continue
+                val uid = obj.optString("uid").trim()
+                if (uid.isEmpty()) continue
+                friends.add(
+                    SocialFriendRemote(
+                        uid = uid,
+                        friendCode = obj.optString("friendCode").trim(),
+                        displayName = obj.optString("displayName").trim().ifEmpty { "Người học Nihonlish" },
+                        avatarUrl = obj.optString("avatarUrl").trim(),
+                        photoUrl = obj.optString("photoUrl").trim(),
+                        studyLevel = obj.optString("studyLevel").trim().ifEmpty { "N5" },
+                        streak = obj.optInt("streak", 0).coerceAtLeast(0),
+                        totalPoints = obj.optInt("totalPoints", 0).coerceAtLeast(0),
+                        equippedFrameId = obj.optString("equippedFrameId").trim(),
+                        equippedTitleId = obj.optString("equippedTitleId").trim(),
+                        sinceAt = obj.optLong("sinceAt", 0L)
+                    )
+                )
+            }
+        }
+        val incoming = ArrayList<SocialRequestRemote>()
+        json.optJSONArray("incomingRequests")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                arr.optJSONObject(i)?.let { parseSocialRequestJson(it) }?.let { incoming.add(it) }
+            }
+        }
+        val outgoing = ArrayList<SocialRequestRemote>()
+        json.optJSONArray("outgoingRequests")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                arr.optJSONObject(i)?.let { parseSocialRequestJson(it) }?.let { outgoing.add(it) }
+            }
+        }
+        val blocked = ArrayList<String>()
+        json.optJSONArray("blockedUids")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val id = arr.optString(i).trim()
+                if (id.isNotEmpty()) blocked.add(id)
+            }
+        }
+        return SocialOverviewRemote(
+            myFriendCode = json.optString("myFriendCode").trim(),
+            friends = friends,
+            incomingRequests = incoming,
+            outgoingRequests = outgoing,
+            blockedUids = blocked,
+            unreadInboxCount = json.optInt("unreadInboxCount", 0).coerceAtLeast(0)
+        )
+    }
+
+    private suspend fun updateSocialOverviewCache(overview: SocialOverviewRemote): SocialOverviewRemote {
+        socialOverviewMutex.withLock {
+            cachedSocialOverview = overview
+            socialOverviewAt = System.currentTimeMillis()
+        }
+        return overview
+    }
+
+    suspend fun getSocialOverview(forceRefresh: Boolean = false): SocialOverviewRemote? {
+        ensureCacheUser()
+        return socialOverviewMutex.withLock {
+            val now = System.currentTimeMillis()
+            val cached = cachedSocialOverview
+            if (!forceRefresh && cached != null && now - socialOverviewAt < 45_000L) {
+                return@withLock cached
+            }
+            val parsed = runCatching {
+                val json = executeJson("GET", listOf("social", "overview"))
+                parseSocialOverviewJson(json)
+            }.getOrNull() ?: return@withLock cached
+            cachedSocialOverview = parsed
+            socialOverviewAt = System.currentTimeMillis()
+            parsed
+        }
+    }
+
+    suspend fun searchSocialUsers(
+        query: String,
+        mode: String = "auto"
+    ): Result<List<SocialSearchItemRemote>> = runCatching {
+        ensureCacheUser()
+        val json = executeJson(
+            "GET",
+            listOf("social", "search"),
+            query = mapOf("q" to query.trim(), "mode" to mode)
+        )
+        val arr = json.optJSONArray("items")
+        val items = ArrayList<SocialSearchItemRemote>()
+        if (arr != null) {
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val uid = obj.optString("uid").trim()
+                if (uid.isEmpty()) continue
+                items.add(
+                    SocialSearchItemRemote(
+                        uid = uid,
+                        friendCode = obj.optString("friendCode").trim(),
+                        displayName = obj.optString("displayName").trim().ifEmpty { "Người học Nihonlish" },
+                        avatarUrl = obj.optString("avatarUrl").trim(),
+                        photoUrl = obj.optString("photoUrl").trim(),
+                        studyLevel = obj.optString("studyLevel").trim().ifEmpty { "N5" },
+                        streak = obj.optInt("streak", 0).coerceAtLeast(0),
+                        totalPoints = obj.optInt("totalPoints", 0).coerceAtLeast(0),
+                        equippedFrameId = obj.optString("equippedFrameId").trim(),
+                        equippedTitleId = obj.optString("equippedTitleId").trim(),
+                        relationship = obj.optString("relationship", "none").trim()
+                    )
+                )
+            }
+        }
+        items
+    }
+
+    suspend fun getPublicProfile(targetUid: String): Result<PublicProfileRemote> = runCatching {
+        ensureCacheUser()
+        val json = executeJson("GET", listOf("social", "profile", targetUid))
+        val topBadges = ArrayList<String>()
+        json.optJSONArray("topBadgeIds")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val id = arr.optString(i).trim()
+                if (id.isNotEmpty()) topBadges.add(id)
+            }
+        }
+        val unlockedBadges = ArrayList<PublicBadgeRemote>()
+        json.optJSONArray("unlockedBadges")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val id = o.optString("id").trim()
+                if (id.isEmpty()) continue
+                val rawAt = if (o.isNull("unlockedAt")) null else o.optLong("unlockedAt", 0L).takeIf { it > 0L }
+                unlockedBadges.add(
+                    PublicBadgeRemote(
+                        id = id,
+                        title = o.optString("title").trim().ifEmpty { id },
+                        hint = o.optString("hint").trim(),
+                        category = o.optString("category").trim(),
+                        tier = o.optString("tier", "bronze").trim(),
+                        unlockedAt = rawAt
+                    )
+                )
+            }
+        }
+        val studyStats = json.optJSONObject("studyStats")?.let { s ->
+            PublicStudyStatsRemote(
+                learnedWordsCount = s.optInt("learnedWordsCount", 0).coerceAtLeast(0),
+                learnedKanjiCount = s.optInt("learnedKanjiCount", 0).coerceAtLeast(0),
+                masteredKanjiCount = s.optInt("masteredKanjiCount", 0).coerceAtLeast(0),
+                completedLessonsCount = s.optInt("completedLessonsCount", 0).coerceAtLeast(0),
+                completedUnitsCount = s.optInt("completedUnitsCount", 0).coerceAtLeast(0),
+                totalReviews = s.optInt("totalReviews", 0).coerceAtLeast(0),
+                accuracyPercent = s.optInt("accuracyPercent", 0).coerceIn(0, 100)
+            )
+        }
+        val gameStats = json.optJSONObject("gameStats")?.let { g ->
+            val map = LinkedHashMap<String, PublicGameStatRemote>()
+            val keys = g.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                val item = g.optJSONObject(k) ?: continue
+                map[k] = PublicGameStatRemote(
+                    highScore = item.optInt("highScore", 0).coerceAtLeast(0),
+                    gamesPlayed = item.optInt("gamesPlayed", 0).coerceAtLeast(0)
+                )
+            }
+            map
+        }
+        val personalInfo = json.optJSONObject("personalInfo")?.let { p ->
+            PublicPersonalInfoRemote(
+                gender = p.optString("gender").trim(),
+                birthDate = p.optString("birthDate").trim(),
+                address = p.optString("address").trim(),
+                phoneNumber = p.optString("phoneNumber").trim(),
+                email = p.optString("email").trim()
+            ).takeIf { it.hasAnyValue() }
+        }
+        PublicProfileRemote(
+            uid = json.optString("uid", targetUid).trim(),
+            friendCode = json.optString("friendCode").trim(),
+            displayName = json.optString("displayName").trim().ifEmpty { "Người học Nihonlish" },
+            avatarUrl = json.optString("avatarUrl").trim(),
+            photoUrl = json.optString("photoUrl").trim(),
+            studyLevel = json.optString("studyLevel").trim().ifEmpty { "N5" },
+            totalPoints = json.optInt("totalPoints", 0).coerceAtLeast(0),
+            streak = json.optInt("streak", 0).coerceAtLeast(0),
+            equippedBannerId = json.optString("equippedBannerId").trim(),
+            equippedFrameId = json.optString("equippedFrameId").trim(),
+            equippedTitleId = json.optString("equippedTitleId").trim(),
+            joinedAt = json.optLong("joinedAt", 0L),
+            unlockedBadgesCount = json.optInt("unlockedBadgesCount", 0).coerceAtLeast(0),
+            topBadgeIds = topBadges,
+            showStudyStats = json.optBoolean("showStudyStats", true),
+            studyStats = studyStats,
+            showAchievements = json.optBoolean("showAchievements", true),
+            unlockedBadges = unlockedBadges,
+            showGameRecords = json.optBoolean("showGameRecords", true),
+            gameStats = gameStats,
+            personalInfo = personalInfo,
+            relationship = json.optString("relationship", "none").trim(),
+            canSendPostcard = json.optBoolean("canSendPostcard", false)
+        )
+    }
+
+    private fun parsePrivacyJson(json: JSONObject): ProfilePrivacyRemote = ProfilePrivacyRemote(
+        showStudyStats = json.optBoolean("showStudyStats", true),
+        showAchievements = json.optBoolean("showAchievements", true),
+        showGameRecords = json.optBoolean("showGameRecords", true),
+        showPersonalInfo = json.optBoolean("showPersonalInfo", false),
+        showGender = json.optBoolean("showGender", true),
+        showBirthDate = json.optBoolean("showBirthDate", false),
+        showAddress = json.optBoolean("showAddress", false),
+        showPhone = json.optBoolean("showPhone", false),
+        showEmail = json.optBoolean("showEmail", false)
+    )
+
+    suspend fun getSocialPrivacy(): Result<ProfilePrivacyRemote> = runCatching {
+        ensureCacheUser()
+        val json = executeJson("GET", listOf("social", "privacy"))
+        parsePrivacyJson(json)
+    }
+
+    suspend fun updateSocialPrivacy(privacy: ProfilePrivacyRemote): Result<ProfilePrivacyRemote> = runCatching {
+        ensureCacheUser()
+        val body = JSONObject().apply {
+            put("showStudyStats", privacy.showStudyStats)
+            put("showAchievements", privacy.showAchievements)
+            put("showGameRecords", privacy.showGameRecords)
+            put("showPersonalInfo", privacy.showPersonalInfo)
+            put("showGender", privacy.showGender)
+            put("showBirthDate", privacy.showBirthDate)
+            put("showAddress", privacy.showAddress)
+            put("showPhone", privacy.showPhone)
+            put("showEmail", privacy.showEmail)
+        }
+        val json = executeJson("PUT", listOf("social", "privacy"), body = body)
+        parsePrivacyJson(json)
+    }
+
+    suspend fun sendFriendRequest(targetUid: String): Result<SocialOverviewRemote> = runCatching {
+        ensureCacheUser()
+        val body = JSONObject().apply { put("targetUid", targetUid) }
+        val json = executeJson("POST", listOf("social", "friends", "request"), body = body)
+        updateSocialOverviewCache(parseSocialOverviewJson(json))
+    }
+
+    suspend fun respondFriendRequest(requesterUid: String, accept: Boolean): Result<SocialOverviewRemote> = runCatching {
+        ensureCacheUser()
+        val body = JSONObject().apply {
+            put("requesterUid", requesterUid)
+            put("accept", accept)
+        }
+        val json = executeJson("POST", listOf("social", "friends", "respond"), body = body)
+        updateSocialOverviewCache(parseSocialOverviewJson(json))
+    }
+
+    suspend fun cancelFriendRequest(targetUid: String): Result<SocialOverviewRemote> = runCatching {
+        ensureCacheUser()
+        val json = executeJson("DELETE", listOf("social", "friends", "request", targetUid))
+        updateSocialOverviewCache(parseSocialOverviewJson(json))
+    }
+
+    suspend fun removeFriend(friendUid: String): Result<SocialOverviewRemote> = runCatching {
+        ensureCacheUser()
+        val json = executeJson("DELETE", listOf("social", "friends", friendUid))
+        updateSocialOverviewCache(parseSocialOverviewJson(json))
+    }
+
+    suspend fun blockSocialUser(targetUid: String): Result<SocialOverviewRemote> = runCatching {
+        ensureCacheUser()
+        val body = JSONObject().apply { put("targetUid", targetUid) }
+        val json = executeJson("POST", listOf("social", "block"), body = body)
+        updateSocialOverviewCache(parseSocialOverviewJson(json))
+    }
+
+    suspend fun unblockSocialUser(targetUid: String): Result<SocialOverviewRemote> = runCatching {
+        ensureCacheUser()
+        val json = executeJson("DELETE", listOf("social", "block", targetUid))
+        updateSocialOverviewCache(parseSocialOverviewJson(json))
+    }
+
+    private fun parseSocialInboxJson(json: JSONObject): SocialInboxRemote {
+        val arr = json.optJSONArray("items")
+        val items = ArrayList<SocialPostcardRemote>()
+        if (arr != null) {
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val id = obj.optString("id").trim()
+                val fromUid = obj.optString("fromUid").trim()
+                if (id.isEmpty() || fromUid.isEmpty()) continue
+                items.add(
+                    SocialPostcardRemote(
+                        id = id,
+                        fromUid = fromUid,
+                        fromDisplayName = obj.optString("fromDisplayName").trim().ifEmpty { "Người học Nihonlish" },
+                        fromAvatarUrl = obj.optString("fromAvatarUrl").trim(),
+                        fromPhotoUrl = obj.optString("fromPhotoUrl").trim(),
+                        fromFrameId = obj.optString("fromFrameId").trim(),
+                        templateId = obj.optString("templateId").trim(),
+                        category = obj.optString("category", "cheer").trim(),
+                        jp = obj.optString("jp").trim(),
+                        kana = obj.optString("kana").trim(),
+                        vi = obj.optString("vi").trim(),
+                        sentAt = obj.optLong("sentAt", 0L),
+                        read = obj.optBoolean("read", false)
+                    )
+                )
+            }
+        }
+        return SocialInboxRemote(
+            unreadCount = json.optInt("unreadCount", 0).coerceAtLeast(0),
+            items = items
+        )
+    }
+
+    suspend fun getSocialInbox(): Result<SocialInboxRemote> = runCatching {
+        ensureCacheUser()
+        val json = executeJson("GET", listOf("social", "inbox"))
+        parseSocialInboxJson(json)
+    }
+
+    suspend fun markSocialInboxRead(): Result<Unit> = runCatching {
+        ensureCacheUser()
+        executeJson("POST", listOf("social", "inbox", "read"), body = JSONObject())
+        socialOverviewMutex.withLock {
+            cachedSocialOverview = cachedSocialOverview?.copy(unreadInboxCount = 0)
+        }
+    }
+
+    suspend fun sendSocialPostcard(targetUid: String, templateId: String): Result<Unit> = runCatching {
+        ensureCacheUser()
+        val body = JSONObject().apply {
+            put("targetUid", targetUid)
+            put("templateId", templateId)
+        }
+        executeJson("POST", listOf("social", "postcard"), body = body)
     }
 }

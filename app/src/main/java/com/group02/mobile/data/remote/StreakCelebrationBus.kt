@@ -12,7 +12,10 @@ data class StreakCelebrationEvent(
     val previousStreak: Int,
     val newStreak: Int,
     val weekDaysActive: List<Boolean>,
-    val todayDayIndex: Int
+    val todayDayIndex: Int,
+    val freezeUsed: Boolean = false,
+    val remainingStreakFreezes: Int? = null,
+    val isPreview: Boolean = false
 )
 
 object StreakCelebrationBus {
@@ -67,6 +70,9 @@ object StreakCelebrationBus {
 
     fun emit(event: StreakCelebrationEvent): Boolean {
         if (event.newStreak <= 0) return false
+        if (event.isPreview) {
+            return _events.tryEmit(event)
+        }
         val dateKey = todayKey()
         val key = "$dateKey:${event.newStreak}"
         if (lastEmittedKey == key) return false

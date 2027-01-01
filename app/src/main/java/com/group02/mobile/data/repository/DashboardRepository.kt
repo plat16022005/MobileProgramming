@@ -44,7 +44,9 @@ class DashboardRepository {
                         previousStreak = result.previousStreak,
                         newStreak = result.newStreak,
                         weekDaysActive = result.weekDaysActive,
-                        todayDayIndex = StreakCelebrationBus.currentDayOfWeekIndex()
+                        todayDayIndex = StreakCelebrationBus.currentDayOfWeekIndex(),
+                        freezeUsed = result.freezeUsed,
+                        remainingStreakFreezes = result.remainingStreakFreezes
                     )
                 )
             }

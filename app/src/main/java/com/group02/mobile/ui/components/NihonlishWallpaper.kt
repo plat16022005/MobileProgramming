@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -42,11 +43,15 @@ import com.group02.mobile.utils.SoundEffectManager
 import java.io.File
 
 @DrawableRes
-private fun wallpaperDrawableRes(preset: NihonlishWallpaper): Int? = when (preset) {
+fun wallpaperDrawableRes(preset: NihonlishWallpaper): Int? = when (preset) {
     NihonlishWallpaper.SAKURA_MIST -> R.drawable.wallpaper_sakura_mist
     NihonlishWallpaper.FUJI_DAWN -> R.drawable.wallpaper_fuji_dawn
     NihonlishWallpaper.BAMBOO_ZEN -> R.drawable.wallpaper_bamboo_zen
     NihonlishWallpaper.KYOTO_LANTERN -> R.drawable.wallpaper_kyoto_lantern
+    NihonlishWallpaper.ART_FUJI_MIST -> R.drawable.wallpaper_art_fuji_mist
+    NihonlishWallpaper.ART_KYOTO_RAIN -> R.drawable.wallpaper_art_kyoto_rain
+    NihonlishWallpaper.ART_AUTUMN_MAPLE -> R.drawable.wallpaper_art_autumn_maple
+    NihonlishWallpaper.ART_TORII_MOON -> R.drawable.wallpaper_art_torii_moon
     else -> null
 }
 
@@ -102,7 +107,11 @@ fun NihonWallpaperBackdrop(
             NihonlishWallpaper.SAKURA_MIST,
             NihonlishWallpaper.FUJI_DAWN,
             NihonlishWallpaper.BAMBOO_ZEN,
-            NihonlishWallpaper.KYOTO_LANTERN -> {
+            NihonlishWallpaper.KYOTO_LANTERN,
+            NihonlishWallpaper.ART_FUJI_MIST,
+            NihonlishWallpaper.ART_KYOTO_RAIN,
+            NihonlishWallpaper.ART_AUTUMN_MAPLE,
+            NihonlishWallpaper.ART_TORII_MOON -> {
                 val res = wallpaperDrawableRes(wallpaper)
                 if (res != null) {
                     Image(
@@ -210,7 +219,8 @@ private fun AsanohaPatternCanvas(
 
 @Composable
 fun WallpaperPickerSection(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenShop: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val currentWallpaper = NihonlishThemeState.wallpaper
@@ -245,6 +255,7 @@ fun WallpaperPickerSection(
             items(NihonlishWallpaper.entries, key = { it.key }) { preset ->
                 val isSelected = currentWallpaper == preset
                 val isCustom = preset == NihonlishWallpaper.CUSTOM
+                val isUnlocked = NihonlishShopState.isWallpaperUnlocked(preset)
 
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -258,12 +269,14 @@ fun WallpaperPickerSection(
                             .background(InkBlackSolid)
                             .border(
                                 width = if (isSelected) 2.2.dp else 0.9.dp,
-                                color = if (isSelected) NihonRedLight else CardBorder,
+                                color = if (isSelected) NihonRedLight else if (!isUnlocked) GoldAccent.copy(alpha = 0.5f) else CardBorder,
                                 shape = cardShape
                             )
                             .clickable {
                                 SoundEffectManager.playButtonClickSound()
-                                if (isCustom && customPath.isNullOrBlank()) {
+                                if (!isUnlocked) {
+                                    onOpenShop?.invoke()
+                                } else if (isCustom && customPath.isNullOrBlank()) {
                                     photoPickerLauncher.launch(
                                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                                     )
@@ -346,7 +359,56 @@ fun WallpaperPickerSection(
                             }
                         }
 
-                        if (isSelected) {
+                        if (!isUnlocked) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(Color.Black.copy(alpha = 0.34f))
+                            )
+                            Surface(
+                                shape = CircleShape,
+                                color = Color.Black.copy(alpha = 0.72f),
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(5.dp)
+                                    .size(20.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.Lock,
+                                        contentDescription = "Cần mở khóa",
+                                        tint = Color(0xFFFFD54F),
+                                        modifier = Modifier.size(12.dp)
+                                    )
+                                }
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = Color.Black.copy(alpha = 0.76f),
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(bottom = 5.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    Image(
+                                        painter = painterResource(id = R.drawable.ic_game_coin),
+                                        contentDescription = "Xu",
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier.size(11.dp)
+                                    )
+                                    Text(
+                                        text = "${preset.priceGold}",
+                                        color = Color(0xFFFFD54F),
+                                        fontSize = 9.5.sp,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                }
+                            }
+                        } else if (isSelected) {
                             Box(
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)

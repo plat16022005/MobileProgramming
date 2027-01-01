@@ -100,7 +100,10 @@ fun MainScreen(
     onNavigateToAteji: () -> Unit = {},
     onNavigateToSmartPractice: (String, String, Int) -> Unit = { _, _, _ -> },
     onNavigateToKanjiPractice: () -> Unit = {},
-    onNavigateToOmikuji: () -> Unit = {}
+    onNavigateToOmikuji: () -> Unit = {},
+    onNavigateToShop: () -> Unit = {},
+    onNavigateToDailyQuests: () -> Unit = {},
+    onNavigateToFriends: (Int) -> Unit = {}
 ) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -186,6 +189,9 @@ fun MainScreen(
                     kanjiViewModel = kanjiViewModel,
                     onNavigateToKanjiPractice = onNavigateToKanjiPractice,
                     onNavigateToOmikuji = onNavigateToOmikuji,
+                    onNavigateToShop = onNavigateToShop,
+                    onNavigateToDailyQuests = onNavigateToDailyQuests,
+                    onNavigateToFriends = onNavigateToFriends,
                     onNavigateToSetupProfile = onNavigateToSetupProfile,
                     onNavigateToProfile = onNavigateToProfile,
                     onNavigateToSettings = onNavigateToSettings,

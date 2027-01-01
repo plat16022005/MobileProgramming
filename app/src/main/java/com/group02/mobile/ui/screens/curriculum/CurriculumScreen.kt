@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.google.firebase.auth.FirebaseAuth
 import com.group02.mobile.R
 import com.group02.mobile.data.model.content.CurriculumLesson
 import com.group02.mobile.data.model.content.CurriculumUnit
@@ -141,9 +142,13 @@ fun CurriculumScreen(
     val starPrefs = remember(context) {
         context.getSharedPreferences("nihonlish_lesson_stars_prefs", Context.MODE_PRIVATE)
     }
+    val currentUid = remember(completedIds, completedUnitIds) {
+        runCatching { FirebaseAuth.getInstance().currentUser?.uid }.getOrNull()
+            ?.takeIf { it.isNotBlank() } ?: "guest"
+    }
 
     fun savedPassedCountFor(lessonId: String): Int {
-        return starPrefs.getString("passed_$lessonId", "")
+        return starPrefs.getString("u_${currentUid}_passed_$lessonId", "")
             .orEmpty()
             .split(",")
             .map { it.trim() }
@@ -538,6 +543,7 @@ private fun CurvedJourneyConnector(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun JourneyChapterItem(
     unit: CurriculumUnit,
@@ -794,9 +800,10 @@ private fun JourneyChapterItem(
                                     modifier = Modifier.weight(1f),
                                     verticalArrangement = Arrangement.spacedBy(3.dp)
                                 ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                                        itemVerticalAlignment = Alignment.CenterVertically
                                     ) {
                                         NihonStyleBadge(
                                             text = when {
@@ -826,7 +833,9 @@ private fun JourneyChapterItem(
                                                         text = "+50",
                                                         color = GoldAccent,
                                                         fontSize = 10.5.sp,
-                                                        fontWeight = FontWeight.ExtraBold
+                                                        fontWeight = FontWeight.ExtraBold,
+                                                        maxLines = 1,
+                                                        softWrap = false
                                                     )
                                                 }
                                             }
@@ -857,7 +866,7 @@ private fun JourneyChapterItem(
                                         },
                                         color = TextSecondary,
                                         fontSize = 11.sp,
-                                        maxLines = 1,
+                                        maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }

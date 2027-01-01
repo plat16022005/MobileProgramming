@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -46,7 +48,9 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -56,6 +60,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.group02.mobile.R
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.SoundEffectManager
 
@@ -200,6 +205,7 @@ fun NihonStyleCard(
             } else Modifier
 
             Box(
+                propagateMinConstraints = true,
                 modifier = modifier
                     .clip(shape)
                     .background(effectiveLedge, shape)
@@ -211,7 +217,6 @@ fun NihonStyleCard(
                     border = BorderStroke(2.dp, borderColor),
                     shadowElevation = 0.dp,
                     modifier = Modifier
-                        .fillMaxWidth()
                         .padding(top = topPad, bottom = bottomPad)
                 ) {
                     Box(content = content)
@@ -522,6 +527,7 @@ fun NihonStyleButton(
             val bottomPad = if (enabled && pressed) 1.dp else 4.dp
 
             Box(
+                propagateMinConstraints = true,
                 modifier = modifier
                     .clip(shape)
                     .background(lipColor, shape)
@@ -534,7 +540,6 @@ fun NihonStyleButton(
             ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
                         .padding(top = topPad, bottom = bottomPad)
                         .clip(shape)
                         .background(bgColor, shape)
@@ -817,6 +822,7 @@ fun NihonStyleOutlinedButton(
             val bottomPad = if (enabled && pressed) 1.dp else 3.dp
 
             Box(
+                propagateMinConstraints = true,
                 modifier = modifier
                     .clip(shape)
                     .background(lipColor, shape)
@@ -829,7 +835,6 @@ fun NihonStyleOutlinedButton(
             ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
                         .padding(top = topPad, bottom = bottomPad)
                         .clip(shape)
                         .background(containerColor, shape)
@@ -2465,6 +2470,9 @@ fun NihonStyleTabBar(
     val neon1 = neonPrimaryColor()
     val neon2 = neonSecondaryColor()
     val outerShape = nihonStyleShape(false)
+    val compact = !scrollable && tabs.size >= 4
+    val tabHPad = if (compact) 4.dp else 10.dp
+    val tabSlimHPad = if (compact) 4.dp else 8.dp
 
     val rowContent: @Composable RowScope.() -> Unit = {
         tabs.forEachIndexed { idx, tab ->
@@ -2486,10 +2494,10 @@ fun NihonStyleTabBar(
                                 else Modifier
                             )
                             .clickable { onSelectTab(idx) }
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                            .padding(horizontal = tabHPad, vertical = 8.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        TabLabelRow(tab, selected, if (selected) solidFg else TextSecondary, tabAccent)
+                        TabLabelRow(tab, selected, if (selected) solidFg else TextSecondary, tabAccent, compact, scrollable)
                     }
                 }
 
@@ -2497,14 +2505,14 @@ fun NihonStyleTabBar(
                     Column(
                         modifier = itemModifier
                             .clickable { onSelectTab(idx) }
-                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                            .padding(horizontal = tabSlimHPad, vertical = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        TabLabelRow(tab, selected, if (selected) tabAccent else TextSecondary, tabAccent)
+                        TabLabelRow(tab, selected, if (selected) tabAccent else TextSecondary, tabAccent, compact, scrollable)
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth(if (scrollable) 1f else 0.7f)
+                                .then(if (scrollable) Modifier.width(28.dp) else Modifier.fillMaxWidth(0.7f))
                                 .height(2.dp)
                                 .background(if (selected) tabAccent else Color.Transparent)
                         )
@@ -2521,10 +2529,10 @@ fun NihonStyleTabBar(
                                 else Modifier
                             )
                             .clickable { onSelectTab(idx) }
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                            .padding(horizontal = tabHPad, vertical = 8.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        TabLabelRow(tab, selected, if (selected) solidFg else TextSecondary, tabAccent)
+                        TabLabelRow(tab, selected, if (selected) solidFg else TextSecondary, tabAccent, compact, scrollable)
                     }
                 }
 
@@ -2532,11 +2540,11 @@ fun NihonStyleTabBar(
                     Column(
                         modifier = itemModifier
                             .clickable { onSelectTab(idx) }
-                            .padding(horizontal = 8.dp, vertical = 7.dp),
+                            .padding(horizontal = tabSlimHPad, vertical = 7.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
-                        TabLabelRow(tab, selected, if (selected) tabAccent else TextSecondary, tabAccent)
+                        TabLabelRow(tab, selected, if (selected) tabAccent else TextSecondary, tabAccent, compact, scrollable)
                         Box(
                             modifier = Modifier
                                 .size(4.dp)
@@ -2552,11 +2560,11 @@ fun NihonStyleTabBar(
                             .clip(CutCornerShape(6.dp))
                             .background(if (selected) tabAccent.copy(alpha = 0.14f) else Color.Transparent)
                             .clickable { onSelectTab(idx) }
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                            .padding(horizontal = tabHPad, vertical = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        TabLabelRow(tab, selected, if (selected) tabAccent else TextSecondary, tabAccent)
+                        TabLabelRow(tab, selected, if (selected) tabAccent else TextSecondary, tabAccent, compact, scrollable)
                         Box(
                             modifier = Modifier
                                 .width(28.dp)
@@ -2580,17 +2588,17 @@ fun NihonStyleTabBar(
                                 else Modifier
                             )
                             .clickable { onSelectTab(idx) }
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                            .padding(horizontal = tabHPad, vertical = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth(if (scrollable) 0.8f else 0.55f)
+                                .then(if (scrollable) Modifier.width(28.dp) else Modifier.fillMaxWidth(0.55f))
                                 .height(2.dp)
                                 .background(if (selected) tabAccent else Color.Transparent)
                         )
-                        TabLabelRow(tab, selected, if (selected) tabAccent else TextSecondary, tabAccent)
+                        TabLabelRow(tab, selected, if (selected) tabAccent else TextSecondary, tabAccent, compact, scrollable)
                     }
                 }
 
@@ -2600,10 +2608,10 @@ fun NihonStyleTabBar(
                             .clip(RoundedCornerShape(999.dp))
                             .background(if (selected) tabAccent else Color.Transparent)
                             .clickable { onSelectTab(idx) }
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                            .padding(horizontal = tabHPad, vertical = 8.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        TabLabelRow(tab, selected, if (selected) solidFg else TextSecondary, tabAccent)
+                        TabLabelRow(tab, selected, if (selected) solidFg else TextSecondary, tabAccent, compact, scrollable)
                     }
                 }
 
@@ -2613,10 +2621,10 @@ fun NihonStyleTabBar(
                             .clip(RoundedCornerShape(10.dp))
                             .background(if (selected) tabAccent.copy(alpha = 0.16f) else Color.Transparent)
                             .clickable { onSelectTab(idx) }
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                            .padding(horizontal = tabHPad, vertical = 8.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        TabLabelRow(tab, selected, if (selected) tabAccent else TextSecondary, tabAccent)
+                        TabLabelRow(tab, selected, if (selected) tabAccent else TextSecondary, tabAccent, compact, scrollable)
                     }
                 }
             }
@@ -2670,33 +2678,52 @@ private fun TabLabelRow(
     tab: NihonTabItem,
     selected: Boolean,
     textColor: Color,
-    accent: Color
+    accent: Color,
+    compact: Boolean = false,
+    scrollable: Boolean = false
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 4.dp, Alignment.CenterHorizontally)
     ) {
         Text(
             text = tab.label,
             color = textColor,
-            fontSize = 12.sp,
+            fontSize = if (compact) 11.sp else 12.sp,
             fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
             fontFamily = NotoSansJP,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = if (scrollable) Modifier else Modifier.weight(1f, fill = false)
         )
         if (!tab.badge.isNullOrBlank()) {
+            val isSingleChar = tab.badge.length == 1
             Surface(
-                shape = RoundedCornerShape(999.dp),
-                color = if (selected && textColor != accent) textColor.copy(alpha = 0.22f) else accent
-            ) {
-                Text(
-                    text = tab.badge,
-                    color = if (selected && textColor != accent) textColor else Color.White,
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                shape = if (isSingleChar) CircleShape else RoundedCornerShape(999.dp),
+                color = if (selected && textColor != accent) textColor.copy(alpha = 0.22f) else accent,
+                modifier = Modifier.defaultMinSize(
+                    minWidth = if (isSingleChar) 17.dp else 20.dp,
+                    minHeight = 17.dp
                 )
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.padding(
+                        horizontal = if (isSingleChar) 2.dp else 5.dp,
+                        vertical = 1.dp
+                    )
+                ) {
+                    Text(
+                        text = tab.badge,
+                        color = if (selected && textColor != accent) textColor else Color.White,
+                        fontSize = 9.5.sp,
+                        lineHeight = 11.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
             }
         }
     }
@@ -2706,7 +2733,8 @@ private fun TabLabelRow(
 fun UiStylePickerSection(
     selectedStyle: NihonlishUiStyle,
     onSelectStyle: (NihonlishUiStyle) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenShop: (() -> Unit)? = null
 ) {
     val entries = NihonlishUiStyle.entries
     val selectedIdx = entries.indexOf(selectedStyle).coerceAtLeast(0) + 1
@@ -2720,7 +2748,12 @@ fun UiStylePickerSection(
         ) {
             items(entries) { style ->
                 val isSelected = selectedStyle == style
-                val borderCol = if (isSelected) NihonRedLight else CardBorder
+                val isUnlocked = NihonlishShopState.isStyleUnlocked(style)
+                val borderCol = when {
+                    isSelected -> NihonRedLight
+                    !isUnlocked -> GoldAccent.copy(alpha = 0.45f)
+                    else -> CardBorder
+                }
                 Surface(
                     shape = RoundedCornerShape(12.dp),
                     color = if (isSelected) NihonRedLight.copy(alpha = 0.10f) else InkMedium,
@@ -2728,7 +2761,14 @@ fun UiStylePickerSection(
                     modifier = Modifier
                         .width(104.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .clickable { onSelectStyle(style) }
+                        .clickable {
+                            if (isUnlocked) {
+                                onSelectStyle(style)
+                            } else {
+                                SoundEffectManager.playButtonClickSound()
+                                onOpenShop?.invoke()
+                            }
+                        }
                 ) {
                     Column(
                         modifier = Modifier.padding(6.dp),
@@ -2742,7 +2782,57 @@ fun UiStylePickerSection(
                                     .fillMaxWidth()
                                     .height(54.dp)
                             )
-                            if (isSelected) {
+                            if (!isUnlocked) {
+                                Box(
+                                    modifier = Modifier
+                                        .matchParentSize()
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(Color.Black.copy(alpha = 0.36f))
+                                )
+                                Surface(
+                                    shape = CircleShape,
+                                    color = Color.Black.copy(alpha = 0.72f),
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(2.dp)
+                                        .size(17.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Default.Lock,
+                                            contentDescription = "Cần mở khóa",
+                                            tint = Color(0xFFFFD54F),
+                                            modifier = Modifier.size(10.dp)
+                                        )
+                                    }
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = Color.Black.copy(alpha = 0.76f),
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .padding(bottom = 2.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        Image(
+                                            painter = painterResource(id = R.drawable.ic_game_coin),
+                                            contentDescription = "Xu",
+                                            contentScale = ContentScale.Fit,
+                                            modifier = Modifier.size(10.dp)
+                                        )
+                                        Text(
+                                            text = "${style.priceGold}",
+                                            color = Color(0xFFFFD54F),
+                                            fontSize = 8.5.sp,
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                    }
+                                }
+                            } else if (isSelected) {
                                 Box(
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
@@ -2815,7 +2905,7 @@ fun UiStylePickerSection(
 }
 
 @Composable
-private fun UiStyleMiniPreview(
+fun UiStyleMiniPreview(
     style: NihonlishUiStyle,
     modifier: Modifier = Modifier
 ) {
@@ -3343,7 +3433,8 @@ private fun UiStyleMiniPreview(
 
 @Composable
 fun UiStylePickerDialog(
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onOpenShop: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     Dialog(onDismissRequest = onDismiss) {
@@ -3369,7 +3460,13 @@ fun UiStylePickerDialog(
                     onSelectStyle = { style ->
                         NihonlishThemeState.setUiStyle(context, style)
                         SoundEffectManager.playButtonClickSound()
-                    }
+                    },
+                    onOpenShop = if (onOpenShop != null) {
+                        {
+                            onDismiss()
+                            onOpenShop()
+                        }
+                    } else null
                 )
 
                 HorizontalDivider(color = CardBorder, thickness = 0.7.dp)

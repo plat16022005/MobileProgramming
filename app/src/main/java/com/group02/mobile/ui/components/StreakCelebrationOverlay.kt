@@ -41,6 +41,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -83,6 +84,7 @@ import com.group02.mobile.ui.theme.InkDark
 import com.group02.mobile.ui.theme.InkMedium
 import com.group02.mobile.ui.theme.NihonRed
 import com.group02.mobile.ui.theme.NihonRedLight
+import com.group02.mobile.ui.theme.NihonlishShopState
 import com.group02.mobile.ui.theme.NotoSansJP
 import com.group02.mobile.ui.theme.SakuraPink
 import com.group02.mobile.ui.theme.TextPrimary
@@ -95,6 +97,8 @@ import kotlin.math.sin
 private val StreakAmber = Color(0xFFFF8F00)
 private val StreakOrange = Color(0xFFFF6D00)
 private val StreakWarmGold = Color(0xFFFFCA28)
+private val ShieldCyan = Color(0xFF4FC3F7)
+private val ShieldIndigo = Color(0xFF2B5B84)
 private val WEEK_LABELS = listOf("T2", "T3", "T4", "T5", "T6", "T7", "CN")
 
 private data class EmberParticle(
@@ -138,23 +142,68 @@ fun StreakCelebrationDialog(
     var showNewCount by remember(event) { mutableStateOf(false) }
     var todayLit by remember(event) { mutableStateOf(false) }
     var showDetails by remember(event) { mutableStateOf(false) }
+    var shieldActivated by remember(event) { mutableStateOf(false) }
 
-    val heroScale = remember { Animatable(0.35f) }
+    val heroScale = remember { Animatable(if (event.freezeUsed) 0.78f else 0.35f) }
     val burstProgress = remember { Animatable(0f) }
+    val shieldDropY = remember { Animatable(if (event.freezeUsed) -210f else 0f) }
+    val shieldScale = remember { Animatable(0.45f) }
+    val shieldAlpha = remember { Animatable(0f) }
+    val shieldBurst = remember { Animatable(0f) }
+    val flameTremble = remember { Animatable(0f) }
+    val flameDim = remember { Animatable(if (event.freezeUsed) 0.48f else 1f) }
 
     LaunchedEffect(event) {
         SoundEffectManager.init(context)
-        heroScale.animateTo(
-            targetValue = 1.0f,
-            animationSpec = spring(
-                dampingRatio = 0.52f,
-                stiffness = Spring.StiffnessLow
+        if (!event.isPreview && event.freezeUsed && event.remainingStreakFreezes != null) {
+            NihonlishShopState.updateStreakFreezes(context, event.remainingStreakFreezes)
+        }
+        if (event.freezeUsed) {
+            // Phase 1: Dimmed trembling flame in danger
+            repeat(6) { idx ->
+                flameTremble.animateTo(
+                    targetValue = if (idx % 2 == 0) 9f else -9f,
+                    animationSpec = tween(durationMillis = 68, easing = FastOutSlowInEasing)
+                )
+            }
+            flameTremble.animateTo(0f, tween(50))
+
+            // Phase 2: Omamori Shield drops in with cyan-gold shockwave
+            shieldActivated = true
+            shieldAlpha.animateTo(1f, tween(180))
+            SoundEffectManager.playCardFlipSound()
+            shieldDropY.animateTo(
+                targetValue = 0f,
+                animationSpec = spring(dampingRatio = 0.56f, stiffness = Spring.StiffnessMediumLow)
             )
-        )
+            shieldScale.animateTo(
+                targetValue = 1.15f,
+                animationSpec = spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium)
+            )
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            shieldBurst.animateTo(1f, tween(650, easing = FastOutSlowInEasing))
+            shieldScale.animateTo(0.95f, tween(220))
+
+            // Phase 3: Flame re-ignites triumphantly
+            flameDim.animateTo(1f, tween(360, easing = FastOutSlowInEasing))
+            heroScale.animateTo(
+                targetValue = 1.0f,
+                animationSpec = spring(dampingRatio = 0.48f, stiffness = Spring.StiffnessLow)
+            )
+            shieldAlpha.animateTo(0.86f, tween(300))
+        } else {
+            heroScale.animateTo(
+                targetValue = 1.0f,
+                animationSpec = spring(
+                    dampingRatio = 0.52f,
+                    stiffness = Spring.StiffnessLow
+                )
+            )
+        }
     }
 
     LaunchedEffect(event) {
-        delay(380)
+        delay(if (event.freezeUsed) 1150 else 380)
         showNewCount = true
         SoundEffectManager.playCollectSound()
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -162,7 +211,7 @@ fun StreakCelebrationDialog(
     }
 
     LaunchedEffect(event) {
-        delay(680)
+        delay(if (event.freezeUsed) 1450 else 680)
         todayLit = true
         delay(220)
         showDetails = true
@@ -238,11 +287,19 @@ fun StreakCelebrationDialog(
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(
-                            Color(0xFF1C0C08),
-                            InkBlack,
-                            Color(0xFF14090A)
-                        )
+                        colors = if (event.freezeUsed) {
+                            listOf(
+                                Color(0xFF0C1829),
+                                Color(0xFF131B2E),
+                                Color(0xFF1A0F0A)
+                            )
+                        } else {
+                            listOf(
+                                Color(0xFF1C0C08),
+                                InkBlack,
+                                Color(0xFF14090A)
+                            )
+                        }
                     )
                 )
         ) {
@@ -303,7 +360,19 @@ fun StreakCelebrationDialog(
                     )
                 }
 
-                // Rising embers & sakura petals
+                // Shield barrier shockwave ring (cyan -> gold)
+                val sb = shieldBurst.value
+                if (event.freezeUsed && sb > 0.01f && sb < 0.99f) {
+                    val sRadius = size.minDimension * (0.12f + 0.48f * sb)
+                    drawCircle(
+                        color = ShieldCyan.copy(alpha = (1f - sb) * 0.85f),
+                        radius = sRadius,
+                        center = center,
+                        style = Stroke(width = (1f - sb) * 16f + 2f)
+                    )
+                }
+
+                // Rising embers & sakura petals (plus frost-cyan sparks when freeze used)
                 particles.forEach { p ->
                     val yRaw = (p.startY - particleTime * p.speed) % 1f
                     val yFrac = if (yRaw < 0f) yRaw + 1f else yRaw
@@ -311,9 +380,10 @@ fun StreakCelebrationDialog(
                     val x = p.xFraction * size.width +
                         sin(particleTime * 6.28318f + p.phase) * p.driftAmp
                     val alphaFade = (sin(yFrac * Math.PI.toFloat())).coerceIn(0f, 1f) * 0.78f
-                    val col = when (p.colorKind) {
-                        0 -> GoldLight.copy(alpha = alphaFade)
-                        1 -> StreakAmber.copy(alpha = alphaFade)
+                    val col = when {
+                        event.freezeUsed && p.colorKind == 1 -> ShieldCyan.copy(alpha = alphaFade)
+                        p.colorKind == 0 -> GoldLight.copy(alpha = alphaFade)
+                        p.colorKind == 1 -> StreakAmber.copy(alpha = alphaFade)
                         else -> SakuraPink.copy(alpha = alphaFade * 0.85f)
                     }
                     drawCircle(
@@ -364,8 +434,48 @@ fun StreakCelebrationDialog(
                                 val s = heroScale.value * (0.98f + 0.03f * (pulse - 0.94f) / 0.12f)
                                 scaleX = s
                                 scaleY = s
+                                translationX = flameTremble.value
+                                alpha = flameDim.value
                             }
                     )
+
+                    if (event.freezeUsed) {
+                        Surface(
+                            shape = CircleShape,
+                            color = ShieldIndigo.copy(alpha = 0.86f),
+                            border = BorderStroke(2.5.dp, ShieldCyan),
+                            shadowElevation = 10.dp,
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(10.dp)
+                                .size(74.dp)
+                                .graphicsLayer {
+                                    translationY = shieldDropY.value
+                                    scaleX = shieldScale.value
+                                    scaleY = shieldScale.value
+                                    alpha = shieldAlpha.value
+                                }
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Shield,
+                                    contentDescription = "Bùa Bảo vệ Chuỗi",
+                                    tint = GoldLight,
+                                    modifier = Modifier.size(30.dp)
+                                )
+                                Text(
+                                    text = "連続守",
+                                    color = Color.White,
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontFamily = NotoSansJP
+                                )
+                            }
+                        }
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(6.dp))
@@ -400,8 +510,54 @@ fun StreakCelebrationDialog(
                     fontFamily = NotoSansJP
                 )
 
-                // Milestone Pill
-                if (milestoneText != null) {
+                // Freeze Protection Banner or Milestone Pill
+                if (event.freezeUsed) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    AnimatedVisibility(
+                        visible = shieldActivated,
+                        enter = fadeIn(tween(300)) + scaleIn(initialScale = 0.85f)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = ShieldIndigo.copy(alpha = 0.55f),
+                            border = BorderStroke(1.3.dp, ShieldCyan.copy(alpha = 0.9f))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Shield,
+                                    contentDescription = null,
+                                    tint = ShieldCyan,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "Bùa Bảo vệ Chuỗi đã kích hoạt!",
+                                    color = Color.White,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = NotoSansJP
+                                )
+                            }
+                        }
+                    }
+                    if (event.remainingStreakFreezes != null) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = if (event.isPreview) {
+                                "(Bản xem thử · không trừ bùa thật)"
+                            } else {
+                                "Còn ${event.remainingStreakFreezes} Bùa Bảo vệ trong kho"
+                            },
+                            color = ShieldCyan.copy(alpha = 0.88f),
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            fontFamily = NotoSansJP
+                        )
+                    }
+                } else if (milestoneText != null) {
                     Spacer(modifier = Modifier.height(14.dp))
                     AnimatedVisibility(
                         visible = showNewCount,
@@ -479,6 +635,7 @@ fun StreakCelebrationDialog(
                             ) {
                                 WEEK_LABELS.forEachIndexed { idx, label ->
                                     val isToday = idx == event.todayDayIndex
+                                    val isProtectedYesterday = event.freezeUsed && idx == event.todayDayIndex - 1
                                     val isLit = if (isToday) todayLit else weekDays[idx]
                                     val circleScale by animateFloatAsState(
                                         targetValue = if (isToday && todayLit) 1.14f else 1f,
@@ -500,19 +657,22 @@ fun StreakCelebrationDialog(
                                                 .scale(circleScale)
                                                 .clip(CircleShape)
                                                 .background(
-                                                    if (isLit) {
-                                                        Brush.verticalGradient(
+                                                    when {
+                                                        isProtectedYesterday -> Brush.verticalGradient(
+                                                            listOf(ShieldCyan, ShieldIndigo)
+                                                        )
+                                                        isLit -> Brush.verticalGradient(
                                                             listOf(StreakWarmGold, StreakOrange)
                                                         )
-                                                    } else {
-                                                        Brush.verticalGradient(
+                                                        else -> Brush.verticalGradient(
                                                             listOf(InkMedium, InkMedium)
                                                         )
                                                     }
                                                 )
                                                 .border(
-                                                    width = if (isToday) 2.dp else 1.dp,
+                                                    width = if (isToday || isProtectedYesterday) 2.dp else 1.dp,
                                                     color = when {
+                                                        isProtectedYesterday -> Color.White.copy(alpha = 0.9f)
                                                         isToday && isLit -> Color.White.copy(alpha = 0.9f)
                                                         isLit -> GoldLight.copy(alpha = 0.7f)
                                                         isToday -> StreakAmber.copy(alpha = 0.6f)
@@ -521,7 +681,14 @@ fun StreakCelebrationDialog(
                                                     shape = CircleShape
                                                 )
                                         ) {
-                                            if (isLit) {
+                                            if (isProtectedYesterday) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Shield,
+                                                    contentDescription = "Đã được bảo vệ",
+                                                    tint = Color.White,
+                                                    modifier = Modifier.size(19.dp)
+                                                )
+                                            } else if (isLit) {
                                                 Icon(
                                                     imageVector = Icons.Default.Check,
                                                     contentDescription = null,
@@ -549,7 +716,11 @@ fun StreakCelebrationDialog(
 
                         Spacer(modifier = Modifier.height(14.dp))
                         Text(
-                            text = encouragement,
+                            text = if (event.freezeUsed) {
+                                "Bùa 連続守 đã cứu ngọn lửa hôm qua! Chuỗi học của bạn được giữ an toàn và tiếp tục bùng cháy."
+                            } else {
+                                encouragement
+                            },
                             color = TextPrimary,
                             fontSize = 14.sp,
                             lineHeight = 20.sp,

@@ -5,6 +5,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -38,8 +39,14 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ConfirmationNumber
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.SlowMotionVideo
+import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -50,9 +57,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
@@ -64,16 +76,21 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import coil.compose.AsyncImage
+import com.google.firebase.auth.FirebaseAuth
 import com.group02.mobile.R
 import com.group02.mobile.data.model.omikuji.OmikujiDailyRecord
 import com.group02.mobile.data.model.omikuji.OmikujiFortune
 import com.group02.mobile.data.model.omikuji.OmikujiProverb
+import com.group02.mobile.data.remote.OmikujiRackEntryRemote
 import com.group02.mobile.data.repository.ContentRepository
 import com.group02.mobile.data.repository.OmikujiRepository
+import com.group02.mobile.data.remote.NihonlishBackendClient
 import com.group02.mobile.ui.components.*
 import com.group02.mobile.ui.theme.*
 import com.group02.mobile.utils.SoundEffectManager
@@ -81,7 +98,9 @@ import com.group02.mobile.utils.TtsManager
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -93,14 +112,29 @@ private enum class OmikujiStage {
     SUMMARY
 }
 
-private fun fortuneColor(fortune: OmikujiFortune): Color = when (fortune) {
-    OmikujiFortune.DAIKICHI -> Color(0xFFC62828)
-    OmikujiFortune.CHUKICHI -> Color(0xFFB68210)
-    OmikujiFortune.SHOKICHI -> Color(0xFF2E7D5B)
-    OmikujiFortune.KICHI -> Color(0xFF2B5B84)
-    OmikujiFortune.SUEKICHI -> Color(0xFF8C5E3C)
-    OmikujiFortune.KYO -> Color(0xFF5A4E6E)
-    OmikujiFortune.DAIKYO -> Color(0xFF3E3438)
+private fun fortuneColor(
+    fortune: OmikujiFortune,
+    isDark: Boolean = NihonlishThemeState.isDarkMode
+): Color = if (isDark) {
+    when (fortune) {
+        OmikujiFortune.DAIKICHI -> Color(0xFFFF6B6B)
+        OmikujiFortune.CHUKICHI -> Color(0xFFFFCA4F)
+        OmikujiFortune.SHOKICHI -> Color(0xFF5CE0A8)
+        OmikujiFortune.KICHI -> Color(0xFF72B8FF)
+        OmikujiFortune.SUEKICHI -> Color(0xFFFFB27D)
+        OmikujiFortune.KYO -> Color(0xFFC8A6F5)
+        OmikujiFortune.DAIKYO -> Color(0xFFFF758F)
+    }
+} else {
+    when (fortune) {
+        OmikujiFortune.DAIKICHI -> Color(0xFFC62828)
+        OmikujiFortune.CHUKICHI -> Color(0xFFB68210)
+        OmikujiFortune.SHOKICHI -> Color(0xFF2E7D5B)
+        OmikujiFortune.KICHI -> Color(0xFF2B5B84)
+        OmikujiFortune.SUEKICHI -> Color(0xFF8C5E3C)
+        OmikujiFortune.KYO -> Color(0xFF6B538C)
+        OmikujiFortune.DAIKYO -> Color(0xFF8E2434)
+    }
 }
 
 private fun fortuneDisplayAccent(fortune: OmikujiFortune): Color = when (fortune) {
@@ -116,13 +150,16 @@ private fun fortuneDisplayAccent(fortune: OmikujiFortune): Color = when (fortune
 private fun categoryLabelVi(category: String): String = when (category) {
     "四字熟語" -> "Thành ngữ 4 chữ · 四字熟語"
     "俳句" -> "Thơ Haiku · 俳句"
+    "和歌" -> "Thơ Waka · 和歌"
     else -> "Tục ngữ · ことわざ"
 }
 
 @Composable
 fun OmikujiScreen(
     onNavigateBack: () -> Unit,
-    onNavigateToKanji: (String) -> Unit = {}
+    onNavigateToKanji: (String) -> Unit = {},
+    onNavigateToShop: () -> Unit = {},
+    onNavigateToPublicProfile: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -134,6 +171,20 @@ fun OmikujiScreen(
     var luckyKanjiHanViet by remember { mutableStateOf("") }
     var stage by remember { mutableStateOf(OmikujiStage.READY) }
     var showCollection by remember { mutableStateOf(false) }
+    var showSlipWardrobe by remember { mutableStateOf(false) }
+    var isRedrawingWithTicket by remember { mutableStateOf(false) }
+
+    // Community Wooden Rack & Tying Animation State
+    var selectedTab by remember { mutableIntStateOf(0) }
+    var rackItems by remember { mutableStateOf<List<OmikujiRackEntryRemote>>(emptyList()) }
+    var rackTotalTied by remember { mutableIntStateOf(0) }
+    var isLoadingRack by remember { mutableStateOf(false) }
+    var selectedRackSlip by remember { mutableStateOf<OmikujiRackEntryRemote?>(null) }
+    var tyingRecord by remember { mutableStateOf<OmikujiDailyRecord?>(null) }
+    var showTieSuccessBanner by remember { mutableStateOf(false) }
+    val tieProgress = remember { Animatable(0f) }
+    val currentUser = remember { runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull() }
+    val currentUid = remember(currentUser) { currentUser?.uid.orEmpty() }
 
     LaunchedEffect(todayRecord?.luckyKanji) {
         val kanji = todayRecord?.luckyKanji?.trim().orEmpty()
@@ -189,9 +240,104 @@ fun OmikujiScreen(
         label = "idleFloatY"
     )
 
+    fun loadCommunityRack(forceRefresh: Boolean = false) {
+        if (isLoadingRack) return
+        scope.launch {
+            isLoadingRack = true
+            val res = OmikujiRepository.getCommunityRack(forceRefresh)
+            if (res.items.isNotEmpty() || res.totalTied > 0 || forceRefresh) {
+                rackItems = res.items
+                rackTotalTied = res.totalTied
+            }
+            isLoadingRack = false
+        }
+    }
+
+    fun performTieRitual(record: OmikujiDailyRecord) {
+        val tiedLocal = OmikujiRepository.markTodayTied(context) ?: record.copy(isTied = true)
+        todayRecord = tiedLocal
+
+        // Optimistic center slip so animation plays smoothly right away
+        val myUid = currentUid.ifEmpty { "guest" }
+        val optimisticId = "${myUid}_${record.dateKey}"
+        val optimisticEntry = OmikujiRackEntryRemote(
+            id = optimisticId,
+            uid = myUid,
+            displayName = currentUser?.displayName?.trim()?.takeIf { it.isNotEmpty() } ?: "Bạn",
+            avatarUrl = currentUser?.photoUrl?.toString().orEmpty(),
+            photoUrl = "",
+            date = record.dateKey,
+            entryId = record.entry.id,
+            fortune = record.entry.fortune.key,
+            tiedAt = System.currentTimeMillis(),
+            slipStyle = NihonlishShopState.equippedSlipStyleId,
+            avatarFrameId = NihonlishShopState.equippedFrameId
+        )
+        val alreadyOnRack = rackItems.any { it.id == optimisticId }
+        rackItems = listOf(optimisticEntry) + rackItems.filterNot { it.id == optimisticId }
+        if (!alreadyOnRack) rackTotalTied += 1
+
+        // Sync to backend community rack in parallel
+        scope.launch {
+            OmikujiRepository.tieToCommunityRack(context, record)
+                .onSuccess { res ->
+                    rackItems = res.items
+                    rackTotalTied = res.totalTied
+                }
+                .onFailure { err ->
+                    Toast.makeText(
+                        context,
+                        err.message ?: "Không thể đồng bộ quẻ lên giá gỗ.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+        }
+
+        // Play 3-phase tying ritual on the Wooden Rack tab
+        scope.launch {
+            showTieSuccessBanner = false
+            tyingRecord = tiedLocal
+            selectedTab = 1
+            tieProgress.snapTo(0f)
+            SoundEffectManager.playCardFlipSound()
+            tieProgress.animateTo(
+                targetValue = 0.45f,
+                animationSpec = tween(durationMillis = 580, easing = FastOutSlowInEasing)
+            )
+            SoundEffectManager.playCollectSound()
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            tieProgress.animateTo(
+                targetValue = 0.78f,
+                animationSpec = tween(durationMillis = 480, easing = FastOutSlowInEasing)
+            )
+            tieProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing)
+            )
+            tyingRecord = null
+            showTieSuccessBanner = true
+        }
+    }
+
     LaunchedEffect(Unit) {
         TtsManager.init(context)
         SoundEffectManager.init(context)
+        NihonlishShopState.loadLocal(context)
+        scope.launch {
+            NihonlishBackendClient.getShopInventory()?.let { remote ->
+                NihonlishShopState.applyRemote(
+                    context = context,
+                    gold = remote.gold,
+                    ownedIds = remote.ownedIds,
+                    streakFreezes = remote.streakFreezes,
+                    omikujiTickets = remote.omikujiTickets,
+                    equippedBannerId = remote.equippedBannerId,
+                    equippedFrameId = remote.equippedFrameId,
+                    equippedTitleId = remote.equippedTitleId,
+                    equippedSlipStyleId = remote.equippedSlipStyleId
+                )
+            }
+        }
         allEntries = OmikujiRepository.getAllEntries(context)
         collectedIds = OmikujiRepository.getCollectedIds(context)
         val existing = OmikujiRepository.getTodayRecord(context)
@@ -199,6 +345,13 @@ fun OmikujiScreen(
         if (existing != null) {
             stage = OmikujiStage.SUMMARY
             unrollProgress.snapTo(1f)
+        }
+        launch {
+            val res = OmikujiRepository.getCommunityRack(false)
+            if (res.items.isNotEmpty() || res.totalTied > 0) {
+                rackItems = res.items
+                rackTotalTied = res.totalTied
+            }
         }
         val synced = OmikujiRepository.syncFromCloud(context)
         collectedIds = OmikujiRepository.getCollectedIds(context)
@@ -402,6 +555,21 @@ fun OmikujiScreen(
                 jpCaption = "籤",
                 onNavigateBack = onNavigateBack,
                 actions = {
+                    NihonStyleIconButton(
+                        onClick = {
+                            SoundEffectManager.playButtonClickSound()
+                            showSlipWardrobe = true
+                        },
+                        size = 34.dp
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Palette,
+                            contentDescription = "Đổi giấy quẻ",
+                            tint = GoldAccent,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(6.dp))
                     NihonStyleCard(
                         containerColor = InkDarkSolid,
                         borderColor = GoldAccent.copy(alpha = 0.6f),
@@ -429,12 +597,51 @@ fun OmikujiScreen(
                 }
             )
 
+            if (selectedTab == 1 || stage == OmikujiStage.READY || stage == OmikujiStage.SUMMARY) {
+                NihonStyleTabBar(
+                    tabs = listOf(
+                        NihonTabItem(label = "Rút quẻ", accent = GoldAccent),
+                        NihonTabItem(
+                            label = "Giá buộc quẻ",
+                            badge = if (rackTotalTied > 0) "$rackTotalTied" else null,
+                            accent = NihonRedLight
+                        )
+                    ),
+                    selectedIndex = selectedTab,
+                    onSelectTab = { tab ->
+                        selectedTab = tab
+                        if (tab == 1 && rackItems.isEmpty()) {
+                            loadCommunityRack(forceRefresh = true)
+                        }
+                    },
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+            }
+
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
                 contentAlignment = Alignment.Center
             ) {
+                if (selectedTab == 1) {
+                    OmikujiWoodenRackView(
+                        rackItems = rackItems,
+                        totalTied = rackTotalTied,
+                        isLoading = isLoadingRack,
+                        currentUid = currentUid,
+                        todayRecord = todayRecord,
+                        allEntries = allEntries,
+                        ambientClock = ambientClock,
+                        tyingRecord = tyingRecord,
+                        tieProgress = tieProgress.value,
+                        showSuccessBanner = showTieSuccessBanner,
+                        onRefresh = { loadCommunityRack(forceRefresh = true) },
+                        onSelectSlip = { selectedRackSlip = it },
+                        onBackToDraw = { selectedTab = 0 },
+                        onTieToday = { rec -> performTieRitual(rec) }
+                    )
+                } else {
                 // Stage 1-3: Interactive Omikuji Cylinder & Falling Bamboo Stick
                 if (stage == OmikujiStage.READY || stage == OmikujiStage.SHAKING || stage == OmikujiStage.STICK_FALLING) {
                     Column(
@@ -797,10 +1004,15 @@ fun OmikujiScreen(
                             }
 
                             // RIGHT: Vertical Omikuji Fortune Slip sliding out
+                            val mySlipSkinId = NihonlishShopState.equippedSlipStyleId
+                            val mySlipVisual = resolveOmikujiSlipVisual(mySlipSkinId, NihonlishThemeState.isDarkMode)
+                            val activeSlipBg = if (mySlipSkinId.isNotBlank()) mySlipVisual.paperBg else paperBg
+                            val activeSlipInk = if (mySlipSkinId.isNotBlank()) mySlipVisual.paperInk else paperInk
+                            val activeSlipStamp = mySlipVisual.sealColorOverride ?: stampColor
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
-                                color = paperBg,
-                                border = BorderStroke(2.2.dp, stampColor),
+                                color = activeSlipBg,
+                                border = BorderStroke(2.2.dp, if (mySlipSkinId.isNotBlank()) mySlipVisual.borderColor else stampColor),
                                 shadowElevation = 8.dp,
                                 modifier = Modifier
                                     .width(106.dp)
@@ -811,29 +1023,31 @@ fun OmikujiScreen(
                                         alpha = (slipSlideProgress.value * 1.6f).coerceIn(0f, 1f)
                                     }
                             ) {
+                                Box {
+                                OmikujiSlipPatternOverlay(slipStyleId = mySlipSkinId, modifier = Modifier.matchParentSize())
                                 Column(
                                     modifier = Modifier
                                         .padding(6.dp)
-                                        .border(1.dp, stampColor.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
+                                        .border(1.dp, activeSlipStamp.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
                                         .padding(horizontal = 8.dp, vertical = 14.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     Text(
                                         text = "御神籤",
-                                        color = stampColor.copy(alpha = 0.85f),
+                                        color = activeSlipStamp.copy(alpha = 0.85f),
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         fontFamily = NotoSansJP
                                     )
                                     HorizontalDivider(
-                                        color = stampColor.copy(alpha = 0.35f),
+                                        color = activeSlipStamp.copy(alpha = 0.35f),
                                         thickness = 0.8.dp,
                                         modifier = Modifier.width(44.dp)
                                     )
                                     Text(
                                         text = f.kanji.toCharArray().joinToString("\n"),
-                                        color = stampColor,
+                                        color = activeSlipStamp,
                                         fontSize = if (f.kanji.length == 1) 42.sp else 34.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontFamily = NotoSansJP,
@@ -841,18 +1055,19 @@ fun OmikujiScreen(
                                         textAlign = TextAlign.Center
                                     )
                                     HorizontalDivider(
-                                        color = stampColor.copy(alpha = 0.35f),
+                                        color = activeSlipStamp.copy(alpha = 0.35f),
                                         thickness = 0.8.dp,
                                         modifier = Modifier.width(44.dp)
                                     )
                                     Text(
                                         text = f.nameVi,
-                                        color = paperInk,
+                                        color = activeSlipInk,
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontFamily = NotoSansJP,
                                         textAlign = TextAlign.Center
                                     )
+                                }
                                 }
                             }
                         }
@@ -881,10 +1096,12 @@ fun OmikujiScreen(
                 if (stage == OmikujiStage.SUMMARY && record != null) {
                     val entry = record.entry
                     val f = entry.fortune
-                    val stampColor = fortuneColor(f)
-                    val paperBg = if (NihonlishThemeState.isDarkMode) Color(0xFF26201D) else Color(0xFFFFFAF0)
-                    val paperInk = if (NihonlishThemeState.isDarkMode) Color(0xFFF6EFE2) else Color(0xFF231D18)
-                    val paperSub = if (NihonlishThemeState.isDarkMode) Color(0xFFCBBFA9) else Color(0xFF66584A)
+                    val equippedSkinId = NihonlishShopState.equippedSlipStyleId
+                    val slipVisual = resolveOmikujiSlipVisual(equippedSkinId, NihonlishThemeState.isDarkMode)
+                    val stampColor = slipVisual.sealColorOverride ?: fortuneColor(f)
+                    val paperBg = if (equippedSkinId.isNotBlank()) slipVisual.paperBg else if (NihonlishThemeState.isDarkMode) Color(0xFF26201D) else Color(0xFFFFFAF0)
+                    val paperInk = if (equippedSkinId.isNotBlank()) slipVisual.paperInk else if (NihonlishThemeState.isDarkMode) Color(0xFFF6EFE2) else Color(0xFF231D18)
+                    val paperSub = if (equippedSkinId.isNotBlank()) slipVisual.paperSub else if (NihonlishThemeState.isDarkMode) Color(0xFFCBBFA9) else Color(0xFF66584A)
 
                     Column(
                         modifier = Modifier
@@ -921,6 +1138,13 @@ fun OmikujiScreen(
                                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
                                 }
                         ) {
+                            Box(modifier = Modifier.fillMaxWidth()) {
+                            if (equippedSkinId.isNotBlank()) {
+                                OmikujiSlipPatternOverlay(
+                                    slipStyleId = equippedSkinId,
+                                    modifier = Modifier.matchParentSize()
+                                )
+                            }
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1181,11 +1405,21 @@ fun OmikujiScreen(
                                     OmikujiAdviceRow("Tâm trạng", entry.moodAdvice, SakuraPink, paperInk, paperSub)
                                 }
 
-                                // Traditional Bad-Luck Tie-to-Pine Ritual (only for KYO / DAIKYO)
-                                if (f.isBadLuck) {
-                                    HorizontalDivider(color = stampColor.copy(alpha = 0.25f), thickness = 1.dp)
-                                    if (record.isTied) {
+                                // Traditional Tie-to-Rack Ritual (available for all 7 fortunes)
+                                HorizontalDivider(color = stampColor.copy(alpha = 0.25f), thickness = 1.dp)
+                                if (record.isTied) {
+                                    val todaySlipOnRack = rackItems.any {
+                                        it.uid == currentUid.ifEmpty { "guest" } && it.date == record.dateKey
+                                    }
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
                                         Surface(
+                                            onClick = {
+                                                selectedTab = 1
+                                                if (rackItems.isEmpty()) loadCommunityRack(forceRefresh = true)
+                                            },
                                             shape = RoundedCornerShape(10.dp),
                                             color = SuccessGreen.copy(alpha = 0.14f),
                                             border = BorderStroke(1.dp, SuccessGreen.copy(alpha = 0.5f)),
@@ -1203,37 +1437,93 @@ fun OmikujiScreen(
                                                     modifier = Modifier.size(20.dp)
                                                 )
                                                 Text(
-                                                    text = "Đã buộc quẻ lên giá gỗ giải xui — chúc bạn cả ngày bình an!",
+                                                    text = if (f.isBadLuck) {
+                                                        "Đã buộc quẻ giải xui — chạm xem giá gỗ"
+                                                    } else {
+                                                        "Đã buộc quẻ kết duyên lành — chạm xem giá gỗ"
+                                                    },
                                                     color = paperInk,
                                                     fontSize = 12.sp,
-                                                    fontWeight = FontWeight.SemiBold
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                                Text(
+                                                    text = "Xem →",
+                                                    color = SuccessGreen,
+                                                    fontSize = 11.5.sp,
+                                                    fontWeight = FontWeight.ExtraBold
                                                 )
                                             }
                                         }
-                                    } else {
+                                        if (!todaySlipOnRack) {
+                                            NihonStyleButton(
+                                                onClick = { performTieRitual(record) },
+                                                containerColor = if (NihonlishThemeState.isDarkMode && f.isBadLuck) Color(0xFFB8324B) else stampColor,
+                                                contentColor = OnAccentLight,
+                                                modifier = Modifier.fillMaxWidth()
+                                            ) {
+                                                Text(
+                                                    text = "Gửi quẻ lên giá gỗ & xem hiệu ứng",
+                                                    fontSize = 13.sp,
+                                                    fontWeight = FontWeight.ExtraBold
+                                                )
+                                            }
+                                        } else {
+                                            NihonStyleOutlinedButton(
+                                                onClick = { performTieRitual(record) },
+                                                borderColor = stampColor.copy(alpha = 0.65f),
+                                                contentColor = stampColor,
+                                                containerColor = paperBg,
+                                                modifier = Modifier.fillMaxWidth()
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Replay,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                                Spacer(modifier = Modifier.width(6.dp))
+                                                Text(
+                                                    text = "Xem lại hiệu ứng buộc quẻ",
+                                                    fontSize = 12.5.sp,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
                                         NihonStyleButton(
-                                            onClick = {
-                                                OmikujiRepository.markTodayTied(context)?.let {
-                                                    todayRecord = it
-                                                }
-                                                scope.launch {
-                                                    OmikujiRepository.pushToCloud(context)
-                                                }
-                                                SoundEffectManager.playCollectSound()
-                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            },
-                                            containerColor = stampColor,
+                                            onClick = { performTieRitual(record) },
+                                            containerColor = if (NihonlishThemeState.isDarkMode && f.isBadLuck) Color(0xFFB8324B) else stampColor,
                                             contentColor = OnAccentLight,
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
                                             Text(
-                                                text = "Buộc quẻ lên giá gỗ giải xui",
+                                                text = if (f.isBadLuck) {
+                                                    "Buộc quẻ lên giá gỗ giải xui"
+                                                } else {
+                                                    "Buộc quẻ lên giá gỗ kết duyên lành"
+                                                },
                                                 fontSize = 13.5.sp,
                                                 fontWeight = FontWeight.ExtraBold
                                             )
                                         }
+                                        if (!f.isBadLuck) {
+                                            Text(
+                                                text = "Theo phong tục Nhật, quẻ tốt có thể giữ bên mình hoặc buộc lên giá gỗ để kết duyên lành.",
+                                                color = paperSub,
+                                                fontSize = 11.sp,
+                                                lineHeight = 15.sp,
+                                                textAlign = TextAlign.Center,
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                        }
                                     }
                                 }
+                            }
                             }
                         }
 
@@ -1269,11 +1559,112 @@ fun OmikujiScreen(
                             }
                         }
 
+                        // Extra Draw Ticket (Shop utility)
+                        val tickets = NihonlishShopState.omikujiTickets
+                        if (tickets > 0) {
+                            NihonStyleButton(
+                                onClick = {
+                                    if (!isRedrawingWithTicket) {
+                                        isRedrawingWithTicket = true
+                                        scope.launch {
+                                            val result = OmikujiRepository.redrawTodayWithTicket(context)
+                                            isRedrawingWithTicket = false
+                                            result.onSuccess { newRecord ->
+                                                collectedIds = OmikujiRepository.getCollectedIds(context)
+                                                startRitual(newRecord)
+                                            }.onFailure { err ->
+                                                SoundEffectManager.playIncorrectSound()
+                                                Toast.makeText(
+                                                    context,
+                                                    err.message ?: "Không thể sử dụng vé lúc này.",
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+                                            }
+                                        }
+                                    }
+                                },
+                                enabled = !isRedrawingWithTicket,
+                                containerColor = GoldAccent,
+                                contentColor = Color(0xFF1F160A),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                if (isRedrawingWithTicket) {
+                                    CircularProgressIndicator(
+                                        color = Color(0xFF1F160A),
+                                        strokeWidth = 2.dp,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Default.ConfirmationNumber,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "Dùng vé rút thêm quẻ (còn $tickets vé)",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                }
+                            }
+                        } else {
+                            NihonStyleOutlinedButton(
+                                onClick = onNavigateToShop,
+                                borderColor = GoldAccent.copy(alpha = 0.7f),
+                                contentColor = GoldAccent,
+                                containerColor = InkDarkSolid.copy(alpha = 0.90f),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Storefront,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Mua Vé rút thêm quẻ tại Cửa hàng",
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
                         Spacer(modifier = Modifier.height(6.dp))
                     }
                 }
+                }
             }
         }
+    }
+
+    selectedRackSlip?.let { slip ->
+        val matchedEntry = remember(slip.entryId, allEntries) {
+            allEntries.firstOrNull { it.id == slip.entryId }
+        }
+        TiedSlipDetailDialog(
+            slip = slip,
+            entry = matchedEntry,
+            isMine = slip.uid == currentUid || slip.uid == "guest",
+            onVisitProfile = if (slip.uid.isNotBlank() && slip.uid != "guest" && slip.uid != currentUid) {
+                {
+                    selectedRackSlip = null
+                    onNavigateToPublicProfile(slip.uid)
+                }
+            } else null,
+            onDismiss = { selectedRackSlip = null }
+        )
+    }
+
+    if (showSlipWardrobe) {
+        CosmeticWardrobeDialog(
+            initialTab = 3,
+            onNavigateToShop = {
+                showSlipWardrobe = false
+                onNavigateToShop()
+            },
+            onDismiss = { showSlipWardrobe = false }
+        )
     }
 
     if (showCollection) {
@@ -1282,6 +1673,990 @@ fun OmikujiScreen(
             collectedIds = collectedIds,
             onDismiss = { showCollection = false }
         )
+    }
+}
+
+@Composable
+private fun OmikujiRackAvatar(
+    avatarUrl: String,
+    photoUrl: String,
+    size: Dp,
+    borderColor: Color,
+    frameId: String = ""
+) {
+    val hasFrame = frameId.isNotBlank()
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.size(if (hasFrame) size + 6.dp else size)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(size)
+                .clip(CircleShape)
+                .background(InkDarkSolid)
+                .border(if (hasFrame) 0.dp else 1.4.dp, if (hasFrame) Color.Transparent else borderColor, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            when {
+                avatarUrl.isNotBlank() -> {
+                    AsyncImage(
+                        model = avatarUrl,
+                        contentDescription = "Ảnh đại diện",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape)
+                    )
+                }
+                photoUrl.isNotBlank() && photoUrl != "👤" -> {
+                    Text(
+                        text = photoUrl,
+                        fontSize = (size.value * 0.56f).sp,
+                        textAlign = TextAlign.Center
+                    )
+                }
+                else -> {
+                    Image(
+                        painter = painterResource(id = R.drawable.avatar_default_nihonlish),
+                        contentDescription = "Ảnh đại diện",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape)
+                    )
+                }
+            }
+        }
+        if (hasFrame) {
+            AvatarFrameRing(frameId = frameId, size = size + 6.dp, shape = CircleShape)
+        }
+    }
+}
+
+@Composable
+private fun TiedSlipNode(
+    slip: OmikujiRackEntryRemote,
+    isMine: Boolean,
+    ambientClock: Float,
+    swayPhase: Float,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val fortune = OmikujiFortune.fromKey(slip.fortune)
+    val skinId = slip.slipStyle
+    val hasCustomSkin = skinId.isNotBlank()
+    val visual = resolveOmikujiSlipVisual(skinId, isDarkFallback = false)
+    val sealColor = visual.sealColorOverride ?: fortuneColor(fortune, isDark = false)
+    val paperColor = if (hasCustomSkin) visual.paperBg else if (isMine) Color(0xFFFFF8E6) else Color(0xFFFFFAF0)
+    val nameInkColor = if (hasCustomSkin) visual.paperInk else Color(0xFF2B2118)
+    val rimColor = when {
+        hasCustomSkin -> visual.borderColor
+        isMine -> GoldAccent
+        else -> sealColor.copy(alpha = 0.58f)
+    }
+    val swayDeg = sin(ambientClock * 2.0 * PI + swayPhase).toFloat() * if (isMine) 2.8f else 2.2f
+
+    Box(
+        modifier = modifier
+            .graphicsLayer {
+                transformOrigin = TransformOrigin(0.5f, 0f)
+                rotationZ = swayDeg
+            }
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            // Folded top paper knot clasping the hemp rope
+            Box(
+                modifier = Modifier
+                    .width(24.dp)
+                    .height(10.dp)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(visual.knotTopColor, paperColor, visual.knotBottomColor)
+                        )
+                    )
+                    .border(0.8.dp, rimColor, RoundedCornerShape(3.dp))
+            )
+            // Hanging folded Washi ribbon body
+            Surface(
+                shape = RoundedCornerShape(bottomStart = 6.dp, bottomEnd = 6.dp, topStart = 2.dp, topEnd = 2.dp),
+                color = paperColor,
+                border = BorderStroke(if (isMine) 2.dp else 1.2.dp, rimColor),
+                shadowElevation = if (isMine) 6.dp else 3.dp,
+                modifier = Modifier.width(if (isMine) 94.dp else 82.dp)
+            ) {
+                Box {
+                    if (hasCustomSkin) {
+                        OmikujiSlipPatternOverlay(slipStyleId = skinId, modifier = Modifier.matchParentSize())
+                    }
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 7.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        if (isMine) {
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = NihonRedLight
+                            ) {
+                                Text(
+                                    text = "Của bạn",
+                                    color = Color.White,
+                                    fontSize = 8.5.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                )
+                            }
+                        }
+                        OmikujiRackAvatar(
+                            avatarUrl = slip.avatarUrl,
+                            photoUrl = slip.photoUrl,
+                            size = if (isMine) 32.dp else 26.dp,
+                            borderColor = if (isMine) GoldAccent else sealColor.copy(alpha = 0.7f),
+                            frameId = slip.avatarFrameId
+                        )
+                        Text(
+                            text = fortune.kanji,
+                            color = sealColor,
+                            fontSize = if (isMine) 16.sp else 13.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = NotoSansJP
+                        )
+                        Text(
+                            text = slip.displayName,
+                            color = nameInkColor,
+                            fontSize = if (isMine) 10.sp else 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyCenterTieSlot(
+    canTieToday: Boolean,
+    label: String = if (canTieToday) "Chạm để\nbuộc quẻ" else "Vị trí\ncủa bạn",
+    onClick: () -> Unit
+) {
+    val slotColor = GoldAccent.copy(alpha = 0.8f)
+    Box(
+        modifier = Modifier
+            .width(96.dp)
+            .height(104.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color(0xFF241712).copy(alpha = 0.56f))
+            .clickable(onClick = onClick)
+            .graphicsLayer { }
+            .padding(2.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawRoundRect(
+                color = slotColor,
+                cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx()),
+                style = Stroke(
+                    width = 1.5.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
+                )
+            )
+        }
+        Column(
+            modifier = Modifier.padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Text(
+                text = "結",
+                color = GoldAccent,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.ExtraBold,
+                fontFamily = NotoSansJP
+            )
+            Text(
+                text = label,
+                color = Color(0xFFFFF3DC),
+                fontSize = 9.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                lineHeight = 12.sp
+            )
+        }
+    }
+}
+
+@Composable
+private fun RackRopeRow(
+    content: @Composable RowScope.() -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        // Horizontal taut braided hemp rope (縄)
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(12.dp)
+                .padding(top = 3.dp)
+        ) {
+            val y = size.height / 2f
+            drawLine(
+                color = Color(0xFF5D4228),
+                start = Offset(0f, y + 1.5.dp.toPx()),
+                end = Offset(size.width, y + 1.5.dp.toPx()),
+                strokeWidth = 5.dp.toPx()
+            )
+            drawLine(
+                color = Color(0xFFCBB082),
+                start = Offset(0f, y),
+                end = Offset(size.width, y),
+                strokeWidth = 4.2.dp.toPx()
+            )
+            drawLine(
+                color = Color(0xFFE7D3A8).copy(alpha = 0.7f),
+                start = Offset(0f, y - 0.8.dp.toPx()),
+                end = Offset(size.width, y - 0.8.dp.toPx()),
+                strokeWidth = 1.6.dp.toPx(),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 8f), 0f)
+            )
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.Top,
+            content = content
+        )
+    }
+}
+
+@Composable
+private fun OmikujiWoodenRackView(
+    rackItems: List<OmikujiRackEntryRemote>,
+    totalTied: Int,
+    isLoading: Boolean,
+    currentUid: String,
+    todayRecord: OmikujiDailyRecord?,
+    allEntries: List<OmikujiProverb>,
+    ambientClock: Float,
+    tyingRecord: OmikujiDailyRecord?,
+    tieProgress: Float,
+    showSuccessBanner: Boolean,
+    onRefresh: () -> Unit,
+    onSelectSlip: (OmikujiRackEntryRemote) -> Unit,
+    onBackToDraw: () -> Unit,
+    onTieToday: (OmikujiDailyRecord) -> Unit
+) {
+    val mySlip = remember(rackItems, currentUid, todayRecord) {
+        val todayId = todayRecord?.let { "${currentUid.ifEmpty { "guest" }}_${it.dateKey}" }
+        val found = rackItems.firstOrNull { it.id == todayId }
+            ?: rackItems.firstOrNull { it.uid == currentUid && currentUid.isNotEmpty() }
+            ?: rackItems.firstOrNull { it.uid == "guest" }
+        if (found != null) {
+            found
+        } else if (todayRecord != null && todayRecord.isTied) {
+            // Keep user's own today tied slip centered even if pushed out of the latest 36 global slips
+            val fbUser = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull()
+            OmikujiRackEntryRemote(
+                id = todayId ?: "local_${todayRecord.dateKey}",
+                uid = currentUid.ifEmpty { "guest" },
+                displayName = fbUser?.displayName?.trim()?.takeIf { it.isNotEmpty() } ?: "Bạn",
+                avatarUrl = fbUser?.photoUrl?.toString().orEmpty(),
+                photoUrl = "",
+                date = todayRecord.dateKey,
+                entryId = todayRecord.entry.id,
+                fortune = todayRecord.entry.fortune.key,
+                tiedAt = System.currentTimeMillis(),
+                slipStyle = NihonlishShopState.equippedSlipStyleId,
+                avatarFrameId = NihonlishShopState.equippedFrameId
+            )
+        } else {
+            null
+        }
+    }
+    val otherSlips = remember(rackItems, mySlip?.id) {
+        rackItems.filter { it.id != mySlip?.id }
+    }
+    // Distribute evenly across exactly 3 fixed horizontal hemp-rope rows
+    val topRow = remember(otherSlips) { otherSlips.filterIndexed { i, _ -> i % 3 == 0 } }
+    val midOthers = remember(otherSlips) { otherSlips.filterIndexed { i, _ -> i % 3 == 1 } }
+    val bottomRow = remember(otherSlips) { otherSlips.filterIndexed { i, _ -> i % 3 == 2 } }
+    val midLeft = remember(midOthers) { midOthers.take((midOthers.size + 1) / 2) }
+    val midRight = remember(midOthers) { midOthers.drop((midOthers.size + 1) / 2) }
+
+    val isAnimatingTie = tyingRecord != null
+    val showStaticCenterSlip = mySlip != null && (!isAnimatingTie || tieProgress >= 0.78f)
+    val canTieToday = todayRecord != null && !todayRecord.isTied
+    val scope = rememberCoroutineScope()
+    val hScrollState = rememberScrollState()
+    val density = LocalDensity.current
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        // Header Card
+        NihonStyleCard(
+            containerColor = InkDarkSolid.copy(alpha = 0.92f),
+            borderColor = GoldAccent.copy(alpha = 0.55f),
+            accentStripeColor = NihonRedLight,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "結び処 · Giá Buộc Quẻ Cộng Đồng",
+                        color = GoldAccent,
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = NotoSansJP
+                    )
+                    Text(
+                        text = "$totalTied quẻ đã được buộc · Hiển thị ${rackItems.size} quẻ mới nhất",
+                        color = TextSecondary,
+                        fontSize = 11.sp
+                    )
+                }
+                NihonStyleIconButton(onClick = onRefresh, size = 34.dp) {
+                    if (isLoading) {
+                        CircularProgressIndicator(
+                            color = GoldAccent,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = "Làm mới giá gỗ",
+                            tint = GoldAccent,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        if (showSuccessBanner && mySlip != null) {
+            NihonStyleCard(
+                containerColor = InkDarkSolid.copy(alpha = 0.94f),
+                borderColor = SuccessGreen.copy(alpha = 0.72f),
+                accentStripeColor = SuccessGreen,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CheckCircle,
+                        contentDescription = null,
+                        tint = SuccessGreen,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = "Đã buộc quẻ của bạn vào chính giữa giá gỗ! Chúc bạn cả ngày bình an.",
+                        color = TextPrimary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        lineHeight = 16.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+
+        // Fixed 3-Row Cedar-Wood Shrine Rack with Smooth Horizontal Panning
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0xFF1F1410).copy(alpha = 0.62f))
+                .border(1.5.dp, Color(0xFF8C5C34), RoundedCornerShape(12.dp))
+        ) {
+            val viewportWidth = maxWidth
+            val halfSideCols = maxOf(1, midLeft.size, midRight.size)
+            val totalCols = maxOf(3, topRow.size, bottomRow.size, halfSideCols * 2 + 1)
+            val rackInnerWidth = maxOf(viewportWidth, (totalCols * 96 + 44).dp)
+            val centerPx = with(density) {
+                ((rackInnerWidth - viewportWidth).toPx() / 2f).roundToInt().coerceAtLeast(0)
+            }
+            val canPan = rackInnerWidth > viewportWidth + 4.dp
+            val isAwayFromCenter = canPan && abs(hScrollState.value - centerPx) > 48
+
+            LaunchedEffect(centerPx, isAnimatingTie) {
+                if (centerPx > 0) {
+                    if (isAnimatingTie) {
+                        hScrollState.animateScrollTo(centerPx)
+                    } else {
+                        hScrollState.scrollTo(centerPx)
+                    }
+                }
+            }
+
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(hScrollState)
+                ) {
+                    Column(modifier = Modifier.width(rackInnerWidth)) {
+                        // Continuous vermilion & cedar shrine top roof beam
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(26.dp)
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(Color(0xFF8E2218), Color(0xFFB33224), Color(0xFF6B1B13))
+                                    )
+                                )
+                                .border(0.8.dp, GoldAccent.copy(alpha = 0.45f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "おみくじ結び処",
+                                color = Color(0xFFFFE7B3),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = NotoSansJP
+                            )
+                        }
+
+                        // Timber posts framing the 3 continuous horizontal hemp ropes
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            Box(modifier = Modifier.matchParentSize()) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.CenterStart)
+                                        .fillMaxHeight()
+                                        .width(10.dp)
+                                        .background(
+                                            Brush.horizontalGradient(
+                                                listOf(Color(0xFF4B2E1A), Color(0xFF7A4E2D), Color(0xFF3E2414))
+                                            )
+                                        )
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.CenterEnd)
+                                        .fillMaxHeight()
+                                        .width(10.dp)
+                                        .background(
+                                            Brush.horizontalGradient(
+                                                listOf(Color(0xFF3E2414), Color(0xFF7A4E2D), Color(0xFF4B2E1A))
+                                            )
+                                        )
+                                )
+                            }
+
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 10.dp, vertical = 14.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                // Row 1: Top horizontal rope
+                                RackRopeRow {
+                                    if (topRow.isEmpty()) {
+                                        Spacer(modifier = Modifier.height(78.dp))
+                                    } else {
+                                        topRow.forEachIndexed { idx, s ->
+                                            TiedSlipNode(
+                                                slip = s,
+                                                isMine = false,
+                                                ambientClock = ambientClock,
+                                                swayPhase = idx * 1.1f,
+                                                onClick = { onSelectSlip(s) }
+                                            )
+                                        }
+                                    }
+                                }
+
+                                // Row 2: Hero Center Rope — [midLeft] [★ USER CENTER ★] [midRight]
+                                RackRopeRow {
+                                    Row(
+                                        modifier = Modifier.weight(1f),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
+                                        verticalAlignment = Alignment.Top
+                                    ) {
+                                        midLeft.forEachIndexed { idx, s ->
+                                            TiedSlipNode(
+                                                slip = s,
+                                                isMine = false,
+                                                ambientClock = ambientClock,
+                                                swayPhase = 2.0f + idx * 0.9f,
+                                                onClick = { onSelectSlip(s) }
+                                            )
+                                        }
+                                    }
+
+                                    Box(
+                                        modifier = Modifier.padding(horizontal = 12.dp),
+                                        contentAlignment = Alignment.TopCenter
+                                    ) {
+                                        if (showStaticCenterSlip && mySlip != null) {
+                                            TiedSlipNode(
+                                                slip = mySlip,
+                                                isMine = true,
+                                                ambientClock = ambientClock,
+                                                swayPhase = 0.6f,
+                                                onClick = { onSelectSlip(mySlip) }
+                                            )
+                                        } else if (!isAnimatingTie) {
+                                            if (todayRecord != null) {
+                                                EmptyCenterTieSlot(
+                                                    canTieToday = true,
+                                                    label = "Chạm để\nbuộc quẻ",
+                                                    onClick = { onTieToday(todayRecord) }
+                                                )
+                                            } else {
+                                                EmptyCenterTieSlot(
+                                                    canTieToday = false,
+                                                    label = "Vị trí\ncủa bạn",
+                                                    onClick = onBackToDraw
+                                                )
+                                            }
+                                        } else {
+                                            Spacer(modifier = Modifier.width(96.dp).height(114.dp))
+                                        }
+
+                                        // Animated folding -> rising -> knotting -> purification burst overlay
+                                        if (isAnimatingTie && tyingRecord != null) {
+                                            val riseT = (tieProgress / 0.45f).coerceIn(0f, 1f)
+                                            val knotT = ((tieProgress - 0.45f) / 0.33f).coerceIn(0f, 1f)
+                                            val burstAlpha = if (tieProgress in 0.45f..0.95f) {
+                                                (1f - ((tieProgress - 0.45f) / 0.50f)).coerceIn(0f, 1f)
+                                            } else 0f
+                                            val slipAlpha = if (tieProgress >= 0.78f) {
+                                                (1f - ((tieProgress - 0.78f) / 0.22f)).coerceIn(0f, 1f)
+                                            } else 1f
+                                            val f = tyingRecord.entry.fortune
+                                            val flySkinId = NihonlishShopState.equippedSlipStyleId
+                                            val hasFlySkin = flySkinId.isNotBlank()
+                                            val flyVisual = resolveOmikujiSlipVisual(flySkinId, isDarkFallback = false)
+                                            val sealColor = flyVisual.sealColorOverride ?: fortuneColor(f, isDark = false)
+                                            val flyPaperColor = if (hasFlySkin) flyVisual.paperBg else Color(0xFFFFF8E6)
+                                            val flyBorderColor = if (hasFlySkin) flyVisual.borderColor else GoldAccent
+                                            val flyInkColor = if (hasFlySkin) flyVisual.paperInk else Color(0xFF4B3726)
+
+                                            Box(
+                                                modifier = Modifier.width(120.dp).height(140.dp),
+                                                contentAlignment = Alignment.TopCenter
+                                            ) {
+                                                if (burstAlpha > 0f) {
+                                                    Canvas(modifier = Modifier.fillMaxSize()) {
+                                                        val center = Offset(size.width / 2f, 24.dp.toPx())
+                                                        val ringR = (14f + knotT * 58f).dp.toPx()
+                                                        drawCircle(
+                                                            color = GoldAccent.copy(alpha = burstAlpha * 0.9f),
+                                                            radius = ringR,
+                                                            center = center,
+                                                            style = Stroke(width = (3.5f * burstAlpha).dp.toPx())
+                                                        )
+                                                        drawCircle(
+                                                            color = SakuraPink.copy(alpha = burstAlpha * 0.7f),
+                                                            radius = ringR * 0.65f,
+                                                            center = center,
+                                                            style = Stroke(width = (2.2f * burstAlpha).dp.toPx())
+                                                        )
+                                                        for (i in 0 until 10) {
+                                                            val ang = (i * 36f) * (PI / 180.0)
+                                                            val dist = (18f + knotT * 54f).dp.toPx()
+                                                            val px = center.x + cos(ang).toFloat() * dist
+                                                            val py = center.y + sin(ang).toFloat() * dist
+                                                            drawCircle(
+                                                                color = if (i % 2 == 0) GoldAccent.copy(alpha = burstAlpha)
+                                                                else Color(0xFFFFB7C5).copy(alpha = burstAlpha),
+                                                                radius = (4.2f - knotT * 1.5f).coerceAtLeast(1.5f).dp.toPx(),
+                                                                center = Offset(px, py)
+                                                            )
+                                                        }
+                                                    }
+                                                }
+
+                                                val yOffset = (1f - riseT) * 190f
+                                                val foldScaleX = (1.18f - riseT * 0.24f) + (if (knotT > 0f) -0.06f * sin(knotT * PI).toFloat() else 0f)
+                                                val pinchScaleY = 1f + (if (knotT > 0f) -0.08f * sin(knotT * PI).toFloat() else 0f)
+                                                Surface(
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    color = flyPaperColor,
+                                                    border = BorderStroke(2.2.dp, flyBorderColor),
+                                                    shadowElevation = 10.dp,
+                                                    modifier = Modifier
+                                                        .width(94.dp)
+                                                        .height(110.dp)
+                                                        .graphicsLayer {
+                                                            translationY = yOffset
+                                                            scaleX = foldScaleX
+                                                            scaleY = pinchScaleY
+                                                            rotationZ = (1f - riseT) * -10f
+                                                            alpha = slipAlpha
+                                                        }
+                                                ) {
+                                                    Box(modifier = Modifier.fillMaxSize()) {
+                                                        if (hasFlySkin) {
+                                                            OmikujiSlipPatternOverlay(
+                                                                slipStyleId = flySkinId,
+                                                                modifier = Modifier.matchParentSize()
+                                                            )
+                                                        }
+                                                        Column(
+                                                            modifier = Modifier
+                                                                .fillMaxSize()
+                                                                .padding(8.dp),
+                                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                                            verticalArrangement = Arrangement.Center
+                                                        ) {
+                                                            Text(
+                                                                text = "御神籤",
+                                                                color = sealColor.copy(alpha = 0.7f),
+                                                                fontSize = 10.sp,
+                                                                fontWeight = FontWeight.Bold,
+                                                                fontFamily = NotoSansJP
+                                                            )
+                                                            Text(
+                                                                text = f.kanji,
+                                                                color = sealColor,
+                                                                fontSize = 28.sp,
+                                                                fontWeight = FontWeight.ExtraBold,
+                                                                fontFamily = NotoSansJP
+                                                            )
+                                                            Text(
+                                                                text = if (knotT > 0.25f) "Đã buộc!" else "Đang buộc...",
+                                                                color = flyInkColor,
+                                                                fontSize = 10.sp,
+                                                                fontWeight = FontWeight.ExtraBold
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    Row(
+                                        modifier = Modifier.weight(1f),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.Start),
+                                        verticalAlignment = Alignment.Top
+                                    ) {
+                                        midRight.forEachIndexed { idx, s ->
+                                            TiedSlipNode(
+                                                slip = s,
+                                                isMine = false,
+                                                ambientClock = ambientClock,
+                                                swayPhase = 3.2f + idx * 0.9f,
+                                                onClick = { onSelectSlip(s) }
+                                            )
+                                        }
+                                    }
+                                }
+
+                                // Row 3: Bottom horizontal rope
+                                RackRopeRow {
+                                    if (bottomRow.isEmpty()) {
+                                        Spacer(modifier = Modifier.height(78.dp))
+                                    } else {
+                                        bottomRow.forEachIndexed { idx, s ->
+                                            TiedSlipNode(
+                                                slip = s,
+                                                isMine = false,
+                                                ambientClock = ambientClock,
+                                                swayPhase = 4.2f + idx * 1.1f,
+                                                onClick = { onSelectSlip(s) }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Continuous wooden base beam
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(14.dp)
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(Color(0xFF7A4E2D), Color(0xFF4B2E1A))
+                                    )
+                                )
+                        )
+                    }
+                }
+
+                // Quick re-center button when user pans away from center
+                if (isAwayFromCenter) {
+                    Surface(
+                        onClick = { scope.launch { hScrollState.animateScrollTo(centerPx) } },
+                        shape = RoundedCornerShape(999.dp),
+                        color = InkDarkSolid.copy(alpha = 0.92f),
+                        border = BorderStroke(1.dp, GoldAccent),
+                        shadowElevation = 4.dp,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 18.dp)
+                    ) {
+                        Text(
+                            text = "Về giữa",
+                            color = GoldAccent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        if (rackItems.isEmpty() && !isLoading) {
+            NihonStyleCard(
+                containerColor = InkDarkSolid.copy(alpha = 0.88f),
+                borderColor = CardBorder,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "Chưa có quẻ nào được buộc gần đây.\nSau khi rút quẻ hôm nay, bạn có thể buộc lên giá gỗ để giải xui hoặc kết duyên lành cùng mọi người!",
+                    color = TextSecondary,
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center,
+                    lineHeight = 18.sp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp)
+                )
+            }
+        } else {
+            NihonStyleCard(
+                containerColor = InkDarkSolid.copy(alpha = 0.92f),
+                borderColor = CardBorder,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 2.dp, bottom = 12.dp)
+            ) {
+                Text(
+                    text = "← Kéo qua lại dọc giá gỗ để xem thêm quẻ →\nChạm vào bất kỳ quẻ nào để xem người buộc và lời khuyên.",
+                    color = TextPrimary,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.Center,
+                    lineHeight = 17.sp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TiedSlipDetailDialog(
+    slip: OmikujiRackEntryRemote,
+    entry: OmikujiProverb?,
+    isMine: Boolean,
+    onVisitProfile: (() -> Unit)? = null,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val fortune = OmikujiFortune.fromKey(slip.fortune)
+    val accent = fortuneColor(fortune)
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        NihonStyleCard(
+            large = true,
+            containerColor = InkDarkSolid,
+            borderColor = accent.copy(alpha = 0.7f),
+            accentStripeColor = accent,
+            modifier = Modifier.fillMaxWidth(0.9f)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    OmikujiRackAvatar(
+                        avatarUrl = slip.avatarUrl,
+                        photoUrl = slip.photoUrl,
+                        size = 48.dp,
+                        borderColor = if (isMine) GoldAccent else accent,
+                        frameId = slip.avatarFrameId
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = slip.displayName,
+                                color = TextPrimary,
+                                fontSize = 15.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (isMine) {
+                                NihonStyleBadge(text = "Bạn", accent = GoldAccent)
+                            }
+                        }
+                        Text(
+                            text = "Đã buộc ngày ${slip.date}",
+                            color = TextSecondary,
+                            fontSize = 11.5.sp
+                        )
+                    }
+                    NihonStyleIconButton(onClick = onDismiss, size = 32.dp) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Đóng",
+                            tint = TextSecondary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+
+                HorizontalDivider(color = CardBorder, thickness = 0.8.dp)
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    NihonStyleBadge(
+                        text = "${fortune.kanji} · ${fortune.nameVi}",
+                        accent = accent
+                    )
+                    if (entry != null) {
+                        NihonStyleIconButton(
+                            onClick = { TtsManager.speak(context, entry.jp, entry.kana, 1.0f) },
+                            size = 34.dp
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                                contentDescription = "Nghe",
+                                tint = GoldAccent,
+                                modifier = Modifier.size(17.dp)
+                            )
+                        }
+                    }
+                }
+
+                if (entry != null) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = entry.jp,
+                            color = TextPrimary,
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = NotoSansJP
+                        )
+                        if (entry.kana.isNotBlank() && entry.kana != entry.jp) {
+                            Text(
+                                text = entry.kana,
+                                color = accent,
+                                fontSize = 12.5.sp,
+                                fontFamily = NotoSansJP
+                            )
+                        }
+                        Text(
+                            text = "“${entry.vi}”",
+                            color = TextPrimary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = entry.viMeaning,
+                            color = TextSecondary,
+                            fontSize = 12.5.sp,
+                            lineHeight = 18.sp
+                        )
+                    }
+                } else {
+                    Text(
+                        text = if (fortune.isBadLuck) {
+                            "Quẻ ${fortune.nameVi} đã được gửi lại đền thần để hóa giải."
+                        } else {
+                            "Quẻ ${fortune.nameVi} đã được buộc lên giá gỗ để kết duyên lành."
+                        },
+                        color = TextPrimary,
+                        fontSize = 13.5.sp
+                    )
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = SuccessGreen.copy(alpha = 0.14f),
+                    border = BorderStroke(0.8.dp, SuccessGreen.copy(alpha = 0.45f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = if (fortune.isBadLuck) {
+                            "Đã gửi lại điềm xui nơi đền thần — chúc mọi điều bình an luôn đồng hành!"
+                        } else {
+                            "Đã buộc quẻ kết duyên lành nơi đền thần — chúc niềm vui và may mắn luôn bên bạn!"
+                        },
+                        color = TextPrimary,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(10.dp)
+                    )
+                }
+
+                if (!isMine && onVisitProfile != null) {
+                    NihonStyleOutlinedButton(
+                        onClick = onVisitProfile,
+                        borderColor = GoldAccent.copy(alpha = 0.78f),
+                        contentColor = GoldAccent,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Person,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Thăm hồ sơ · Kết bạn",
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

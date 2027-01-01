@@ -14,7 +14,7 @@ enum class OmikujiFortune(
         kanji = "大吉",
         nameVi = "Đại Cát",
         nameEn = "Great Blessing",
-        weight = 16,
+        weight = 5,
         taglineVi = "Vận may rực rỡ, làm gì cũng hanh thông!",
         isBadLuck = false
     ),
@@ -23,7 +23,7 @@ enum class OmikujiFortune(
         kanji = "中吉",
         nameVi = "Trung Cát",
         nameEn = "Middle Blessing",
-        weight = 22,
+        weight = 12,
         taglineVi = "Nỗ lực bền bỉ sẽ gặt quả ngọt xứng đáng.",
         isBadLuck = false
     ),
@@ -41,7 +41,7 @@ enum class OmikujiFortune(
         kanji = "吉",
         nameVi = "Cát",
         nameEn = "Blessing",
-        weight = 16,
+        weight = 26,
         taglineVi = "Khởi đầu thuận lợi, hành động đúng lúc sẽ tốt lành.",
         isBadLuck = false
     ),
@@ -50,7 +50,7 @@ enum class OmikujiFortune(
         kanji = "末吉",
         nameVi = "Mạt Cát",
         nameEn = "Future Blessing",
-        weight = 12,
+        weight = 20,
         taglineVi = "Kiên nhẫn chờ đợi, vận tốt sẽ nở về sau.",
         isBadLuck = false
     ),
@@ -59,7 +59,7 @@ enum class OmikujiFortune(
         kanji = "凶",
         nameVi = "Hung",
         nameEn = "Misfortune",
-        weight = 10,
+        weight = 12,
         taglineVi = "Cẩn trọng lời ăn tiếng nói và đừng chủ quan hôm nay.",
         isBadLuck = true
     ),
@@ -68,7 +68,7 @@ enum class OmikujiFortune(
         kanji = "大凶",
         nameVi = "Đại Hung",
         nameEn = "Great Misfortune",
-        weight = 4,
+        weight = 5,
         taglineVi = "Lùi một bước để giữ bình an — buộc quẻ để hóa giải!",
         isBadLuck = true
     );

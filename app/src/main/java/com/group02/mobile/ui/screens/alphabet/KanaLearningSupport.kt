@@ -1,6 +1,7 @@
 package com.group02.mobile.ui.screens.alphabet
 
 import android.content.Context
+import com.google.firebase.auth.FirebaseAuth
 import com.group02.mobile.data.model.alphabet.KanaCharacter
 import com.group02.mobile.data.model.alphabet.KanaRow
 import com.group02.mobile.data.model.alphabet.KanaType
@@ -24,17 +25,24 @@ object KanaProgressStore {
     private const val KEY_PRACTICED = "practiced_chars"
     private const val KEY_ROW_BEST_PREFIX = "row_best_"
 
+    private fun userKeyPrefix(): String {
+        val uid = runCatching { FirebaseAuth.getInstance().currentUser?.uid }.getOrNull()
+            ?.takeIf { it.isNotBlank() } ?: "guest"
+        return "u_${uid}_"
+    }
+
     fun getPracticedChars(context: Context): Set<String> {
         val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        return prefs.getStringSet(KEY_PRACTICED, emptySet())?.toSet() ?: emptySet()
+        return prefs.getStringSet("${userKeyPrefix()}$KEY_PRACTICED", emptySet())?.toSet() ?: emptySet()
     }
 
     fun markPracticed(context: Context, displayChar: String) {
         if (displayChar.isBlank()) return
         val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val current = prefs.getStringSet(KEY_PRACTICED, emptySet())?.toMutableSet() ?: mutableSetOf()
+        val key = "${userKeyPrefix()}$KEY_PRACTICED"
+        val current = prefs.getStringSet(key, emptySet())?.toMutableSet() ?: mutableSetOf()
         if (current.add(displayChar)) {
-            prefs.edit().putStringSet(KEY_PRACTICED, current).apply()
+            prefs.edit().putStringSet(key, current).apply()
         }
     }
 
@@ -54,7 +62,7 @@ object KanaProgressStore {
     fun recordRowBestScore(context: Context, rowId: String, type: KanaType, pct: Int) {
         val safePct = pct.coerceIn(0, 100)
         val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val key = "$KEY_ROW_BEST_PREFIX${type.name}_$rowId"
+        val key = "${userKeyPrefix()}$KEY_ROW_BEST_PREFIX${type.name}_$rowId"
         val prev = prefs.getInt(key, 0)
         if (safePct > prev) {
             prefs.edit().putInt(key, safePct).apply()
@@ -63,7 +71,7 @@ object KanaProgressStore {
 
     fun getRowBestScore(context: Context, rowId: String, type: KanaType): Int {
         val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        return prefs.getInt("$KEY_ROW_BEST_PREFIX${type.name}_$rowId", 0)
+        return prefs.getInt("${userKeyPrefix()}$KEY_ROW_BEST_PREFIX${type.name}_$rowId", 0)
     }
 }
 

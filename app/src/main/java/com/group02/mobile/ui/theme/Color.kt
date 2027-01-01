@@ -15,61 +15,78 @@ import java.io.FileOutputStream
 
 /**
  * Structural UI styles (shape, 3D depth/press physics, bottom bar geometry, layout).
+ * Free styles appear first in exact order; remaining styles unlock in the Shop.
  * All styles work seamlessly in both Warm Washi Light and Kyoto Night Dark.
  */
 enum class NihonlishUiStyle(
     val key: String,
     val titleVi: String,
-    val subtitleVi: String
+    val subtitleVi: String,
+    val shopItemId: String? = null,
+    val priceGold: Int = 0
 ) {
     CLASSIC(
         key = "classic",
         titleVi = "Cổ điển",
         subtitleVi = "Cân bằng · Bo góc nhẹ · Thanh đáy truyền thống"
     ),
-    PLAYFUL_3D(
-        key = "playful_3d",
-        titleVi = "Nổi khối 3D",
-        subtitleVi = "Nút lún 3D · Thẻ viền dày · Thanh đáy đảo nổi"
+    ZEN_MINIMAL(
+        key = "zen_minimal",
+        titleVi = "Trà đạo Zen",
+        subtitleVi = "Thoáng mắt · Đường mảnh · Chấm đỏ son tối giản"
     ),
     WASHI_EDITORIAL(
         key = "washi_editorial",
         titleVi = "Sách Nhật",
         subtitleVi = "Góc sắc nét · Dấu ấn Hanko · Bố cục mục lục"
     ),
-    SHOJI_GLASS(
-        key = "shoji_glass",
-        titleVi = "Cửa Shoji",
-        subtitleVi = "Khung gỗ tuyết tùng · Nan cửa Kumiko · Ánh sáng giấy mờ"
-    ),
-    MANGA_INK(
-        key = "manga_ink",
-        titleVi = "Manga Nhật",
-        subtitleVi = "Viền mực đậm · Bóng cứng lệch góc · Đậm chất truyện tranh"
-    ),
-    ZEN_MINIMAL(
-        key = "zen_minimal",
-        titleVi = "Trà đạo Zen",
-        subtitleVi = "Thoáng mắt · Đường mảnh · Chấm đỏ son tối giản"
+    PLAYFUL_3D(
+        key = "playful_3d",
+        titleVi = "Nổi khối 3D",
+        subtitleVi = "Nút lún 3D · Thẻ viền dày · Thanh đáy đảo nổi",
+        shopItemId = "style_playful_3d",
+        priceGold = 1200
     ),
     WAGASHI_SOFT(
         key = "wagashi_soft",
         titleVi = "Kẹo Nhật",
-        subtitleVi = "Bo tròn mềm · Viền kép dịu · Dễ thương nhẹ nhàng"
+        subtitleVi = "Bo tròn mềm · Viền kép dịu · Dễ thương nhẹ nhàng",
+        shopItemId = "style_wagashi_soft",
+        priceGold = 1500
+    ),
+    SHOJI_GLASS(
+        key = "shoji_glass",
+        titleVi = "Cửa Shoji",
+        subtitleVi = "Khung gỗ tuyết tùng · Nan cửa Kumiko · Ánh sáng giấy mờ",
+        shopItemId = "style_shoji_glass",
+        priceGold = 1800
+    ),
+    MANGA_INK(
+        key = "manga_ink",
+        titleVi = "Manga Nhật",
+        subtitleVi = "Viền mực đậm · Bóng cứng lệch góc · Đậm chất truyện tranh",
+        shopItemId = "style_manga_ink",
+        priceGold = 2200
     ),
     SHIBUYA_NEON(
         key = "shibuya_neon",
         titleVi = "Phố đêm Tokyo",
-        subtitleVi = "Góc vát hiện đại · Viền phát sáng · Cá tính nổi bật"
-    )
+        subtitleVi = "Góc vát hiện đại · Viền phát sáng · Cá tính nổi bật",
+        shopItemId = "style_shibuya_neon",
+        priceGold = 2800
+    );
+
+    val isFree: Boolean get() = shopItemId == null
 }
 
 /**
- * Selectable app-wide wallpapers (vector patterns, curated Japanese art, or user gallery photo).
+ * Selectable app-wide wallpapers (vector patterns, curated Japanese art, Shop exclusives, or user gallery photo).
  */
 enum class NihonlishWallpaper(
     val key: String,
-    val titleVi: String
+    val titleVi: String,
+    val shopItemId: String? = null,
+    val priceGold: Int = 0
 ) {
     NONE("none", "Mặc định"),
     SEIGAIHA("seigaiha", "Sóng Nhật"),
@@ -78,7 +95,13 @@ enum class NihonlishWallpaper(
     FUJI_DAWN("fuji_dawn", "Phú Sĩ"),
     BAMBOO_ZEN("bamboo_zen", "Rừng Trúc"),
     KYOTO_LANTERN("kyoto_lantern", "Đèn Lồng"),
-    CUSTOM("custom", "Ảnh từ máy")
+    ART_FUJI_MIST("art_fuji_mist", "Phú Sĩ Sương Mù", "wp_art_fuji_mist", 800),
+    ART_KYOTO_RAIN("art_kyoto_rain", "Phố Cổ Mưa Hoa", "wp_art_kyoto_rain", 950),
+    ART_AUTUMN_MAPLE("art_autumn_maple", "Rừng Phong Đỏ", "wp_art_autumn_maple", 950),
+    ART_TORII_MOON("art_torii_moon", "Trăng Cổng Torii", "wp_art_torii_moon", 1200),
+    CUSTOM("custom", "Ảnh từ máy");
+
+    val isFree: Boolean get() = shopItemId == null
 }
 
 /**

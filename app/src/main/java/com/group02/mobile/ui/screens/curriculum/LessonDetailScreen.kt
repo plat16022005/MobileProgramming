@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.google.firebase.auth.FirebaseAuth
 import com.group02.mobile.R
 import com.group02.mobile.data.model.alphabet.KanaCharacter
 import com.group02.mobile.data.model.alphabet.KanaType
@@ -98,11 +99,15 @@ fun LessonDetailScreen(
     }
 
     val isCompleted = lessonId in completedIds
+    val currentUid = remember(lessonId, completedIds) {
+        runCatching { FirebaseAuth.getInstance().currentUser?.uid }.getOrNull()
+            ?.takeIf { it.isNotBlank() } ?: "guest"
+    }
     val starPrefs = remember(context) {
         context.getSharedPreferences("nihonlish_lesson_stars_prefs", Context.MODE_PRIVATE)
     }
-    val passedKey = remember(lessonId) { "passed_$lessonId" }
-    val passedSections = remember(lessonId) {
+    val passedKey = remember(lessonId, currentUid) { "u_${currentUid}_passed_$lessonId" }
+    val passedSections = remember(lessonId, currentUid) {
         val saved = starPrefs.getString(passedKey, "")
             .orEmpty()
             .split(",")
@@ -111,8 +116,8 @@ fun LessonDetailScreen(
             .toSet()
         mutableStateOf(saved)
     }
-    val kaiwaDoneKey = remember(lessonId) { "kaiwa_done_$lessonId" }
-    var isKaiwaPracticed by remember(lessonId) {
+    val kaiwaDoneKey = remember(lessonId, currentUid) { "u_${currentUid}_kaiwa_done_$lessonId" }
+    var isKaiwaPracticed by remember(lessonId, currentUid) {
         mutableStateOf(starPrefs.getBoolean(kaiwaDoneKey, false))
     }
     val passedGrammarIds = remember(lessonId) { mutableStateListOf<String>() }

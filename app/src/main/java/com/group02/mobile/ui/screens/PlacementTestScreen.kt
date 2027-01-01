@@ -151,44 +151,52 @@ fun PlacementTestScreen(
                 else -> {
                     val q = questions[currentIndex]
                     Column(modifier = Modifier.fillMaxSize()) {
-                        LinearProgressIndicator(
-                            progress = { ((currentIndex + if (hasAnswered) 1 else 0).toFloat() / questions.size.toFloat()).coerceIn(0f, 1f) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(5.dp)
-                                .clip(RoundedCornerShape(3.dp)),
-                            color = GoldAccent,
-                            trackColor = InkLight,
-                            gapSize = 0.dp,
-                            drawStopIndicator = {}
-                        )
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                        Surface(
+                            color = InkDarkSolid.copy(alpha = 0.92f),
+                            shadowElevation = 2.dp,
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(
-                                text = "Câu ${currentIndex + 1} / ${questions.size}",
-                                color = TextSecondary,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                JlptBadge(bandDisplayLabel(q.band))
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = SakuraPink.copy(alpha = 0.16f)
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                LinearProgressIndicator(
+                                    progress = { ((currentIndex + if (hasAnswered) 1 else 0).toFloat() / questions.size.toFloat()).coerceIn(0f, 1f) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(5.dp)
+                                        .clip(RoundedCornerShape(3.dp)),
+                                    color = GoldAccent,
+                                    trackColor = InkLight,
+                                    gapSize = 0.dp,
+                                    drawStopIndicator = {}
+                                )
+
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = skillDisplayLabel(q.skill),
-                                        color = SakuraPink,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        text = "Câu ${currentIndex + 1} / ${questions.size}",
+                                        color = TextSecondary,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Medium
                                     )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        JlptBadge(bandDisplayLabel(q.band))
+                                        Surface(
+                                            shape = RoundedCornerShape(8.dp),
+                                            color = SakuraPink.copy(alpha = 0.16f)
+                                        ) {
+                                            Text(
+                                                text = skillDisplayLabel(q.skill),
+                                                color = SakuraPink,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -424,52 +432,65 @@ private fun PlacementIntroView(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(24.dp),
+            .padding(horizontal = 20.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Spacer(modifier = Modifier.height(12.dp))
-        Box(
-            modifier = Modifier
-                .size(92.dp)
-                .clip(CircleShape)
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(GoldAccent.copy(alpha = 0.28f), InkDark)
-                    )
-                )
-                .border(2.dp, GoldAccent, CircleShape),
-            contentAlignment = Alignment.Center
+        NihonStyleCard(
+            containerColor = InkDarkSolid.copy(alpha = 0.92f),
+            borderColor = GoldAccent.copy(alpha = 0.55f),
+            accentStripeColor = GoldAccent,
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Icon(
-                imageVector = Icons.Default.Quiz,
-                contentDescription = null,
-                tint = GoldAccent,
-                modifier = Modifier.size(44.dp)
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(68.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.radialGradient(
+                                colors = listOf(GoldAccent.copy(alpha = 0.28f), InkDarkSolid)
+                            )
+                        )
+                        .border(2.dp, GoldAccent, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Quiz,
+                        contentDescription = null,
+                        tint = GoldAccent,
+                        modifier = Modifier.size(34.dp)
+                    )
+                }
+
+                Text(
+                    text = if (isRetake) "Đánh giá lại trình độ tiếng Nhật" else "Xếp lộ trình học phù hợp",
+                    color = TextPrimary,
+                    fontSize = 21.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = NotoSansJP,
+                    textAlign = TextAlign.Center
+                )
+
+                Text(
+                    text = "Bài kiểm tra chuẩn JLPT tối đa $questionCount câu với độ khó tăng dần từ Bảng chữ cái đến N1. Mỗi mốc cần đạt tối thiểu 6/8 câu để đi tiếp, hệ thống sẽ tự dừng sớm khi xác định đúng trình độ của bạn.",
+                    color = TextSecondary,
+                    fontSize = 13.5.sp,
+                    lineHeight = 20.sp,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
 
-        Text(
-            text = if (isRetake) "Đánh giá lại trình độ tiếng Nhật" else "Xếp lộ trình học phù hợp",
-            color = TextPrimary,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = NotoSansJP,
-            textAlign = TextAlign.Center
-        )
-
-        Text(
-            text = "Bài kiểm tra chuẩn JLPT tối đa $questionCount câu với độ khó tăng dần từ Bảng chữ cái đến N1. Mỗi mốc cần đạt tối thiểu 6/8 câu để đi tiếp, hệ thống sẽ tự dừng sớm khi xác định đúng trình độ của bạn.",
-            color = TextSecondary,
-            fontSize = 14.sp,
-            lineHeight = 21.sp,
-            textAlign = TextAlign.Center
-        )
-
-        Card(
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = InkDark),
-            border = BorderStroke(1.dp, CardBorder),
+        NihonStyleCard(
+            containerColor = InkDarkSolid.copy(alpha = 0.92f),
+            borderColor = CardBorder,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -488,49 +509,54 @@ private fun PlacementIntroView(
             }
         }
 
-        Text(
-            text = "Mẹo: Bạn có thể bấm \"Tôi chưa biết câu này\" bất cứ lúc nào để hệ thống xếp trình độ chính xác nhất.",
-            color = TextHint,
-            fontSize = 12.sp,
-            textAlign = TextAlign.Center,
-            lineHeight = 18.sp
-        )
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        Button(
-            onClick = onStart,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp),
-            shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = GoldAccent,
-                contentColor = OnAccent
+        NihonStyleCard(
+            containerColor = InkDarkSolid.copy(alpha = 0.92f),
+            borderColor = GoldAccent.copy(alpha = 0.45f),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = "Mẹo: Bạn có thể bấm \"Tôi chưa biết câu này\" bất cứ lúc nào để hệ thống xếp trình độ chính xác nhất.",
+                color = TextSecondary,
+                fontSize = 12.sp,
+                textAlign = TextAlign.Center,
+                lineHeight = 18.sp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
             )
+        }
+
+        Spacer(modifier = Modifier.height(2.dp))
+
+        NihonStyleButton(
+            onClick = onStart,
+            modifier = Modifier.fillMaxWidth(),
+            containerColor = GoldAccent,
+            contentColor = OnAccent,
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
         ) {
             Icon(Icons.Default.School, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = "Bắt đầu kiểm tra trình độ",
                 fontWeight = FontWeight.Bold,
-                fontSize = 16.sp
+                fontSize = 15.5.sp
             )
         }
 
         if (!isRetake) {
-            OutlinedButton(
+            NihonStyleOutlinedButton(
                 onClick = onSkipBeginner,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, SakuraPink.copy(alpha = 0.7f))
+                modifier = Modifier.fillMaxWidth(),
+                borderColor = SakuraPink.copy(alpha = 0.75f),
+                contentColor = SakuraPink,
+                containerColor = InkDarkSolid.copy(alpha = 0.92f),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 Text(
                     text = "Tôi mới bắt đầu từ đầu (Học từ N5)",
                     color = SakuraPink,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp
                 )
             }
@@ -590,55 +616,69 @@ private fun PlacementResultView(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(24.dp),
+            .padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Spacer(modifier = Modifier.height(6.dp))
-        Box(
-            modifier = Modifier
-                .size(104.dp)
-                .clip(CircleShape)
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(SuccessGreen.copy(alpha = 0.25f), InkDark)
-                    )
-                )
-                .border(2.5.dp, GoldAccent, CircleShape),
-            contentAlignment = Alignment.Center
+        NihonStyleCard(
+            containerColor = InkDarkSolid.copy(alpha = 0.92f),
+            borderColor = GoldAccent.copy(alpha = 0.6f),
+            accentStripeColor = GoldAccent,
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Text(
-                text = result.assignedLevel,
-                color = GoldAccent,
-                fontSize = 36.sp,
-                fontWeight = FontWeight.ExtraBold,
-                fontFamily = NotoSansJP
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(96.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.radialGradient(
+                                colors = listOf(SuccessGreen.copy(alpha = 0.25f), InkDarkSolid)
+                            )
+                        )
+                        .border(2.5.dp, GoldAccent, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = result.assignedLevel,
+                        color = GoldAccent,
+                        fontSize = 34.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = NotoSansJP
+                    )
+                }
+
+                Text(
+                    text = "Trình độ đề xuất: JLPT ${result.assignedLevel}",
+                    color = TextPrimary,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = NotoSansJP,
+                    textAlign = TextAlign.Center
+                )
+
+                Text(
+                    text = when {
+                        result.totalAnswered == 0 ->
+                            "Bạn sẽ bắt đầu từ nền tảng Bảng chữ cái & JLPT N5 để xây gốc vững chắc."
+                        result.stoppedEarly ->
+                            "Bạn đúng ${result.totalCorrect}/${result.totalAnswered} câu đã làm. Hệ thống đã dừng sớm để xếp bạn đúng cấp độ phù hợp."
+                        else ->
+                            "Bạn trả lời đúng ${result.totalCorrect}/${result.totalQuestions} câu theo lộ trình tăng dần N5 → N1."
+                    },
+                    color = TextSecondary,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
-
-        Text(
-            text = "Trình độ đề xuất: JLPT ${result.assignedLevel}",
-            color = TextPrimary,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = NotoSansJP,
-            textAlign = TextAlign.Center
-        )
-
-        Text(
-            text = when {
-                result.totalAnswered == 0 ->
-                    "Bạn sẽ bắt đầu từ nền tảng Bảng chữ cái & JLPT N5 để xây gốc vững chắc."
-                result.stoppedEarly ->
-                    "Bạn đúng ${result.totalCorrect}/${result.totalAnswered} câu đã làm. Hệ thống đã dừng sớm để xếp bạn đúng cấp độ phù hợp."
-                else ->
-                    "Bạn trả lời đúng ${result.totalCorrect}/${result.totalQuestions} câu theo lộ trình tăng dần N5 → N1."
-            },
-            color = TextSecondary,
-            fontSize = 14.sp,
-            lineHeight = 20.sp,
-            textAlign = TextAlign.Center
-        )
 
         Card(
             shape = RoundedCornerShape(16.dp),

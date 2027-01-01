@@ -35,6 +35,7 @@ import com.group02.mobile.data.model.alphabet.KanaType
 import com.group02.mobile.data.remote.NihonlishBackendClient
 import com.group02.mobile.data.remote.StreakCelebrationBus
 import com.group02.mobile.ui.components.StreakCelebrationHost
+import com.group02.mobile.ui.theme.NihonlishShopState
 import com.group02.mobile.viewmodel.NotificationViewModel
 import com.group02.mobile.viewmodel.AiChatViewModel // 1. NHỚ IMPORT VIEWMODEL CỦA AI VÀO ĐÂY!
 import com.group02.mobile.ui.screens.vocabulary.*
@@ -349,6 +350,15 @@ fun AuthNavGraph() {
                 onNavigateToOmikuji = {
                     navController.navigate(AuthScreen.Omikuji.route)
                 },
+                onNavigateToShop = {
+                    navController.navigate(AuthScreen.Shop.route)
+                },
+                onNavigateToDailyQuests = {
+                    navController.navigate(AuthScreen.DailyQuests.route)
+                },
+                onNavigateToFriends = { tab ->
+                    navController.navigate(AuthScreen.Friends.createRoute(tab))
+                },
                 onNavigateToGrammarLevel = { level ->
                     navController.navigate(AuthScreen.GrammarLevel.createRoute(level))
                 },
@@ -376,6 +386,7 @@ fun AuthNavGraph() {
                     curriculumViewModel.clearUserSession()
                     reviewViewModel.clearUserSession()
                     NihonlishBackendClient.clearSessionCache()
+                    NihonlishShopState.clearSession()
                     scope.launch {
                         userVocabularyRepository.clearLocalData()
                         authViewModel.signOut()
@@ -538,6 +549,7 @@ fun AuthNavGraph() {
                     dictionaryViewModel.clearUserSession()
                     reviewViewModel.clearUserSession()
                     NihonlishBackendClient.clearSessionCache()
+                    NihonlishShopState.clearSession()
                     scope.launch {
                         userVocabularyRepository.clearLocalData()
                         authViewModel.signOut()
@@ -630,12 +642,19 @@ fun AuthNavGraph() {
                 onNavigateToSettings = {
                     navController.navigate(AuthScreen.Settings.route)
                 },
+                onNavigateToShop = {
+                    navController.navigate(AuthScreen.Shop.route)
+                },
+                onNavigateToFriends = { tab ->
+                    navController.navigate(AuthScreen.Friends.createRoute(tab))
+                },
                 onSignOut = {
                     dictionaryViewModel.clearUserSession()
                     kanjiViewModel.clearUserSession()
                     curriculumViewModel.clearUserSession()
                     reviewViewModel.clearUserSession()
                     NihonlishBackendClient.clearSessionCache()
+                    NihonlishShopState.clearSession()
                     scope.launch {
                         userVocabularyRepository.clearLocalData()
                         authViewModel.signOut()
@@ -675,12 +694,16 @@ fun AuthNavGraph() {
                 onNavigateToChangePassword = {
                     navController.navigate(AuthScreen.ChangePassword.route)
                 },
+                onNavigateToShop = {
+                    navController.navigate(AuthScreen.Shop.route)
+                },
                 onSignOut = {
                     dictionaryViewModel.clearUserSession()
                     kanjiViewModel.clearUserSession()
                     curriculumViewModel.clearUserSession()
                     reviewViewModel.clearUserSession()
                     NihonlishBackendClient.clearSessionCache()
+                    NihonlishShopState.clearSession()
                     scope.launch {
                         userVocabularyRepository.clearLocalData()
                         authViewModel.signOut()
@@ -1291,6 +1314,132 @@ fun AuthNavGraph() {
                 },
                 onNavigateToKanji = { kanji ->
                     navController.navigate(AuthScreen.KanjiDetail.createRoute(kanji))
+                },
+                onNavigateToShop = {
+                    navController.navigate(AuthScreen.Shop.route)
+                },
+                onNavigateToPublicProfile = { uid ->
+                    navController.navigate(AuthScreen.PublicProfile.createRoute(uid))
+                }
+            )
+        }
+
+        // ── Friends & Japanese Postcards Inbox ────────────────────
+        composable(
+            route = AuthScreen.Friends.route,
+            arguments = listOf(
+                navArgument("tab") {
+                    type = NavType.IntType
+                    defaultValue = 0
+                }
+            ),
+            enterTransition = {
+                slideInHorizontally(
+                    initialOffsetX = { it },
+                    animationSpec = tween(350)
+                ) + fadeIn(animationSpec = tween(350))
+            },
+            exitTransition = {
+                slideOutHorizontally(
+                    targetOffsetX = { it },
+                    animationSpec = tween(350)
+                ) + fadeOut(animationSpec = tween(350))
+            }
+        ) { backStackEntry ->
+            val tab = backStackEntry.arguments?.getInt("tab") ?: 0
+            FriendsScreen(
+                initialTab = tab,
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+                onNavigateToPublicProfile = { uid ->
+                    navController.navigate(AuthScreen.PublicProfile.createRoute(uid))
+                }
+            )
+        }
+
+        // ── Public Learner Profile ────────────────────────────────
+        composable(
+            route = AuthScreen.PublicProfile.route,
+            arguments = listOf(
+                navArgument("uid") { type = NavType.StringType }
+            ),
+            enterTransition = {
+                slideInHorizontally(
+                    initialOffsetX = { it },
+                    animationSpec = tween(350)
+                ) + fadeIn(animationSpec = tween(350))
+            },
+            exitTransition = {
+                slideOutHorizontally(
+                    targetOffsetX = { it },
+                    animationSpec = tween(350)
+                ) + fadeOut(animationSpec = tween(350))
+            }
+        ) { backStackEntry ->
+            val encodedUid = backStackEntry.arguments?.getString("uid").orEmpty()
+            val targetUid = runCatching {
+                java.net.URLDecoder.decode(encodedUid, "UTF-8")
+            }.getOrDefault(encodedUid)
+            PublicProfileScreen(
+                targetUid = targetUid,
+                onNavigateBack = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        // ── Shop (Omamori, UI Styles, Art Wallpapers) ─────────────
+        composable(
+            route = AuthScreen.Shop.route,
+            enterTransition = {
+                slideInHorizontally(
+                    initialOffsetX = { it },
+                    animationSpec = tween(350)
+                ) + fadeIn(animationSpec = tween(350))
+            },
+            exitTransition = {
+                slideOutHorizontally(
+                    targetOffsetX = { it },
+                    animationSpec = tween(350)
+                ) + fadeOut(animationSpec = tween(350))
+            }
+        ) {
+            ShopScreen(
+                onNavigateBack = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        // ── Daily Quests & Milestone Chests ───────────────────────
+        composable(
+            route = AuthScreen.DailyQuests.route,
+            enterTransition = {
+                slideInHorizontally(
+                    initialOffsetX = { it },
+                    animationSpec = tween(350)
+                ) + fadeIn(animationSpec = tween(350))
+            },
+            exitTransition = {
+                slideOutHorizontally(
+                    targetOffsetX = { it },
+                    animationSpec = tween(350)
+                ) + fadeOut(animationSpec = tween(350))
+            }
+        ) {
+            DailyQuestsScreen(
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+                onNavigateToOmikuji = {
+                    navController.navigate(AuthScreen.Omikuji.route)
+                },
+                onNavigateToCurriculum = {
+                    navController.navigate(AuthScreen.Curriculum.route)
+                },
+                onNavigateToReview = {
+                    navController.navigate(AuthScreen.Review.route)
                 }
             )
         }

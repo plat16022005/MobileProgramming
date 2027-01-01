@@ -49,7 +49,15 @@ sealed class AuthScreen(val route: String) {
     object Ateji : AuthScreen("ateji")
     object Review : AuthScreen("review")
     object DailyLesson : AuthScreen("daily_lesson")
+    object DailyQuests : AuthScreen("daily_quests")
     object Omikuji : AuthScreen("omikuji")
+    object Shop : AuthScreen("shop")
+    object Friends : AuthScreen("friends?tab={tab}") {
+        fun createRoute(tab: Int = 0) = "friends?tab=$tab"
+    }
+    object PublicProfile : AuthScreen("public_profile/{uid}") {
+        fun createRoute(uid: String) = "public_profile/${java.net.URLEncoder.encode(uid, "UTF-8")}"
+    }
     object GrammarList : AuthScreen("grammar_list")
     object GrammarLevel : AuthScreen("grammar_level/{level}") {
         fun createRoute(level: String) = "grammar_level/$level"

@@ -21,8 +21,12 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -52,6 +56,8 @@ import com.group02.mobile.data.model.content.DailyKaiwaSpotlight
 import com.group02.mobile.data.model.omikuji.OmikujiDailyRecord
 import com.group02.mobile.data.model.omikuji.OmikujiFortune
 import com.group02.mobile.data.model.srs.SrsData
+import com.group02.mobile.data.remote.DailyQuestsRemote
+import com.group02.mobile.data.remote.NihonlishBackendClient
 import com.group02.mobile.data.repository.ContentRepository
 import com.group02.mobile.data.repository.OmikujiRepository
 import com.group02.mobile.ui.components.*
@@ -63,6 +69,7 @@ import com.group02.mobile.viewmodel.AuthViewModel
 import com.group02.mobile.viewmodel.DashboardViewModel
 import com.group02.mobile.viewmodel.KanjiViewModel
 import com.group02.mobile.viewmodel.ReviewViewModel
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -164,7 +171,10 @@ fun HomeScreen(
     onNavigateToCurriculum: () -> Unit = {},
     onLaunchEntertainment: () -> Unit = {},
     onNavigateToKanjiPractice: () -> Unit = {},
-    onNavigateToOmikuji: () -> Unit = {}
+    onNavigateToOmikuji: () -> Unit = {},
+    onNavigateToShop: () -> Unit = {},
+    onNavigateToDailyQuests: () -> Unit = {},
+    onNavigateToFriends: (Int) -> Unit = {}
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -193,14 +203,37 @@ fun HomeScreen(
     val uiStyle = NihonlishThemeState.uiStyle
 
     var todayOmikuji by remember { mutableStateOf<OmikujiDailyRecord?>(null) }
+    var dailyQuestsSummary by remember { mutableStateOf<DailyQuestsRemote?>(null) }
+    var socialSummary by remember { mutableStateOf<com.group02.mobile.data.remote.SocialOverviewRemote?>(null) }
+    val homeScope = rememberCoroutineScope()
     LaunchedEffect(userAccount?.uid) {
         todayOmikuji = OmikujiRepository.getTodayRecord(context)
         todayOmikuji = OmikujiRepository.syncFromCloud(context)
+        NihonlishShopState.loadLocal(context)
+        NihonlishBackendClient.getShopInventory()?.let { remote ->
+            NihonlishShopState.applyRemote(
+                context = context,
+                gold = remote.gold,
+                ownedIds = remote.ownedIds,
+                streakFreezes = remote.streakFreezes,
+                omikujiTickets = remote.omikujiTickets,
+                equippedBannerId = remote.equippedBannerId,
+                equippedFrameId = remote.equippedFrameId,
+                equippedTitleId = remote.equippedTitleId,
+                equippedSlipStyleId = remote.equippedSlipStyleId
+            )
+        }
+        dailyQuestsSummary = NihonlishBackendClient.getDailyQuests()
+        socialSummary = NihonlishBackendClient.getSocialOverview()
     }
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 todayOmikuji = OmikujiRepository.getTodayRecord(context)
+                homeScope.launch {
+                    NihonlishBackendClient.getDailyQuests()?.let { dailyQuestsSummary = it }
+                    NihonlishBackendClient.getSocialOverview()?.let { socialSummary = it }
+                }
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -344,6 +377,9 @@ fun HomeScreen(
                             else -> "Bậc thầy"
                         }
                     }
+                    val equippedFrameId = NihonlishShopState.equippedFrameId
+                    val equippedTitle = profileTitleById(NihonlishShopState.equippedTitleId)
+                    val displayRankTitleVi = equippedTitle?.titleVi ?: rankTitleVi
                     val avatarShape = nihonStyleAvatarShape(uiStyle)
                     Row(
                         modifier = Modifier.weight(1f),
@@ -351,13 +387,17 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.size(52.dp)
+                        ) {
+                        Box(
                             modifier = Modifier
                                 .size(46.dp)
                                 .clip(avatarShape)
                                 .background(InkDark)
                                 .border(
-                                    width = if (uiStyle == NihonlishUiStyle.PLAYFUL_3D) 2.2.dp else 1.4.dp,
-                                    color = if (uiStyle == NihonlishUiStyle.PLAYFUL_3D) GoldAccent else NihonRedLight,
+                                    width = if (equippedFrameId.isNotBlank()) 0.dp else if (uiStyle == NihonlishUiStyle.PLAYFUL_3D) 2.2.dp else 1.4.dp,
+                                    color = if (equippedFrameId.isNotBlank()) Color.Transparent else if (uiStyle == NihonlishUiStyle.PLAYFUL_3D) GoldAccent else NihonRedLight,
                                     shape = avatarShape
                                 ),
                             contentAlignment = Alignment.Center
@@ -390,6 +430,12 @@ fun HomeScreen(
                                     )
                                 }
                             }
+                        }
+                            AvatarFrameRing(
+                                frameId = equippedFrameId,
+                                size = 52.dp,
+                                shape = avatarShape
+                            )
                         }
 
                         Column(
@@ -445,8 +491,8 @@ fun HomeScreen(
                                     fontSize = 11.sp
                                 )
                                 Text(
-                                    text = rankTitleVi,
-                                    color = GoldAccent,
+                                    text = displayRankTitleVi,
+                                    color = equippedTitle?.accent ?: GoldAccent,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     fontFamily = NotoSansJP,
@@ -461,7 +507,7 @@ fun HomeScreen(
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         val streakShape = if (uiStyle == NihonlishUiStyle.WASHI_EDITORIAL) {
                             RoundedCornerShape(4.dp)
@@ -499,6 +545,14 @@ fun HomeScreen(
                                             fontWeight = FontWeight.ExtraBold,
                                             fontFamily = NotoSansJP
                                         )
+                                        if (NihonlishShopState.streakFreezes > 0) {
+                                            Icon(
+                                                imageVector = Icons.Default.Shield,
+                                                contentDescription = "Bùa bảo vệ chuỗi",
+                                                tint = AizomeIndigo,
+                                                modifier = Modifier.size(13.dp)
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -510,7 +564,7 @@ fun HomeScreen(
                                 modifier = Modifier.clickable { onNavigateToDashboard() }
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
@@ -527,14 +581,35 @@ fun HomeScreen(
                                         fontWeight = FontWeight.ExtraBold,
                                         fontFamily = NotoSansJP
                                     )
+                                    if (NihonlishShopState.streakFreezes > 0) {
+                                        Icon(
+                                            imageVector = Icons.Default.Shield,
+                                            contentDescription = "Bùa bảo vệ chuỗi",
+                                            tint = AizomeIndigo,
+                                            modifier = Modifier.size(13.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
 
                         NihonStyleIconButton(
+                            onClick = { onNavigateToShop() },
+                            containerColor = InkMedium,
+                            size = 38.dp
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Storefront,
+                                contentDescription = "Cửa hàng",
+                                tint = GoldAccent,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+
+                        NihonStyleIconButton(
                             onClick = { onNavigateToSettings() },
                             containerColor = InkMedium,
-                            size = 40.dp
+                            size = 38.dp
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Settings,
@@ -721,6 +796,176 @@ fun HomeScreen(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .padding(vertical = 8.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // ── 1B. DAILY QUESTS & MILESTONE CHESTS CARD ────────────────
+                    val dqPoints = dailyQuestsSummary?.totalPoints ?: 0
+                    val dqMax = (dailyQuestsSummary?.maxPoints ?: 100).coerceAtLeast(1)
+                    val dqReadyChests = dailyQuestsSummary?.chests?.count { it.unlocked && !it.claimed } ?: 0
+                    val dqAccent = if (dqReadyChests > 0) GoldAccent else AizomeIndigo
+                    NihonStyleCard(
+                        borderColor = dqAccent.copy(alpha = if (dqReadyChests > 0) 0.78f else 0.50f),
+                        accentStripeColor = dqAccent,
+                        onClick = onNavigateToDailyQuests,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 11.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Image(
+                                painter = painterResource(
+                                    id = if (dqReadyChests > 0) R.drawable.quest_chest_gold else R.drawable.quest_chest_wood
+                                ),
+                                contentDescription = "Nhiệm vụ hằng ngày",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .border(1.dp, dqAccent.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
+                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Nhiệm vụ hằng ngày",
+                                        color = TextPrimary,
+                                        fontSize = 13.5.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontFamily = NotoSansJP
+                                    )
+                                    if (dqReadyChests > 0) {
+                                        NihonStyleBadge(
+                                            text = "Mở rương! ($dqReadyChests)",
+                                            accent = GoldAccent
+                                        )
+                                    } else {
+                                        Text(
+                                            text = "$dqPoints/$dqMax đ",
+                                            color = GoldAccent,
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                    }
+                                }
+                                NihonStyleProgressBar(
+                                    progress = (dqPoints.toFloat() / dqMax).coerceIn(0f, 1f),
+                                    color = if (dqReadyChests > 0) GoldAccent else AizomeIndigo,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = null,
+                                tint = dqAccent,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+
+                    // ── 1C. FRIENDS & POSTCARDS INBOX CARD ───────────────────────
+                    val hFriends = socialSummary?.friends?.size ?: 0
+                    val hIncoming = socialSummary?.incomingRequests?.size ?: 0
+                    val hUnread = socialSummary?.unreadInboxCount ?: 0
+                    val hAlertCount = hIncoming + hUnread
+                    val hTargetTab = when {
+                        hUnread > 0 -> 2
+                        hIncoming > 0 -> 1
+                        else -> 0
+                    }
+                    val hAccent = if (hAlertCount > 0) SakuraPink else GoldAccent
+                    NihonStyleCard(
+                        borderColor = hAccent.copy(alpha = if (hAlertCount > 0) 0.72f else 0.42f),
+                        accentStripeColor = hAccent,
+                        onClick = { onNavigateToFriends(hTargetTab) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(hAccent.copy(alpha = 0.16f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Group,
+                                    contentDescription = "Bạn bè & Hộp thư",
+                                    tint = hAccent,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = "Bạn bè & Hộp thư",
+                                    color = TextPrimary,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontFamily = NotoSansJP
+                                )
+                                Text(
+                                    text = when {
+                                        hUnread > 0 -> "$hUnread thiệp tiếng Nhật chưa đọc"
+                                        hIncoming > 0 -> "$hIncoming lời mời kết bạn đang chờ"
+                                        hFriends > 0 -> "$hFriends bạn học · Tìm bạn & gửi thiệp"
+                                        else -> "Tìm bằng mã NH-... hoặc tên · Gửi thiệp"
+                                    },
+                                    color = TextSecondary,
+                                    fontSize = 11.5.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            if (hAlertCount > 0) {
+                                NihonStyleBadge(
+                                    text = "$hAlertCount mới",
+                                    accent = SakuraPink
+                                )
+                            } else {
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = GoldAccent.copy(alpha = 0.14f),
+                                    border = BorderStroke(0.8.dp, GoldAccent.copy(alpha = 0.55f))
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Search,
+                                            contentDescription = "Tìm bạn",
+                                            tint = GoldAccent,
+                                            modifier = Modifier.size(13.dp)
+                                        )
+                                        Text(
+                                            text = "Tìm bạn",
+                                            color = GoldAccent,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold
                                         )
                                     }
                                 }

@@ -27,6 +27,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         volumeControlStream = AudioManager.STREAM_MUSIC
         com.group02.mobile.ui.theme.NihonlishThemeState.init(this)
+        com.group02.mobile.ui.theme.NihonlishShopState.loadLocal(this)
         com.group02.mobile.utils.TtsManager.init(this)
         com.group02.mobile.utils.SoundEffectManager.init(this)
         window.decorView.isSoundEffectsEnabled = false

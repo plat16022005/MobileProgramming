@@ -7,7 +7,9 @@ import com.group02.mobile.data.model.omikuji.OmikujiFortune
 import com.group02.mobile.data.model.omikuji.OmikujiProverb
 import com.group02.mobile.data.remote.NihonlishBackendClient
 import com.group02.mobile.data.remote.OmikujiHistoryRemote
+import com.group02.mobile.data.remote.OmikujiRackRemoteResponse
 import com.group02.mobile.data.remote.OmikujiRemoteState
+import com.group02.mobile.ui.theme.NihonlishShopState
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -384,5 +386,64 @@ object OmikujiRepository {
         runCatching { NihonlishBackendClient.saveOmikujiState(local) }
             .getOrNull()
             ?.let { writeLocalState(context, it) }
+    }
+
+    suspend fun getCommunityRack(forceRefresh: Boolean = false): OmikujiRackRemoteResponse {
+        if (runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull() == null) {
+            return OmikujiRackRemoteResponse()
+        }
+        return runCatching {
+            NihonlishBackendClient.getOmikujiRack(forceRefresh)
+        }.getOrDefault(OmikujiRackRemoteResponse())
+    }
+
+    suspend fun tieToCommunityRack(
+        context: Context,
+        record: OmikujiDailyRecord
+    ): Result<OmikujiRackRemoteResponse> {
+        markTodayTied(context)
+        if (runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull() == null) {
+            return Result.failure(IllegalStateException("Bạn cần đăng nhập để gửi quẻ lên giá gỗ."))
+        }
+        return runCatching {
+            NihonlishBackendClient.tieOmikujiToRack(record.dateKey, record.entry.id)
+        }
+    }
+
+    suspend fun redrawTodayWithTicket(context: Context): Result<OmikujiDailyRecord> {
+        val all = getAllEntries(context)
+        if (all.isEmpty()) {
+            return Result.failure(IllegalStateException("Dữ liệu Omikuji trống."))
+        }
+        val currentId = getTodayRecord(context)?.entry?.id
+        val collected = getCollectedIds(context)
+        val rolledFortune = rollWeightedFortune()
+        val tierPool = all.filter { it.fortune == rolledFortune }.ifEmpty { all }
+        val nonRepeatPool = tierPool.filter { it.id != currentId }.ifEmpty { tierPool }
+        val uncollectedInTier = nonRepeatPool.filter { it.id !in collected }
+        val picked = (if (uncollectedInTier.isNotEmpty()) uncollectedInTier else nonRepeatPool).random()
+
+        val (kanjiPool, colorPool) = getLuckyPool(context)
+        val randomKanji = kanjiPool.random()
+        val randomColor = colorPool.random()
+        val today = todayDateKey()
+
+        val apiResult = NihonlishBackendClient.useOmikujiTicket(
+            date = today,
+            entryId = picked.id,
+            luckyKanji = randomKanji,
+            luckyColorVi = randomColor
+        )
+        return apiResult.map { res ->
+            writeLocalState(context, res.state)
+            NihonlishShopState.updateOmikujiTickets(context, res.remainingTickets)
+            OmikujiDailyRecord(
+                dateKey = today,
+                entry = picked,
+                isTied = false,
+                luckyKanji = randomKanji,
+                luckyColorVi = randomColor
+            )
+        }
     }
 }
